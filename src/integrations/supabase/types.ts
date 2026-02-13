@@ -14,13 +14,119 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      knowledge_base: {
+        Row: {
+          content: string | null
+          embedding: string | null
+          file_path: string | null
+          id: number
+          media_type: string | null
+          metadata: Json | null
+        }
+        Insert: {
+          content?: string | null
+          embedding?: string | null
+          file_path?: string | null
+          id?: number
+          media_type?: string | null
+          metadata?: Json | null
+        }
+        Update: {
+          content?: string | null
+          embedding?: string | null
+          file_path?: string | null
+          id?: number
+          media_type?: string | null
+          metadata?: Json | null
+        }
+        Relationships: []
+      }
+      projects: {
+        Row: {
+          created_at: string | null
+          id: string
+          name: string
+          status: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          name: string
+          status?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          name?: string
+          status?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      strategies: {
+        Row: {
+          archetype_primary: string | null
+          archetype_secondary: string | null
+          audience: string | null
+          id: string
+          mission: string | null
+          project_id: string | null
+          updated_at: string | null
+          values: string[] | null
+          vision: string | null
+        }
+        Insert: {
+          archetype_primary?: string | null
+          archetype_secondary?: string | null
+          audience?: string | null
+          id?: string
+          mission?: string | null
+          project_id?: string | null
+          updated_at?: string | null
+          values?: string[] | null
+          vision?: string | null
+        }
+        Update: {
+          archetype_primary?: string | null
+          archetype_secondary?: string | null
+          audience?: string | null
+          id?: string
+          mission?: string | null
+          project_id?: string | null
+          updated_at?: string | null
+          values?: string[] | null
+          vision?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "strategies_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      match_documents: {
+        Args: {
+          match_count: number
+          match_threshold: number
+          query_embedding: string
+        }
+        Returns: {
+          content: string
+          id: number
+          metadata: Json
+          similarity: number
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never
