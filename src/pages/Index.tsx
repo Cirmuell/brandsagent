@@ -1,15 +1,16 @@
 import { BottomNav } from "@/components/BottomNav";
 import { DashboardView } from "@/components/DashboardView";
 import { PlaceholderView } from "@/components/PlaceholderView";
+import { TriangleForm } from "@/components/strategy/TriangleForm";
+import { TrainingUpload } from "@/components/training/TrainingUpload";
 import { useNavigation } from "@/hooks/useNavigation";
 
 const views = {
   dashboard: <DashboardView />,
   strategy: (
-    <PlaceholderView
-      title="Strategy"
-      description="Brand positioning, messaging frameworks, and competitive analysis."
-    />
+    <div className="space-y-8">
+      <TriangleForm projectId="default" />
+    </div>
   ),
   visuals: (
     <PlaceholderView
@@ -18,10 +19,9 @@ const views = {
     />
   ),
   settings: (
-    <PlaceholderView
-      title="Settings"
-      description="Configure your brand profile and agent preferences."
-    />
+    <div className="space-y-8">
+      <TrainingUpload />
+    </div>
   ),
 };
 
