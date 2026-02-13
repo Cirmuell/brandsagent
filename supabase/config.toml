@@ -1,1 +1,4 @@
 project_id = "qnhfwijyepjzgaaiabrf"
+
+[functions.embed-doc]
+verify_jwt = false
