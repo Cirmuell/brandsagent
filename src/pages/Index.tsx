@@ -1,12 +1,39 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { BottomNav } from "@/components/BottomNav";
+import { DashboardView } from "@/components/DashboardView";
+import { PlaceholderView } from "@/components/PlaceholderView";
+import { useNavigation } from "@/hooks/useNavigation";
+
+const views = {
+  dashboard: <DashboardView />,
+  strategy: (
+    <PlaceholderView
+      title="Strategy"
+      description="Brand positioning, messaging frameworks, and competitive analysis."
+    />
+  ),
+  visuals: (
+    <PlaceholderView
+      title="Visuals"
+      description="Brand identity, color systems, and visual guidelines."
+    />
+  ),
+  settings: (
+    <PlaceholderView
+      title="Settings"
+      description="Configure your brand profile and agent preferences."
+    />
+  ),
+};
 
 const Index = () => {
+  const { activeTab, setActiveTab } = useNavigation();
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background">
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">Welcome to Your Blank App</h1>
-        <p className="text-xl text-muted-foreground">Start building your amazing project here!</p>
-      </div>
+    <div className="min-h-screen bg-background">
+      <main className="mx-auto max-w-lg px-6 pb-24 pt-12">
+        {views[activeTab]}
+      </main>
+      <BottomNav active={activeTab} onChange={setActiveTab} />
     </div>
   );
 };
