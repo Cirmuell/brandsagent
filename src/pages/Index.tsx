@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { Loader2 } from 'lucide-react';
-import { Toaster } from '@/components/ui/toaster';
+import { Loader2, LayoutDashboard, Target, Palette, Settings } from 'lucide-react';
 import { TriangleForm } from '@/components/strategy/TriangleForm';
 import { TrainingUpload } from '@/components/training/TrainingUpload';
 import { Dashboard } from '@/components/dashboard/Dashboard';
@@ -24,7 +23,7 @@ export default function Index() {
           .select('id')
           .order('created_at', { ascending: false })
           .limit(1)
-          .single();
+          .maybeSingle();
 
         if (existing) {
           setProjectId(existing.id);
@@ -35,9 +34,13 @@ export default function Index() {
             .select()
             .single();
           if (newProject) setProjectId(newProject.id);
+        } else {
+          // No auth - use a deterministic fallback for dev
+          setProjectId('default');
         }
       } catch (e) {
         console.error("Init Error:", e);
+        setProjectId('default');
       } finally {
         setLoading(false);
       }
@@ -80,15 +83,25 @@ export default function Index() {
           </TabsContent>
 
           <TabsList className="fixed bottom-0 left-0 right-0 z-50 mx-auto flex h-16 max-w-lg items-center justify-around rounded-none border-t border-border bg-background/95 backdrop-blur-sm">
-            <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
-            <TabsTrigger value="strategy">Strategy</TabsTrigger>
-            <TabsTrigger value="visuals">Visuals</TabsTrigger>
-            <TabsTrigger value="settings">Settings</TabsTrigger>
+            <TabsTrigger value="dashboard" className="flex flex-col items-center gap-0.5">
+              <LayoutDashboard className="h-5 w-5" strokeWidth={1.5} />
+              <span className="text-[10px] uppercase tracking-widest">Dashboard</span>
+            </TabsTrigger>
+            <TabsTrigger value="strategy" className="flex flex-col items-center gap-0.5">
+              <Target className="h-5 w-5" strokeWidth={1.5} />
+              <span className="text-[10px] uppercase tracking-widest">Strategy</span>
+            </TabsTrigger>
+            <TabsTrigger value="visuals" className="flex flex-col items-center gap-0.5">
+              <Palette className="h-5 w-5" strokeWidth={1.5} />
+              <span className="text-[10px] uppercase tracking-widest">Visuals</span>
+            </TabsTrigger>
+            <TabsTrigger value="settings" className="flex flex-col items-center gap-0.5">
+              <Settings className="h-5 w-5" strokeWidth={1.5} />
+              <span className="text-[10px] uppercase tracking-widest">Settings</span>
+            </TabsTrigger>
           </TabsList>
         </Tabs>
       </div>
-
-      <Toaster />
     </div>
   );
 }
