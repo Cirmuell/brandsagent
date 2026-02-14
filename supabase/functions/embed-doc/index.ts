@@ -1,6 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.7.1"
-import OpenAI from "https://esm.sh/openai@4.28.0"
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -13,11 +12,9 @@ serve(async (req) => {
   try {
     const formData = await req.formData()
     const file = formData.get('file') as File
-    
+
     if (!file) throw new Error('No file uploaded')
 
-    // Initialize AI and DB
-    const openai = new OpenAI({ apiKey: Deno.env.get('OPENAI_API_KEY') })
     const supabase = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
@@ -25,45 +22,56 @@ serve(async (req) => {
 
     // Upload file to Storage
     const filePath = `${crypto.randomUUID()}-${file.name}`
-    await supabase.storage.from('training_files').upload(filePath, file)
+    const { error: uploadError } = await supabase.storage.from('training_files').upload(filePath, file)
+    if (uploadError) throw new Error(`Storage upload failed: ${uploadError.message}`)
 
     let textContent = ''
 
-    // Handle Media Types
     if (file.type.startsWith('image/')) {
-       // GPT-4o Vision for Images
-       const { data: { signedUrl } } = await supabase.storage
-        .from('training_files').createSignedUrl(filePath, 60)
-       
-       const response = await openai.chat.completions.create({
-         model: "gpt-4o",
-         messages: [{
-           role: "user",
-           content: [
-             { type: "text", text: "Analyze this image. Describe styles, colors, and text." },
-             { type: "image_url", image_url: { url: signedUrl! } }
-           ],
-         }],
-       });
-       textContent = response.choices[0].message.content || ''
+      // For images, create a signed URL and use Lovable AI for analysis
+      const { data: { signedUrl } } = await supabase.storage
+        .from('training_files').createSignedUrl(filePath, 300)
+
+      const aiResponse = await fetch(
+        `${Deno.env.get('SUPABASE_URL')}/functions/v1/proxy-ai`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`,
+          },
+          body: JSON.stringify({
+            model: 'google/gemini-2.5-flash',
+            messages: [{
+              role: 'user',
+              content: [
+                { type: 'text', text: 'Analyze this image. Describe styles, colors, typography, and any text visible.' },
+                { type: 'image_url', image_url: { url: signedUrl! } }
+              ],
+            }],
+          }),
+        }
+      )
+
+      if (aiResponse.ok) {
+        const result = await aiResponse.json()
+        textContent = result.choices?.[0]?.message?.content || 'Image uploaded successfully.'
+      } else {
+        textContent = `Image uploaded: ${file.name}`
+      }
     } else {
-       // Standard Text (Simplified for stability)
-       textContent = await file.text()
+      textContent = await file.text()
     }
 
-    // Create Embedding
-    const embeddingResponse = await openai.embeddings.create({
-      model: 'text-embedding-3-small',
-      input: textContent.substring(0, 8000), // Limit length for safety
-    })
-
-    // Save to Database
-    await supabase.from('knowledge_base').insert({
-      content: textContent,
+    // Save to knowledge_base (without embedding for now — embedding can be added later)
+    const { error: insertError } = await supabase.from('knowledge_base').insert({
+      content: textContent.substring(0, 50000),
       metadata: { filename: file.name, type: file.type },
       file_path: filePath,
-      embedding: embeddingResponse.data[0].embedding,
+      media_type: file.type,
     })
+
+    if (insertError) throw new Error(`DB insert failed: ${insertError.message}`)
 
     return new Response(JSON.stringify({ success: true }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },

@@ -12,7 +12,21 @@ export function useStrategySync(projectId: string) {
     const load = async () => {
       const { data: dbData } = await supabase
         .from('strategies').select('*').eq('project_id', projectId).maybeSingle();
-      if (dbData) setData(dbData as any);
+
+      if (dbData) {
+        setData(dbData as any);
+      } else {
+        // No strategy exists yet — initialize with empty defaults
+        const empty: StrategyData = {
+          vision: '',
+          mission: '',
+          values: [],
+          audience: '',
+          archetype_primary: '',
+          archetype_secondary: '',
+        };
+        setData(empty);
+      }
     };
     if (projectId) load();
   }, [projectId]);
@@ -22,7 +36,7 @@ export function useStrategySync(projectId: string) {
     const newData = { ...data, ...updates };
     setData(newData);
     setStatus('saving');
-    
+
     const { error } = await supabase.from('strategies')
       .upsert({ ...newData, project_id: projectId, updated_at: new Date().toISOString() });
 
