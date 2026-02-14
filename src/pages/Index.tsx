@@ -1,41 +1,94 @@
-import { BottomNav } from "@/components/BottomNav";
-import { DashboardView } from "@/components/DashboardView";
-import { PlaceholderView } from "@/components/PlaceholderView";
-import { TriangleForm } from "@/components/strategy/TriangleForm";
-import { TrainingUpload } from "@/components/training/TrainingUpload";
-import { useNavigation } from "@/hooks/useNavigation";
+import React, { useEffect, useState } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { Loader2 } from 'lucide-react';
+import { Toaster } from '@/components/ui/toaster';
+import { TriangleForm } from '@/components/strategy/TriangleForm';
+import { TrainingUpload } from '@/components/training/TrainingUpload';
+import { Dashboard } from '@/components/dashboard/Dashboard';
+import { VisualsManager } from '@/components/visuals/VisualsManager';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
-const views = {
-  dashboard: <DashboardView />,
-  strategy: (
-    <div className="space-y-8">
-      <TriangleForm projectId="default" />
-    </div>
-  ),
-  visuals: (
-    <PlaceholderView
-      title="Visuals"
-      description="Brand identity, color systems, and visual guidelines."
-    />
-  ),
-  settings: (
-    <div className="space-y-8">
-      <TrainingUpload />
-    </div>
-  ),
-};
+export default function Index() {
+  const [projectId, setProjectId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState("dashboard");
 
-const Index = () => {
-  const { activeTab, setActiveTab } = useNavigation();
+  useEffect(() => {
+    const initProject = async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        const userId = user?.id;
+
+        const { data: existing } = await supabase
+          .from('projects')
+          .select('id')
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .single();
+
+        if (existing) {
+          setProjectId(existing.id);
+        } else if (userId) {
+          const { data: newProject } = await supabase
+            .from('projects')
+            .insert({ name: 'My First Brand', user_id: userId })
+            .select()
+            .single();
+          if (newProject) setProjectId(newProject.id);
+        }
+      } catch (e) {
+        console.error("Init Error:", e);
+      } finally {
+        setLoading(false);
+      }
+    };
+    initProject();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
-      <main className="mx-auto max-w-lg px-6 pb-24 pt-12">
-        {views[activeTab]}
-      </main>
-      <BottomNav active={activeTab} onChange={setActiveTab} />
+      <div className="mx-auto max-w-lg px-6 pb-24 pt-12">
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
+          <TabsContent value="dashboard">
+            <Dashboard
+              onNavigate={(tab: string) => setActiveTab(tab)}
+              stats={{ docs: 0, score: 0, files: 0 }}
+            />
+          </TabsContent>
+
+          <TabsContent value="strategy">
+            {projectId && <TriangleForm projectId={projectId} />}
+          </TabsContent>
+
+          <TabsContent value="visuals">
+            {projectId && <VisualsManager projectId={projectId} />}
+          </TabsContent>
+
+          <TabsContent value="settings">
+            <div className="space-y-8">
+              <h2 className="text-xl font-bold">Training Center</h2>
+              <TrainingUpload />
+            </div>
+          </TabsContent>
+
+          <TabsList className="fixed bottom-0 left-0 right-0 z-50 mx-auto flex h-16 max-w-lg items-center justify-around rounded-none border-t border-border bg-background/95 backdrop-blur-sm">
+            <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
+            <TabsTrigger value="strategy">Strategy</TabsTrigger>
+            <TabsTrigger value="visuals">Visuals</TabsTrigger>
+            <TabsTrigger value="settings">Settings</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      </div>
+
+      <Toaster />
     </div>
   );
-};
-
-export default Index;
+}
