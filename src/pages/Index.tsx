@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { Loader2, LayoutDashboard, Target, Palette, Settings } from 'lucide-react';
+import { Loader2, LayoutDashboard, Target, Palette, Settings, Sparkles } from 'lucide-react';
 import { TriangleForm } from '@/components/strategy/TriangleForm';
+import { BrandBriefForm } from '@/components/strategy/BrandBriefForm';
 import { TrainingUpload } from '@/components/training/TrainingUpload';
 import { Dashboard } from '@/components/dashboard/Dashboard';
 import { VisualsManager } from '@/components/visuals/VisualsManager';
@@ -11,6 +12,7 @@ export default function Index() {
   const [projectId, setProjectId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("dashboard");
+  const [stats, setStats] = useState({ docs: 0, score: 0, files: 0 });
 
   useEffect(() => {
     const initProject = async () => {
@@ -35,7 +37,6 @@ export default function Index() {
             .single();
           if (newProject) setProjectId(newProject.id);
         } else {
-          // No auth - use a deterministic fallback for dev
           setProjectId('default');
         }
       } catch (e) {
@@ -47,6 +48,22 @@ export default function Index() {
     };
     initProject();
   }, []);
+
+  // Fetch live stats
+  useEffect(() => {
+    const fetchStats = async () => {
+      const [strategiesRes, filesRes] = await Promise.all([
+        supabase.from('strategies').select('id', { count: 'exact', head: true }),
+        supabase.from('knowledge_base').select('id', { count: 'exact', head: true }),
+      ]);
+      setStats({
+        docs: strategiesRes.count || 0,
+        score: 0,
+        files: filesRes.count || 0,
+      });
+    };
+    fetchStats();
+  }, [activeTab]);
 
   if (loading) {
     return (
@@ -61,14 +78,18 @@ export default function Index() {
       <div className="mx-auto max-w-lg px-6 pb-24 pt-12">
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsContent value="dashboard">
-            <Dashboard
-              onNavigate={(tab: string) => setActiveTab(tab)}
-              stats={{ docs: 0, score: 0, files: 0 }}
-            />
+            <Dashboard onNavigate={setActiveTab} stats={stats} />
           </TabsContent>
 
           <TabsContent value="strategy">
-            {projectId && <TriangleForm projectId={projectId} />}
+            {projectId && (
+              <div className="space-y-10">
+                <TriangleForm projectId={projectId} />
+                <div className="border-t border-border pt-8">
+                  <BrandBriefForm projectId={projectId} />
+                </div>
+              </div>
+            )}
           </TabsContent>
 
           <TabsContent value="visuals">
@@ -77,7 +98,12 @@ export default function Index() {
 
           <TabsContent value="settings">
             <div className="space-y-8">
-              <h2 className="text-xl font-bold">Training Center</h2>
+              <div>
+                <h2 className="text-xl font-black tracking-tight">Training Center</h2>
+                <p className="text-xs text-muted-foreground uppercase tracking-[0.2em] mt-1">
+                  Feed the AI with brand strategy knowledge
+                </p>
+              </div>
               <TrainingUpload />
             </div>
           </TabsContent>
