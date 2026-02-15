@@ -1,5 +1,4 @@
-import React from 'react';
-import { ArrowRight, FileText, Zap, Layers } from 'lucide-react';
+import { ArrowRight, FileText, Zap, Layers, Sparkles } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 
 interface DashboardProps {
@@ -34,7 +33,7 @@ export function Dashboard({ onNavigate, stats }: DashboardProps) {
         </Card>
         <Card className="space-y-2 p-4">
           <Layers className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
-          <p className="text-2xl font-black">—</p>
+          <p className="text-2xl font-black">{stats.score || '—'}</p>
           <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
             Brand Score
           </p>
@@ -54,29 +53,24 @@ export function Dashboard({ onNavigate, stats }: DashboardProps) {
           Quick Actions
         </h2>
 
-        <div
-          onClick={() => onNavigate('strategy')}
-          className="group flex items-center justify-between cursor-pointer border-b border-border pb-4 hover:opacity-70 transition-opacity"
-        >
-          <span className="text-sm font-semibold tracking-wide">Define Brand Positioning</span>
-          <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-foreground" />
-        </div>
-
-        <div
-          onClick={() => onNavigate('visuals')}
-          className="group flex items-center justify-between cursor-pointer border-b border-border pb-4 hover:opacity-70 transition-opacity"
-        >
-          <span className="text-sm font-semibold tracking-wide">Design Visual Identity</span>
-          <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-foreground" />
-        </div>
-
-        <div
-          onClick={() => onNavigate('settings')}
-          className="group flex items-center justify-between cursor-pointer border-b border-border pb-4 hover:opacity-70 transition-opacity"
-        >
-          <span className="text-sm font-semibold tracking-wide">Upload Training Materials</span>
-          <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-foreground" />
-        </div>
+        {[
+          { label: 'Generate Brand Identity', tab: 'strategy', icon: Sparkles },
+          { label: 'Define Brand Positioning', tab: 'strategy', icon: FileText },
+          { label: 'Design Visual Identity', tab: 'visuals', icon: Layers },
+          { label: 'Upload Training Materials', tab: 'settings', icon: Zap },
+        ].map(({ label, tab, icon: Icon }) => (
+          <div
+            key={label}
+            onClick={() => onNavigate(tab)}
+            className="group flex items-center justify-between cursor-pointer border-b border-border py-4 hover:border-foreground transition-colors"
+          >
+            <div className="flex items-center gap-3">
+              <Icon className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
+              <span className="text-sm font-semibold tracking-wide">{label}</span>
+            </div>
+            <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-foreground" />
+          </div>
+        ))}
       </section>
     </div>
   );
