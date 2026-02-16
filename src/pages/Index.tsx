@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { Loader2, LayoutDashboard, Target, Palette, Settings, Sparkles } from 'lucide-react';
+import { Loader2, LayoutDashboard, Target, Palette, Settings, Sparkles, PenTool } from 'lucide-react';
 import { TriangleForm } from '@/components/strategy/TriangleForm';
 import { BrandBriefForm } from '@/components/strategy/BrandBriefForm';
 import { TrainingUpload } from '@/components/training/TrainingUpload';
 import { Dashboard } from '@/components/dashboard/Dashboard';
 import { VisualsManager } from '@/components/visuals/VisualsManager';
+import { DesignStudio } from '@/components/studio/DesignStudio';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 export default function Index() {
@@ -92,6 +93,10 @@ export default function Index() {
             )}
           </TabsContent>
 
+          <TabsContent value="studio">
+            {projectId && <DesignStudio projectId={projectId} />}
+          </TabsContent>
+
           <TabsContent value="visuals">
             {projectId && <VisualsManager projectId={projectId} />}
           </TabsContent>
@@ -116,6 +121,10 @@ export default function Index() {
             <TabsTrigger value="strategy" className="flex flex-col items-center gap-0.5">
               <Target className="h-5 w-5" strokeWidth={1.5} />
               <span className="text-[10px] uppercase tracking-widest">Strategy</span>
+            </TabsTrigger>
+            <TabsTrigger value="studio" className="flex flex-col items-center gap-0.5">
+              <PenTool className="h-5 w-5" strokeWidth={1.5} />
+              <span className="text-[10px] uppercase tracking-widest">Studio</span>
             </TabsTrigger>
             <TabsTrigger value="visuals" className="flex flex-col items-center gap-0.5">
               <Palette className="h-5 w-5" strokeWidth={1.5} />

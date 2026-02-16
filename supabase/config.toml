@@ -5,3 +5,6 @@ verify_jwt = false
 
 [functions.generate-brand]
 verify_jwt = false
+
+[functions.generate-visuals]
+verify_jwt = false
