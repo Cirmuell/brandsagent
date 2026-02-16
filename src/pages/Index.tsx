@@ -30,19 +30,18 @@ export default function Index() {
 
         if (existing) {
           setProjectId(existing.id);
-        } else if (userId) {
+        } else {
+          // Create a project for anonymous or authenticated users
+          const effectiveUserId = userId || crypto.randomUUID();
           const { data: newProject } = await supabase
             .from('projects')
-            .insert({ name: 'My First Brand', user_id: userId })
+            .insert({ name: 'My First Brand', user_id: effectiveUserId })
             .select()
             .single();
           if (newProject) setProjectId(newProject.id);
-        } else {
-          setProjectId('default');
         }
       } catch (e) {
         console.error("Init Error:", e);
-        setProjectId('default');
       } finally {
         setLoading(false);
       }

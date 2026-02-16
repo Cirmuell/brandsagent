@@ -63,9 +63,15 @@ serve(async (req) => {
       textContent = await file.text()
     }
 
+    // Sanitize text: remove null bytes and invalid Unicode escape sequences
+    const sanitized = textContent
+      .substring(0, 50000)
+      .replace(/\x00/g, '')
+      .replace(/\\u[dD][89a-fA-F][0-9a-fA-F]{2}/g, '')
+
     // Save to knowledge_base (without embedding for now — embedding can be added later)
     const { error: insertError } = await supabase.from('knowledge_base').insert({
-      content: textContent.substring(0, 50000),
+      content: sanitized,
       metadata: { filename: file.name, type: file.type },
       file_path: filePath,
       media_type: file.type,

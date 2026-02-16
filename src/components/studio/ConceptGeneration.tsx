@@ -41,7 +41,7 @@ export function ConceptGeneration({ projectId, onSelectConcept }: ConceptGenerat
         })));
       }
     };
-    if (projectId && projectId !== 'default') loadExisting();
+    if (projectId) loadExisting();
   }, [projectId]);
 
   const generate = async () => {
@@ -68,7 +68,7 @@ export function ConceptGeneration({ projectId, onSelectConcept }: ConceptGenerat
       setPhase('complete');
 
       // Save concepts to DB
-      if (projectId !== 'default' && data?.concepts) {
+      if (data?.concepts) {
         const rows = data.concepts.map((c: any) => ({
           project_id: projectId,
           type: 'logo',
