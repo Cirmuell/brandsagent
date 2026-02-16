@@ -21,7 +21,7 @@ serve(async (req) => {
 
     // Fetch strategy data
     let strategy: any = null
-    if (projectId && projectId !== 'default') {
+    if (projectId) {
       const { data } = await supabase
         .from('strategies')
         .select('*')
@@ -168,7 +168,7 @@ Provide 5 logo concepts, a 5-color palette, and typography pairing. Each recomme
     const visuals = JSON.parse(toolCall.function.arguments)
 
     // Save palette and typography to design_concepts if project exists
-    if (projectId && projectId !== 'default') {
+    if (projectId) {
       await supabase.from('design_concepts').insert({
         project_id: projectId,
         type: 'palette',
