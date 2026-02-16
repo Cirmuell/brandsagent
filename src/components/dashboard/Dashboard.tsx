@@ -56,6 +56,7 @@ export function Dashboard({ onNavigate, stats }: DashboardProps) {
         {[
           { label: 'Generate Brand Identity', tab: 'strategy', icon: Sparkles },
           { label: 'Define Brand Positioning', tab: 'strategy', icon: FileText },
+          { label: 'Open Design Studio', tab: 'studio', icon: Layers },
           { label: 'Design Visual Identity', tab: 'visuals', icon: Layers },
           { label: 'Upload Training Materials', tab: 'settings', icon: Zap },
         ].map(({ label, tab, icon: Icon }) => (

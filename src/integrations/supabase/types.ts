@@ -14,6 +14,62 @@ export type Database = {
   }
   public: {
     Tables: {
+      design_concepts: {
+        Row: {
+          colors: Json | null
+          created_at: string
+          description: string | null
+          id: string
+          image_url: string | null
+          project_id: string | null
+          rationale: string | null
+          status: string
+          title: string | null
+          type: string
+          typography: Json | null
+          updated_at: string
+          vector_data: Json | null
+        }
+        Insert: {
+          colors?: Json | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          project_id?: string | null
+          rationale?: string | null
+          status?: string
+          title?: string | null
+          type?: string
+          typography?: Json | null
+          updated_at?: string
+          vector_data?: Json | null
+        }
+        Update: {
+          colors?: Json | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          project_id?: string | null
+          rationale?: string | null
+          status?: string
+          title?: string | null
+          type?: string
+          typography?: Json | null
+          updated_at?: string
+          vector_data?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "design_concepts_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       knowledge_base: {
         Row: {
           content: string | null
