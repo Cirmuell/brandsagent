@@ -48,21 +48,45 @@ export default function Index() {
     initProject();
   }, []);
 
-  // Fetch live stats
+  // Fetch live stats including brand score
   useEffect(() => {
     const fetchStats = async () => {
       const [strategiesRes, filesRes] = await Promise.all([
         supabase.from('strategies').select('id', { count: 'exact', head: true }),
         supabase.from('knowledge_base').select('id', { count: 'exact', head: true }),
       ]);
+
+      // Compute brand score from strategy completeness
+      let score = 0;
+      if (projectId) {
+        const { data: strategy } = await supabase
+          .from('strategies')
+          .select('*')
+          .eq('project_id', projectId)
+          .maybeSingle();
+
+        if (strategy) {
+          const fields = [
+            strategy.vision,
+            strategy.mission,
+            strategy.audience,
+            strategy.archetype_primary,
+            strategy.archetype_secondary,
+          ];
+          const filledFields = fields.filter(f => f && f.trim().length > 0).length;
+          const hasValues = strategy.values && strategy.values.length > 0;
+          score = Math.round(((filledFields + (hasValues ? 1 : 0)) / 6) * 100);
+        }
+      }
+
       setStats({
         docs: strategiesRes.count || 0,
-        score: 0,
+        score,
         files: filesRes.count || 0,
       });
     };
     fetchStats();
-  }, [activeTab]);
+  }, [activeTab, projectId]);
 
   if (loading) {
     return (

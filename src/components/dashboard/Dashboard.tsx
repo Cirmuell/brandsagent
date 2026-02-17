@@ -33,7 +33,7 @@ export function Dashboard({ onNavigate, stats }: DashboardProps) {
         </Card>
         <Card className="space-y-2 p-4">
           <Layers className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
-          <p className="text-2xl font-black">{stats.score || '—'}</p>
+          <p className="text-2xl font-black">{stats.score > 0 ? `${stats.score}%` : '—'}</p>
           <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
             Brand Score
           </p>
