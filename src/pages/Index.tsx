@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Loader2, LayoutDashboard, Target, Palette, Settings, Sparkles, PenTool } from 'lucide-react';
 import { TriangleForm } from '@/components/strategy/TriangleForm';
+import { BrandChat } from '@/components/strategy/BrandChat';
 import { BrandBriefForm } from '@/components/strategy/BrandBriefForm';
 import { TrainingUpload } from '@/components/training/TrainingUpload';
 import { Dashboard } from '@/components/dashboard/Dashboard';
@@ -31,11 +32,9 @@ export default function Index() {
         if (existing) {
           setProjectId(existing.id);
         } else {
-          // Create a project for anonymous or authenticated users
-          const effectiveUserId = userId || crypto.randomUUID();
           const { data: newProject } = await supabase
             .from('projects')
-            .insert({ name: 'My First Brand', user_id: effectiveUserId })
+            .insert({ name: 'My First Brand', user_id: userId || null })
             .select()
             .single();
           if (newProject) setProjectId(newProject.id);
@@ -87,6 +86,9 @@ export default function Index() {
                 <TriangleForm projectId={projectId} />
                 <div className="border-t border-border pt-8">
                   <BrandBriefForm projectId={projectId} />
+                </div>
+                <div className="border-t border-border pt-8">
+                  <BrandChat projectId={projectId} />
                 </div>
               </div>
             )}

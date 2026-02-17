@@ -8,3 +8,9 @@ verify_jwt = false
 
 [functions.generate-visuals]
 verify_jwt = false
+
+[functions.refine-brand]
+verify_jwt = false
+
+[functions.generate-logo-image]
+verify_jwt = false

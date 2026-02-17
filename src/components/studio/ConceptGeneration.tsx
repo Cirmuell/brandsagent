@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Sparkles, Palette, Type, Check, Loader2 } from 'lucide-react';
+import { Sparkles, Palette, Type, Check, Loader2, ImageIcon } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { GenerationLoader } from './GenerationLoader';
 import type { DesignConcept, GeneratedVisuals, LoadingPhase } from './types';
@@ -18,6 +18,8 @@ export function ConceptGeneration({ projectId, onSelectConcept }: ConceptGenerat
   const [visuals, setVisuals] = useState<GeneratedVisuals | null>(null);
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
   const [savedConcepts, setSavedConcepts] = useState<DesignConcept[]>([]);
+  const [conceptImages, setConceptImages] = useState<Record<number, string>>({});
+  const [generatingImages, setGeneratingImages] = useState<Record<number, boolean>>({});
   const { toast } = useToast();
 
   // Load existing concepts
@@ -64,8 +66,18 @@ export function ConceptGeneration({ projectId, onSelectConcept }: ConceptGenerat
       setPhase('refining-palette');
       await delay(600);
 
-      setVisuals(data as GeneratedVisuals);
+      const generatedVisuals = data as GeneratedVisuals;
+      setVisuals(generatedVisuals);
       setPhase('complete');
+
+      // Auto-generate images for all concepts
+      if (generatedVisuals.concepts) {
+        generatedVisuals.concepts.forEach((concept, idx) => {
+          generateConceptImage(concept, idx, generatedVisuals.palette);
+        });
+      }
+
+      // Save concepts to DB
 
       // Save concepts to DB
       if (data?.concepts) {
@@ -83,6 +95,23 @@ export function ConceptGeneration({ projectId, onSelectConcept }: ConceptGenerat
       console.error('Generation error:', e);
       setPhase('error');
       toast({ title: 'Generation Failed', description: e.message, variant: 'destructive' });
+    }
+  };
+
+  const generateConceptImage = async (concept: any, idx: number, palette: any[]) => {
+    setGeneratingImages(prev => ({ ...prev, [idx]: true }));
+    try {
+      const { data, error } = await supabase.functions.invoke('generate-logo-image', {
+        body: { concept, palette },
+      });
+      if (error) throw error;
+      if (data?.image_url) {
+        setConceptImages(prev => ({ ...prev, [idx]: data.image_url }));
+      }
+    } catch (e: any) {
+      console.error(`Image gen failed for concept ${idx}:`, e);
+    } finally {
+      setGeneratingImages(prev => ({ ...prev, [idx]: false }));
     }
   };
 
@@ -149,6 +178,32 @@ export function ConceptGeneration({ projectId, onSelectConcept }: ConceptGenerat
                 onClick={() => handleSelect(idx)}
               >
                 <CardContent className="p-4 space-y-3">
+                  {/* Logo Image */}
+                  <div className="w-full aspect-square bg-muted border border-border flex items-center justify-center overflow-hidden">
+                    {generatingImages[idx] ? (
+                      <div className="flex flex-col items-center gap-2">
+                        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                        <span className="text-[10px] text-muted-foreground">Generating sketch...</span>
+                      </div>
+                    ) : conceptImages[idx] ? (
+                      <img src={conceptImages[idx]} alt={concept.title} className="w-full h-full object-contain" />
+                    ) : (
+                      <div className="flex flex-col items-center gap-2">
+                        <ImageIcon className="h-8 w-8 text-muted-foreground" strokeWidth={1} />
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="text-[10px]"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (visuals) generateConceptImage(concept, idx, visuals.palette);
+                          }}
+                        >
+                          Generate Sketch
+                        </Button>
+                      </div>
+                    )}
+                  </div>
                   <div className="flex items-start justify-between">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
