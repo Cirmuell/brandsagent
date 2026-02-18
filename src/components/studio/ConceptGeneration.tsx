@@ -46,11 +46,26 @@ export function ConceptGeneration({ projectId, onSelectConcept }: ConceptGenerat
     if (projectId) loadExisting();
   }, [projectId]);
 
+  const [brandStrategy, setBrandStrategy] = useState<any>(null);
+
+  // Load brand strategy for grounded image generation
+  useEffect(() => {
+    const loadStrategy = async () => {
+      if (!projectId) return;
+      const { data } = await supabase
+        .from('strategies')
+        .select('*')
+        .eq('project_id', projectId)
+        .maybeSingle();
+      if (data) setBrandStrategy(data);
+    };
+    loadStrategy();
+  }, [projectId]);
+
   const generate = async () => {
     setPhase('fetching-strategy');
 
     try {
-      // Simulate phased loading
       await delay(800);
       setPhase('consulting-knowledge');
       await delay(1000);
@@ -70,14 +85,12 @@ export function ConceptGeneration({ projectId, onSelectConcept }: ConceptGenerat
       setVisuals(generatedVisuals);
       setPhase('complete');
 
-      // Auto-generate images for all concepts
+      // Auto-generate images, passing strategy for grounding
       if (generatedVisuals.concepts) {
         generatedVisuals.concepts.forEach((concept, idx) => {
-          generateConceptImage(concept, idx, generatedVisuals.palette);
+          generateConceptImage(concept, idx, generatedVisuals.palette, brandStrategy);
         });
       }
-
-      // Save concepts to DB
 
       // Save concepts to DB
       if (data?.concepts) {
@@ -98,13 +111,14 @@ export function ConceptGeneration({ projectId, onSelectConcept }: ConceptGenerat
     }
   };
 
-  const generateConceptImage = async (concept: any, idx: number, palette: any[]) => {
+  const generateConceptImage = async (concept: any, idx: number, palette: any[], strategy?: any) => {
     setGeneratingImages(prev => ({ ...prev, [idx]: true }));
     try {
       const { data, error } = await supabase.functions.invoke('generate-logo-image', {
-        body: { concept, palette },
+        body: { concept, palette, strategy: strategy || brandStrategy },
       });
       if (error) throw error;
+      if (data?.error) throw new Error(data.error);
       if (data?.image_url) {
         setConceptImages(prev => ({ ...prev, [idx]: data.image_url }));
       }
@@ -120,11 +134,13 @@ export function ConceptGeneration({ projectId, onSelectConcept }: ConceptGenerat
     if (!visuals) return;
 
     const concept = visuals.concepts[idx];
+    const imageUrl = conceptImages[idx];
     const designConcept: DesignConcept = {
       id: crypto.randomUUID(),
       title: concept.title,
       description: concept.description,
       rationale: concept.rationale,
+      image_url: imageUrl,
       status: 'selected',
     };
     onSelectConcept(designConcept);
