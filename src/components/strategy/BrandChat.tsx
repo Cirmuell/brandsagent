@@ -15,6 +15,76 @@ interface BrandChatProps {
   projectId: string;
 }
 
+/** Minimal markdown renderer: bold, italic, bullet lists, numbered lists, headers */
+function MarkdownContent({ content }: { content: string }) {
+  const lines = content.split('\n');
+
+  const parseLine = (text: string, key: number) => {
+    // Convert **bold**, *italic*, and `code` inline
+    const parts: React.ReactNode[] = [];
+    const regex = /(\*\*(.+?)\*\*|\*(.+?)\*|`(.+?)`)/g;
+    let last = 0;
+    let match;
+    let i = 0;
+    while ((match = regex.exec(text)) !== null) {
+      if (match.index > last) parts.push(text.slice(last, match.index));
+      if (match[2]) parts.push(<strong key={i++}>{match[2]}</strong>);
+      else if (match[3]) parts.push(<em key={i++}>{match[3]}</em>);
+      else if (match[4]) parts.push(<code key={i++} className="bg-muted px-0.5 rounded text-[10px] font-mono">{match[4]}</code>);
+      last = match.index + match[0].length;
+    }
+    if (last < text.length) parts.push(text.slice(last));
+    return <span key={key}>{parts}</span>;
+  };
+
+  const nodes: React.ReactNode[] = [];
+  let i = 0;
+
+  while (i < lines.length) {
+    const line = lines[i];
+
+    // H3
+    if (line.startsWith('### ')) {
+      nodes.push(<p key={i} className="text-xs font-bold mt-2 mb-0.5">{line.slice(4)}</p>);
+    }
+    // H2
+    else if (line.startsWith('## ')) {
+      nodes.push(<p key={i} className="text-xs font-extrabold mt-2 mb-0.5 uppercase tracking-wide">{line.slice(3)}</p>);
+    }
+    // Bullet list item
+    else if (/^[-*•]\s/.test(line)) {
+      nodes.push(
+        <div key={i} className="flex gap-1.5 my-0.5">
+          <span className="mt-0.5 text-muted-foreground">•</span>
+          <span>{parseLine(line.slice(2).trim(), i)}</span>
+        </div>
+      );
+    }
+    // Numbered list item
+    else if (/^\d+\.\s/.test(line)) {
+      const numMatch = line.match(/^(\d+)\.\s/);
+      const num = numMatch?.[1] || '';
+      nodes.push(
+        <div key={i} className="flex gap-1.5 my-0.5">
+          <span className="text-muted-foreground shrink-0">{num}.</span>
+          <span>{parseLine(line.replace(/^\d+\.\s/, ''), i)}</span>
+        </div>
+      );
+    }
+    // Empty line → small gap
+    else if (line.trim() === '') {
+      nodes.push(<div key={i} className="h-1" />);
+    }
+    // Normal paragraph line
+    else {
+      nodes.push(<p key={i} className="my-0.5">{parseLine(line, i)}</p>);
+    }
+    i++;
+  }
+
+  return <div className="text-xs leading-relaxed space-y-0">{nodes}</div>;
+}
+
 export function BrandChat({ projectId }: BrandChatProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
@@ -84,19 +154,22 @@ export function BrandChat({ projectId }: BrandChatProps) {
           {messages.map((msg, i) => (
             <div key={i} className={`flex gap-2 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
               {msg.role === 'assistant' && (
-                <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted">
+                <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted mt-0.5">
                   <Bot className="h-3 w-3" />
                 </div>
               )}
-              <div className={`max-w-[80%] rounded-lg px-3 py-2 text-xs leading-relaxed ${
+              <div className={`max-w-[85%] rounded-lg px-3 py-2 ${
                 msg.role === 'user'
-                  ? 'bg-foreground text-background'
+                  ? 'bg-foreground text-background text-xs leading-relaxed'
                   : 'bg-muted text-foreground'
               }`}>
-                {msg.content}
+                {msg.role === 'assistant'
+                  ? <MarkdownContent content={msg.content} />
+                  : msg.content
+                }
               </div>
               {msg.role === 'user' && (
-                <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-foreground">
+                <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-foreground mt-0.5">
                   <User className="h-3 w-3 text-background" />
                 </div>
               )}
