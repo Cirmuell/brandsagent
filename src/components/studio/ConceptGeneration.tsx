@@ -3,14 +3,25 @@ import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Sparkles, Palette, Type, Check, Loader2, ImageIcon } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Sparkles, Palette, Type, Check, Loader2, ImageIcon, Target } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { GenerationLoader } from './GenerationLoader';
+import { StyleGuideExport } from './StyleGuideExport';
 import type { DesignConcept, GeneratedVisuals, LoadingPhase } from './types';
 
 interface ConceptGenerationProps {
   projectId: string;
   onSelectConcept: (concept: DesignConcept) => void;
+}
+
+interface StrategyOption {
+  id: string;
+  archetype_primary: string | null;
+  archetype_secondary: string | null;
+  vision: string | null;
+  mission: string | null;
+  audience: string | null;
 }
 
 export function ConceptGeneration({ projectId, onSelectConcept }: ConceptGenerationProps) {
@@ -20,6 +31,9 @@ export function ConceptGeneration({ projectId, onSelectConcept }: ConceptGenerat
   const [savedConcepts, setSavedConcepts] = useState<DesignConcept[]>([]);
   const [conceptImages, setConceptImages] = useState<Record<number, string>>({});
   const [generatingImages, setGeneratingImages] = useState<Record<number, boolean>>({});
+  const [strategies, setStrategies] = useState<StrategyOption[]>([]);
+  const [selectedStrategyId, setSelectedStrategyId] = useState<string>('');
+  const [brandStrategy, setBrandStrategy] = useState<any>(null);
   const { toast } = useToast();
 
   // Load existing concepts
@@ -46,21 +60,29 @@ export function ConceptGeneration({ projectId, onSelectConcept }: ConceptGenerat
     if (projectId) loadExisting();
   }, [projectId]);
 
-  const [brandStrategy, setBrandStrategy] = useState<any>(null);
-
-  // Load brand strategy for grounded image generation
+  // Load all strategies for this project
   useEffect(() => {
-    const loadStrategy = async () => {
+    const loadStrategies = async () => {
       if (!projectId) return;
       const { data } = await supabase
         .from('strategies')
-        .select('*')
+        .select('id, archetype_primary, archetype_secondary, vision, mission, audience')
         .eq('project_id', projectId)
-        .maybeSingle();
-      if (data) setBrandStrategy(data);
+        .order('updated_at', { ascending: false });
+      if (data && data.length > 0) {
+        setStrategies(data);
+        setSelectedStrategyId(data[0].id);
+        setBrandStrategy(data[0]);
+      }
     };
-    loadStrategy();
+    loadStrategies();
   }, [projectId]);
+
+  const handleStrategyChange = async (id: string) => {
+    setSelectedStrategyId(id);
+    const { data } = await supabase.from('strategies').select('*').eq('id', id).maybeSingle();
+    if (data) setBrandStrategy(data);
+  };
 
   const generate = async () => {
     setPhase('fetching-strategy');
@@ -72,7 +94,7 @@ export function ConceptGeneration({ projectId, onSelectConcept }: ConceptGenerat
       setPhase('sketching-concepts');
 
       const { data, error } = await supabase.functions.invoke('generate-visuals', {
-        body: { projectId },
+        body: { projectId, strategyId: selectedStrategyId || undefined },
       });
 
       if (error) throw error;
@@ -85,7 +107,7 @@ export function ConceptGeneration({ projectId, onSelectConcept }: ConceptGenerat
       setVisuals(generatedVisuals);
       setPhase('complete');
 
-      // Auto-generate images, passing strategy for grounding
+      // Auto-generate images for all concepts
       if (generatedVisuals.concepts) {
         generatedVisuals.concepts.forEach((concept, idx) => {
           generateConceptImage(concept, idx, generatedVisuals.palette, brandStrategy);
@@ -150,8 +172,54 @@ export function ConceptGeneration({ projectId, onSelectConcept }: ConceptGenerat
     return <GenerationLoader phase={phase} />;
   }
 
+  const strategyLabel = (s: StrategyOption) => {
+    const parts = [s.archetype_primary, s.archetype_secondary].filter(Boolean).join(' × ');
+    return parts || s.vision?.substring(0, 40) || 'Strategy';
+  };
+
   return (
     <div className="space-y-6">
+      {/* Strategy Selector */}
+      {strategies.length > 0 && (
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3">
+              <Target className="h-4 w-4 text-muted-foreground shrink-0" strokeWidth={1.5} />
+              <div className="flex-1">
+                <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-1">
+                  Generate concepts for strategy
+                </p>
+                <Select value={selectedStrategyId} onValueChange={handleStrategyChange}>
+                  <SelectTrigger className="h-8 text-xs">
+                    <SelectValue placeholder="Select brand strategy..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {strategies.map(s => (
+                      <SelectItem key={s.id} value={s.id} className="text-xs">
+                        {strategyLabel(s)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            {brandStrategy && (
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {brandStrategy.archetype_primary && (
+                  <Badge variant="secondary" className="text-[9px]">{brandStrategy.archetype_primary}</Badge>
+                )}
+                {brandStrategy.archetype_secondary && (
+                  <Badge variant="outline" className="text-[9px]">{brandStrategy.archetype_secondary}</Badge>
+                )}
+                {brandStrategy.audience && (
+                  <span className="text-[9px] text-muted-foreground">→ {brandStrategy.audience?.substring(0, 50)}</span>
+                )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
       {/* Generate Button */}
       {!visuals && savedConcepts.length === 0 && (
         <Card className="border-dashed">
@@ -163,7 +231,7 @@ export function ConceptGeneration({ projectId, onSelectConcept }: ConceptGenerat
                 The AI will analyze your brand strategy and training data to create 5 logo concepts, a color palette, and typography direction.
               </p>
             </div>
-            <Button onClick={generate} className="gap-2">
+            <Button onClick={generate} className="gap-2" disabled={!brandStrategy && strategies.length === 0 ? false : false}>
               <Sparkles className="h-4 w-4" />
               Generate Concepts
             </Button>
@@ -178,10 +246,13 @@ export function ConceptGeneration({ projectId, onSelectConcept }: ConceptGenerat
             <h3 className="text-sm font-bold uppercase tracking-widest text-muted-foreground">
               Logo Concepts
             </h3>
-            <Button variant="outline" size="sm" onClick={generate} className="gap-1.5 text-xs">
-              <Sparkles className="h-3 w-3" />
-              Regenerate
-            </Button>
+            <div className="flex items-center gap-2">
+              <StyleGuideExport visuals={visuals} conceptImages={conceptImages} />
+              <Button variant="outline" size="sm" onClick={generate} className="gap-1.5 text-xs">
+                <Sparkles className="h-3 w-3" />
+                Regenerate
+              </Button>
+            </div>
           </div>
 
           <div className="space-y-4">
@@ -264,6 +335,17 @@ export function ConceptGeneration({ projectId, onSelectConcept }: ConceptGenerat
                     <span className="text-[8px] font-mono text-muted-foreground uppercase">{color.hex}</span>
                     <span className="text-[8px] text-muted-foreground text-center leading-tight">{color.role}</span>
                   </div>
+                ))}
+              </div>
+              {/* Color psychology notes */}
+              <div className="space-y-1.5 pt-1">
+                {visuals.palette.map((color, i) => (
+                  (color as any).psychology && (
+                    <div key={i} className="flex gap-2 items-start">
+                      <div className="w-3 h-3 shrink-0 mt-0.5 border border-border" style={{ backgroundColor: color.hex }} />
+                      <p className="text-[9px] text-muted-foreground leading-relaxed">{(color as any).psychology}</p>
+                    </div>
+                  )
                 ))}
               </div>
             </CardContent>
