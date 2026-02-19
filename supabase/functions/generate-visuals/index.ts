@@ -10,7 +10,7 @@ serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders })
 
   try {
-    const { projectId } = await req.json()
+    const { projectId, strategyId } = await req.json()
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY')
     if (!LOVABLE_API_KEY) throw new Error('LOVABLE_API_KEY is not configured')
 
@@ -19,13 +19,22 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     )
 
-    // Fetch strategy data
+    // Fetch strategy data — prefer specific strategyId, else latest for project
     let strategy: any = null
-    if (projectId) {
+    if (strategyId) {
+      const { data } = await supabase
+        .from('strategies')
+        .select('*')
+        .eq('id', strategyId)
+        .maybeSingle()
+      strategy = data
+    } else if (projectId) {
       const { data } = await supabase
         .from('strategies')
         .select('*')
         .eq('project_id', projectId)
+        .order('updated_at', { ascending: false })
+        .limit(1)
         .maybeSingle()
       strategy = data
     }
@@ -34,7 +43,7 @@ serve(async (req) => {
     const { data: knowledgeData } = await supabase
       .from('knowledge_base')
       .select('content')
-      .limit(15)
+      .limit(20)
 
     const trainingContext = knowledgeData?.map(d => d.content).filter(Boolean).join('\n\n---\n\n') || ''
 
@@ -49,27 +58,46 @@ For logo concepts:
 - Each must include a clear description of the visual mark, not just abstract ideas
 - Reference specific design principles (golden ratio, negative space, geometric construction, etc.)
 
-For color palette:
-- Choose colors that psychologically align with the brand archetype
-- Ensure WCAG AA contrast compliance between text and background pairs
-- Consider industry conventions and how to stand out within them
+CRITICAL COLOR PALETTE RULES — DO NOT GENERATE RANDOM COLORS:
+- You MUST ground colors in established color psychology and color theory
+- Map the primary archetype to its established color associations:
+  * Hero → Bold reds (#C0392B), strong navy (#1A237E), energetic orange (#E67E22)
+  * Sage → Deep intellectual blue (#1565C0), forest green (#2E7D32), warm grey (#78909C)
+  * Innocent → Soft sky blue (#87CEEB), warm white (#FFFBF5), gentle yellow (#FFF9C4)
+  * Creator → Creative purple (#6A1B9A), expressive orange (#E65100), warm amber (#FF8F00)
+  * Ruler → Navy authority (#0D47A1), rich gold (#B8860B), deep burgundy (#880E4F)
+  * Caregiver → Warm teal (#00695C), soft green (#558B2F), gentle orange (#EF6C00)
+  * Explorer → Earth brown (#5D4037), forest green (#33691E), sky blue (#0288D1)
+  * Rebel → Near-black (#1A1A1A), electric red (#D50000), raw yellow (#FFD600)
+  * Lover → Deep rose (#AD1457), warm burgundy (#6D1E3E), warm cream (#FFF8E1)
+  * Jester → Bright yellow (#FDD835), playful orange (#FF6D00), electric blue (#0091EA)
+  * Everyman → Warm brown (#795548), medium blue (#1976D2), neutral warm grey (#9E9E9E)
+  * Magician → Deep violet (#4527A0), gold (#F9A825), midnight navy (#0A0A2E)
+- Choose specific, intentional hex codes that are grounded in color psychology for the brand's archetype
+- Ensure WCAG AA contrast compliance (4.5:1 for text, 3:1 for large text)
+- Consider industry conventions and how to differentiate within them
+- Every color must have a clear strategic reason WHY it was chosen
+- Harmonize palette using color theory (complementary, analogous, triadic, or split-complementary)
 
 For typography:
 - Suggest specific Google Fonts that are freely available
+- Match typeface personality to brand archetype and values
 - Explain why the pairing works for this specific brand`
 
     const userPrompt = `Generate a complete visual identity direction for this brand:
 
 ${strategy ? `
-Vision: ${strategy.vision || 'Not defined'}
-Mission: ${strategy.mission || 'Not defined'}
-Values: ${strategy.values?.join(', ') || 'Not defined'}
+Brand Vision: ${strategy.vision || 'Not defined'}
+Brand Mission: ${strategy.mission || 'Not defined'}
+Core Values: ${strategy.values?.join(', ') || 'Not defined'}
 Target Audience: ${strategy.audience || 'Not defined'}
-Primary Archetype: ${strategy.archetype_primary || 'Not defined'}
-Secondary Archetype: ${strategy.archetype_secondary || 'Not defined'}
+Primary Brand Archetype: ${strategy.archetype_primary || 'Not defined'}
+Secondary Brand Archetype: ${strategy.archetype_secondary || 'Not defined'}
 ` : 'No strategy defined yet. Generate a versatile, modern identity direction.'}
 
-Provide 5 logo concepts, a 5-color palette, and typography pairing. Each recommendation must include strategic rationale.`
+IMPORTANT: Colors must be intentional and grounded in color psychology for the ${strategy?.archetype_primary || 'stated'} archetype. Do NOT use random colors. Choose specific hex codes with clear psychological rationale tied to the archetype.
+
+Provide 5 logo concepts, a 5-color palette (with strategic color theory justification per color), and typography pairing.`
 
     const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
@@ -111,21 +139,22 @@ Provide 5 logo concepts, a 5-color palette, and typography pairing. Each recomme
                   items: {
                     type: 'object',
                     properties: {
-                      hex: { type: 'string', description: 'Hex color code (e.g., #2D3436)' },
+                      hex: { type: 'string', description: 'Specific hex color code grounded in color theory (e.g., #2D3436). Must be intentional — not random.' },
                       name: { type: 'string', description: 'Color name (e.g., "Midnight Charcoal")' },
                       role: { type: 'string', description: 'Role in the palette: Primary, Secondary, Accent, Neutral, or Background' },
+                      psychology: { type: 'string', description: 'Color theory rationale: WHY this specific color was chosen based on archetype, psychology, and strategy' },
                     },
-                    required: ['hex', 'name', 'role'],
+                    required: ['hex', 'name', 'role', 'psychology'],
                     additionalProperties: false,
                   },
-                  description: 'Exactly 5 colors for the brand palette',
+                  description: 'Exactly 5 colors grounded in color theory and brand archetype — NOT random',
                 },
                 typography: {
                   type: 'object',
                   properties: {
                     display: { type: 'string', description: 'Display/heading font name (Google Fonts)' },
                     body: { type: 'string', description: 'Body text font name (Google Fonts)' },
-                    rationale: { type: 'string', description: 'Why this pairing works for the brand' },
+                    rationale: { type: 'string', description: 'Why this pairing works for the brand — specific references to archetype and brand personality' },
                   },
                   required: ['display', 'body', 'rationale'],
                   additionalProperties: false,
