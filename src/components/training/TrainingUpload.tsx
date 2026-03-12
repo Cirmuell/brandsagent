@@ -7,7 +7,7 @@ import { useToast } from '@/hooks/use-toast';
 export function TrainingUpload() {
   const [uploading, setUploading] = useState(false);
   const [seeding, setSeeding] = useState(false);
-  const [alreadySeeded, setAlreadySeeded] = useState(false);
+  const [lastTrained, setLastTrained] = useState<string | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -15,11 +15,14 @@ export function TrainingUpload() {
   }, []);
 
   const checkSeeded = async () => {
-    const { count } = await supabase
+    const { data } = await supabase
       .from('knowledge_base')
-      .select('id', { count: 'exact', head: true })
-      .like('metadata->>source', 'seed_%');
-    setAlreadySeeded((count ?? 0) >= 5);
+      .select('metadata')
+      .like('metadata->>source', 'seed_0')
+      .limit(1);
+    if (data && data.length > 0) {
+      setLastTrained('Previously trained');
+    }
   };
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -51,19 +54,11 @@ export function TrainingUpload() {
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
 
-      if (data?.seeded) {
-        toast({
-          title: "Knowledge Base Trained",
-          description: `${data.count} expert documents on color theory, typography, logo design, and brand strategy added.`,
-        });
-        setAlreadySeeded(true);
-      } else {
-        toast({
-          title: "Already Trained",
-          description: data?.message || "Knowledge base is already seeded.",
-        });
-        setAlreadySeeded(true);
-      }
+      toast({
+        title: "Knowledge Base Trained",
+        description: `${data?.count || 5} expert documents refreshed — color theory, typography, logo design, and brand strategy.`,
+      });
+      setLastTrained(new Date().toLocaleString());
     } catch (err: any) {
       console.error(err);
       toast({ title: "Error", description: err.message || "Training failed.", variant: "destructive" });
@@ -88,29 +83,29 @@ export function TrainingUpload() {
           </div>
         </div>
 
-        {alreadySeeded ? (
+        <Button
+          onClick={handleSeedKnowledge}
+          disabled={seeding}
+          className="w-full gap-2"
+        >
+          {seeding ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Training AI...
+            </>
+          ) : (
+            <>
+              <Globe className="h-4 w-4" />
+              {lastTrained ? 'Retrain with Brand Design Knowledge' : 'Train with Brand Design Knowledge'}
+            </>
+          )}
+        </Button>
+
+        {lastTrained && (
           <div className="flex items-center gap-2 text-xs text-muted-foreground bg-muted p-3">
             <CheckCircle className="h-4 w-4 shrink-0" />
-            <span>Knowledge base trained — AI has expert brand design knowledge loaded.</span>
+            <span>Last trained: {lastTrained}</span>
           </div>
-        ) : (
-          <Button
-            onClick={handleSeedKnowledge}
-            disabled={seeding}
-            className="w-full gap-2"
-          >
-            {seeding ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Training AI...
-              </>
-            ) : (
-              <>
-                <Globe className="h-4 w-4" />
-                Train with Brand Design Knowledge
-              </>
-            )}
-          </Button>
         )}
 
         <div className="text-[10px] text-muted-foreground leading-relaxed">

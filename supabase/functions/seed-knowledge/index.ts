@@ -303,21 +303,11 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     )
 
-    // Check if already seeded (avoid duplicates)
-    const { count } = await supabase
+    // Delete previous seed entries to avoid duplicates, then re-insert
+    await supabase
       .from('knowledge_base')
-      .select('id', { count: 'exact', head: true })
+      .delete()
       .like('metadata->>source', 'seed_%')
-
-    if (count && count >= BRAND_KNOWLEDGE_CORPUS.length) {
-      return new Response(JSON.stringify({ 
-        success: true, 
-        message: `Knowledge base already seeded with ${count} entries.`,
-        seeded: false 
-      }), {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-      })
-    }
 
     // Insert all knowledge entries
     const rows = BRAND_KNOWLEDGE_CORPUS.map((item, idx) => ({
