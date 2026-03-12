@@ -60,10 +60,10 @@ Key Differentiator: ${brief.differentiator || 'Not provided'}
 
 Generate the full brand identity including positioning, mission, vision, values, archetype, visual direction (logo, colors, typography, imagery), and messaging framework.`
 
-    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/openai/chat/completions`, {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+        'Authorization': `Bearer ${GEMINI_API_KEY}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
