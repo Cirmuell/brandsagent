@@ -99,10 +99,10 @@ IMPORTANT: Colors must be intentional and grounded in color psychology for the $
 
 Provide 5 logo concepts, a 5-color palette (with strategic color theory justification per color), and typography pairing.`
 
-    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/openai/chat/completions`, {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+        'Authorization': `Bearer ${GEMINI_API_KEY}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
