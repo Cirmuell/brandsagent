@@ -303,17 +303,14 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     )
 
-    // Delete previous seed entries to avoid duplicates, then re-insert
-    await supabase
-      .from('knowledge_base')
-      .delete()
-      .like('metadata->>source', 'seed_%')
+    // Use timestamp-based source keys so each training run adds incrementally
+    const runId = Date.now()
 
     // Insert all knowledge entries
     const rows = BRAND_KNOWLEDGE_CORPUS.map((item, idx) => ({
       content: `# ${item.topic}\n\n${item.content}`,
       metadata: { 
-        source: `seed_${idx}`, 
+        source: `seed_${runId}_${idx}`, 
         topic: item.topic,
         type: 'expert_knowledge'
       },
