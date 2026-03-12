@@ -54,19 +54,11 @@ export function TrainingUpload() {
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
 
-      if (data?.seeded) {
-        toast({
-          title: "Knowledge Base Trained",
-          description: `${data.count} expert documents on color theory, typography, logo design, and brand strategy added.`,
-        });
-        setAlreadySeeded(true);
-      } else {
-        toast({
-          title: "Already Trained",
-          description: data?.message || "Knowledge base is already seeded.",
-        });
-        setAlreadySeeded(true);
-      }
+      toast({
+        title: "Knowledge Base Trained",
+        description: `${data?.count || 5} expert documents refreshed — color theory, typography, logo design, and brand strategy.`,
+      });
+      setLastTrained(new Date().toLocaleString());
     } catch (err: any) {
       console.error(err);
       toast({ title: "Error", description: err.message || "Training failed.", variant: "destructive" });
