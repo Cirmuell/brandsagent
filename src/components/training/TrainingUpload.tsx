@@ -7,7 +7,7 @@ import { useToast } from '@/hooks/use-toast';
 export function TrainingUpload() {
   const [uploading, setUploading] = useState(false);
   const [seeding, setSeeding] = useState(false);
-  const [alreadySeeded, setAlreadySeeded] = useState(false);
+  const [lastTrained, setLastTrained] = useState<string | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -15,11 +15,14 @@ export function TrainingUpload() {
   }, []);
 
   const checkSeeded = async () => {
-    const { count } = await supabase
+    const { data } = await supabase
       .from('knowledge_base')
-      .select('id', { count: 'exact', head: true })
-      .like('metadata->>source', 'seed_%');
-    setAlreadySeeded((count ?? 0) >= 5);
+      .select('metadata')
+      .like('metadata->>source', 'seed_0')
+      .limit(1);
+    if (data && data.length > 0) {
+      setLastTrained('Previously trained');
+    }
   };
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
