@@ -60,7 +60,7 @@ Output: a single, standalone logo mark on white background.`
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'google/gemini-3-pro-image-preview',
+        model: 'gemini-2.0-flash-exp',
         messages: [{ role: 'user', content: prompt }],
         modalities: ['image', 'text'],
       }),
