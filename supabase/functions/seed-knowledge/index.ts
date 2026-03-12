@@ -292,6 +292,212 @@ Identify common threads across the images you were drawn to — this becomes the
 9. Not defining clear usage rules (inconsistency destroys brand equity)
 10. Treating brand as static (brands must evolve while maintaining recognition)`
   },
+  {
+    topic: "Brand Voice and Tone Guidelines",
+    content: `## Brand Voice & Tone: How Your Brand Speaks
+
+### What is Brand Voice?
+Brand voice is the consistent personality expressed through words. It remains constant across all communications. Tone shifts based on context (celebratory vs. apologetic) but voice stays the same.
+
+### Defining Your Voice: The 3×3 Framework
+Choose 3 core voice attributes, then define each with:
+1. **What it IS** (positive expression)
+2. **What it is NOT** (guardrails)
+3. **Example** (concrete illustration)
+
+Example for a tech brand:
+- **Bold** — We state facts with confidence, not arrogance. "We built the fastest engine on the market" not "We're probably one of the better options."
+- **Clear** — We use plain language, not jargon. "Your site loads in 0.3 seconds" not "Leveraging our proprietary CDN infrastructure..."
+- **Warm** — We're human and approachable, not robotic. "We've got your back" not "Our support team will process your inquiry."
+
+### Voice Dimensions (Spectrum Mapping)
+Map your brand on each axis:
+- **Formal ←→ Casual:** Legal firm (1) vs. Glossier (9)
+- **Serious ←→ Playful:** IBM (2) vs. Mailchimp (8)
+- **Respectful ←→ Irreverent:** Mayo Clinic (1) vs. Dollar Shave Club (9)
+- **Matter-of-fact ←→ Enthusiastic:** Wikipedia (2) vs. Apple launch copy (8)
+
+### Tone Variations by Context
+| Context | Tone Shift | Example |
+|---------|-----------|---------|
+| Marketing/Hero | Aspirational, bold | "Design without limits." |
+| Onboarding | Encouraging, patient | "Great start! Let's set up your first project." |
+| Error/Failure | Empathetic, solution-focused | "Something went wrong. Here's how to fix it." |
+| Success | Celebratory, warm | "You did it! Your brand is live." |
+| Legal/Compliance | Clear, direct, neutral | "We collect data to improve your experience." |
+
+### Writing Principles for Brand Copy
+1. **Lead with benefit:** "Save 4 hours a week" not "Our tool has automation features"
+2. **Use active voice:** "We designed this for you" not "This was designed by our team"
+3. **Be specific:** "12,000 brands trust us" not "Thousands of brands trust us"
+4. **Cut filler words:** Remove "really," "very," "just," "actually," "basically"
+5. **One idea per sentence:** Clarity over complexity
+6. **Read aloud test:** If it sounds unnatural spoken, rewrite it
+
+### Vocabulary and Glossary
+Create a brand dictionary:
+- **Words we use:** launch, craft, build, empower, unlock
+- **Words we avoid:** synergy, leverage, disrupt, pivot, circle back
+- **Our name:** Always "BrandName" — never "brandname," "Brand Name," or "BN"
+- **Product names:** Capitalize consistently; never abbreviate without defining first
+
+### Punctuation and Style Rules
+- **Oxford comma:** Yes/No (pick one, be consistent)
+- **Exclamation marks:** Max one per page (overuse = desperation)
+- **Emoji:** Define where acceptable (social media yes, legal docs no)
+- **Numbers:** Spell out one through nine; use numerals for 10+
+- **Capitalization:** Sentence case for headings (preferred for modern brands) vs. Title Case`
+  },
+  {
+    topic: "Packaging Design Principles",
+    content: `## Packaging Design: The Silent Salesman
+
+### Why Packaging Matters
+Packaging is often the first physical touchpoint with your brand. 70% of purchase decisions are made at the shelf. Packaging must work in under 3 seconds — the average time a consumer scans a shelf.
+
+### The Packaging Design Hierarchy
+**Level 1 — Brand Block (must read at 10+ feet):**
+Category identification, brand color blocking, overall shape silhouette. The consumer should recognize the brand and category instantly from across the store.
+
+**Level 2 — Brand Identity (readable at 5 feet):**
+Logo, brand name, key brand assets (brand pattern, mascot, signature element). The consumer confirms "this is the brand I'm looking for."
+
+**Level 3 — Product Information (readable at 2 feet):**
+Product variant, flavor, size, key claims, hero image. The consumer identifies the specific SKU they want.
+
+**Level 4 — Engagement (in-hand):**
+Detailed copy, ingredients, usage instructions, brand story, QR codes, sustainability info. The consumer evaluates and builds connection.
+
+### Structural Design Principles
+**Form follows function:** The package must protect, contain, and dispense the product effectively before it can be beautiful.
+
+**Ergonomics:** Consider how the package is held, opened, used, stored, and disposed of. Test with real hands — a bottle that looks elegant but is hard to grip fails.
+
+**Sustainability considerations:**
+- Mono-material packaging (one material type) is easier to recycle
+- Right-sizing: eliminate unnecessary void space
+- Refillable and reusable models are growing 20% annually
+- "How Recycled" labels outperform "Recyclable" labels in consumer trust
+
+### Visual Design for Packaging
+**Color blocking:** Use brand colors in large, confident blocks. Timid color usage gets lost on shelf. The "billboard effect" — if you squint and still recognize the brand, the color blocking works.
+
+**Typography on packaging:**
+- Product name: largest text element, high contrast
+- Brand name: consistent placement, never competing with product name
+- Legal/regulatory text: minimum required sizes vary by market (FDA, EU regulations)
+- Hierarchy through weight and size, not through using multiple typefaces
+
+**Photography vs. illustration:**
+- Photography: realistic expectation, appetite appeal, premium feel
+- Illustration: artisanal quality, differentiation, storytelling
+- Abstract/pattern: premium, luxury, minimalist positioning
+
+### Materials and Finishes
+**Paper/Cardboard finishes:**
+- Matte: sophisticated, natural, tactile
+- Gloss: vibrant, eye-catching, premium
+- Soft-touch: luxury, sensory experience (proven to increase perceived value 20%)
+- Kraft/uncoated: eco-conscious, artisanal, honest
+
+**Special techniques:**
+- Foil stamping: metallic accent for premium positioning (gold, silver, copper)
+- Embossing/debossing: tactile dimension, premium quality signal
+- Spot UV: selective gloss on matte for contrast and visual interest
+- Die-cutting: unique window shapes, reveal product
+
+### Packaging for E-Commerce
+Online packaging has different requirements:
+1. **Thumbnail clarity:** Must be identifiable at 100×100px on a product grid
+2. **Unboxing experience:** The inside matters — branded tissue paper, thank-you cards, stickers
+3. **Shipping durability:** Primary packaging may also be shipping packaging
+4. **Photography-friendly:** Package should photograph well on white backgrounds and in lifestyle shots
+5. **Sustainability story:** E-commerce consumers index higher on sustainability expectations
+
+### Regulatory Considerations
+Every market has packaging regulations:
+- **Food:** Nutrition facts panel, allergen declarations, net weight, ingredient lists
+- **Cosmetics:** INCI ingredient listing, batch codes, PAO (period after opening) symbols
+- **General:** Country of origin, barcode/UPC, manufacturer information, recycling symbols
+- **Warning labels:** Vary by country (California Prop 65, EU CE marking)`
+  },
+  {
+    topic: "Social Media Branding and Visual Content",
+    content: `## Social Media Branding: Platform-Native Identity
+
+### The Social Media Brand Consistency Challenge
+Your brand must be instantly recognizable across platforms while respecting each platform's native culture. Consistent brands see 3.5× more visibility than inconsistent ones.
+
+### Platform-Specific Visual Requirements
+
+**Instagram (Visual-first):**
+- Profile photo: 320×320px (displays at 110×110px) — use logo mark, not wordmark
+- Feed posts: 1080×1080px (square), 1080×1350px (portrait, gets more screen space)
+- Stories/Reels: 1080×1920px (9:16 vertical)
+- Visual consistency: Use a cohesive color filter, consistent typography overlay, recognizable composition style
+- Grid strategy: Plan 9-post grid views — checkerboard, row-by-row themes, or gradient color flows
+
+**LinkedIn (Professional):**
+- Banner: 1584×396px
+- Profile photo: 400×400px
+- Posts: 1200×627px (landscape) or 1080×1080px (square)
+- Visual tone: More restrained, professional color palette. Data visualizations, quote cards, and clean photography perform best
+- Avoid: Overly casual design, memes (unless brand-appropriate), heavy filters
+
+**X/Twitter (Conversational):**
+- Banner: 1500×500px
+- Profile photo: 400×400px
+- In-feed images: 1200×675px (16:9)
+- Visual tone: Bold, punchy, text-heavy graphics. Memes and cultural references work when authentic
+
+**TikTok (Entertainment-first):**
+- Profile photo: 200×200px
+- Video: 1080×1920px (9:16)
+- Visual tone: Raw, authentic, trend-aware. Over-polished content underperforms
+- Brand integration: Subtle — watermarks, brand colors in set design, product placement
+
+**YouTube:**
+- Channel banner: 2560×1440px (safe area: 1546×423px center)
+- Thumbnails: 1280×720px — these are THE most important brand asset on YouTube
+- Thumbnail formula: Face + emotion + 3-5 words of bold text + brand color accent
+- Consistency: Use the same thumbnail template structure across all videos
+
+### Creating a Social Media Style Guide
+Define these for every platform:
+1. **Color usage:** Which palette colors for backgrounds, text overlays, accents
+2. **Typography:** 1-2 fonts for graphics. Must be legible at mobile sizes
+3. **Photography/video style:** Lighting, composition, subjects, mood
+4. **Template library:** 5-10 reusable templates for recurring content types (quotes, tips, announcements, testimonials)
+5. **Logo usage:** When to use icon vs. wordmark vs. no logo
+6. **Hashtag strategy:** Branded hashtag + category hashtags
+
+### Content Type Visual Standards
+**Quote cards:** Brand background color + contrasting text. Author/attribution smaller. Always include brand mark.
+
+**Data/Statistics:** Single stat, large number, brief context. Use brand accent color for the number. Cite source.
+
+**Carousel/Swipe posts:** First slide = hook (question or bold statement). Middle slides = content. Last slide = CTA. Consistent template across all slides with slide number indicator.
+
+**User-generated content (UGC):** Repost with branded frame or overlay. Credit creator prominently. Maintains authenticity while adding brand context.
+
+**Behind-the-scenes:** Slightly less polished, warm filter, natural lighting. Shows the human side while maintaining color palette.
+
+### Engagement-Optimized Design Principles
+1. **Contrast is king:** High contrast text-on-image is non-negotiable for mobile viewing
+2. **The 3-second rule:** Your visual must communicate its core message in 3 seconds or less
+3. **Text on images:** Maximum 20% text coverage (Meta's old rule, but still good practice)
+4. **Faces perform:** Posts with human faces get 38% more engagement on average
+5. **Color psychology in feeds:** Warm colors (red, orange) stop the scroll; cool colors (blue, green) build trust
+6. **Negative space:** Don't overcrowd mobile-viewed graphics — leave breathing room
+7. **Accessibility:** Always add alt text, ensure sufficient contrast, provide captions on video
+
+### Brand Asset Management for Social
+- **Asset library:** Centralized folder with approved logos, templates, brand photos, icons
+- **Template files:** Editable Figma/Canva templates for non-designers on the team
+- **Approval workflow:** Define who approves what before posting
+- **Version control:** Date-stamp templates, archive old versions, never delete — deactivate
+- **Rights management:** Track image licenses, model releases, music rights for video content`
+  },
 ]
 
 serve(async (req) => {
