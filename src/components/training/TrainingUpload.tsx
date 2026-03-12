@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Upload, Loader2, Globe, CheckCircle, BookOpen } from 'lucide-react';
+import { Upload, Loader2, Globe, CheckCircle, BookOpen, Database } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -8,11 +8,20 @@ export function TrainingUpload() {
   const [uploading, setUploading] = useState(false);
   const [seeding, setSeeding] = useState(false);
   const [lastTrained, setLastTrained] = useState<string | null>(null);
+  const [kbCount, setKbCount] = useState<number>(0);
   const { toast } = useToast();
 
   useEffect(() => {
     checkSeeded();
+    fetchKbCount();
   }, []);
+
+  const fetchKbCount = async () => {
+    const { count } = await supabase
+      .from('knowledge_base')
+      .select('id', { count: 'exact', head: true });
+    setKbCount(count || 0);
+  };
 
   const checkSeeded = async () => {
     const { data } = await supabase
@@ -39,6 +48,7 @@ export function TrainingUpload() {
       });
       if (error) throw error;
       toast({ title: "Success", description: "File analyzed and added to brain." });
+      fetchKbCount();
     } catch (err) {
       console.error(err);
       toast({ title: "Error", description: "Upload failed.", variant: "destructive" });
@@ -59,6 +69,7 @@ export function TrainingUpload() {
         description: `${data?.count || 5} expert documents refreshed — color theory, typography, logo design, and brand strategy.`,
       });
       setLastTrained(new Date().toLocaleString());
+      fetchKbCount();
     } catch (err: any) {
       console.error(err);
       toast({ title: "Error", description: err.message || "Training failed.", variant: "destructive" });
@@ -69,6 +80,17 @@ export function TrainingUpload() {
 
   return (
     <div className="space-y-4">
+      {/* Knowledge Base Stats */}
+      <div className="border border-border p-4 flex items-center gap-3">
+        <div className="w-10 h-10 bg-accent text-accent-foreground flex items-center justify-center shrink-0">
+          <Database className="h-5 w-5" />
+        </div>
+        <div>
+          <p className="text-2xl font-black tracking-tight">{kbCount}</p>
+          <p className="text-[10px] text-muted-foreground uppercase tracking-[0.2em]">Knowledge entries</p>
+        </div>
+      </div>
+
       {/* One-click internet training */}
       <div className="border border-border p-6 space-y-3">
         <div className="flex items-start gap-3">
