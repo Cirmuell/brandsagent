@@ -310,7 +310,7 @@ serve(async (req) => {
     const rows = BRAND_KNOWLEDGE_CORPUS.map((item, idx) => ({
       content: `# ${item.topic}\n\n${item.content}`,
       metadata: { 
-        source: `seed_${idx}`, 
+        source: `seed_${runId}_${idx}`, 
         topic: item.topic,
         type: 'expert_knowledge'
       },
