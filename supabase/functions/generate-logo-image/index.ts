@@ -14,6 +14,7 @@ type ImageResult = {
 
 async function tryNativeGeminiImageGeneration(prompt: string, apiKey: string): Promise<ImageResult> {
   const candidateModels = [
+    'gemini-2.5-flash-image',
     'gemini-2.5-flash-image-preview',
     'gemini-2.0-flash-preview-image-generation',
     'gemini-2.0-flash-exp-image-generation',
