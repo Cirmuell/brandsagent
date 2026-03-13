@@ -133,7 +133,7 @@ export function ConceptGeneration({ projectId, onSelectConcept }: ConceptGenerat
     }
   };
 
-  const generateConceptImage = async (concept: any, idx: number, palette: any[], strategy?: any) => {
+  const generateConceptImage = async (concept: any, idx: number, palette: any[], strategy?: any, notifyOnError = false) => {
     setGeneratingImages(prev => ({ ...prev, [idx]: true }));
     try {
       const { data, error } = await supabase.functions.invoke('generate-logo-image', {
