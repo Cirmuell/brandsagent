@@ -231,8 +231,9 @@ Output: a single, standalone logo mark on white background.`
 
   } catch (error: any) {
     console.error('generate-logo-image error:', error)
+    const status = error instanceof HttpError ? error.status : 500
     return new Response(JSON.stringify({ error: error.message }), {
-      status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      status, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
     })
   }
 })
