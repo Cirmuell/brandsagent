@@ -194,6 +194,9 @@ Output: a single, standalone logo mark on white background.`
     try {
       imageResult = await tryNativeGeminiImageGeneration(prompt, GEMINI_API_KEY)
     } catch (nativeError) {
+      if (nativeError instanceof HttpError && (nativeError.status === 429 || nativeError.status === 403)) {
+        throw nativeError
+      }
       console.warn('Native Gemini image generation failed, trying OpenAI-compatible fallback:', nativeError)
       imageResult = await tryOpenAICompatibleGeminiImageGeneration(prompt, GEMINI_API_KEY)
     }
