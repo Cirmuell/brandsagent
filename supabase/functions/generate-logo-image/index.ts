@@ -112,6 +112,12 @@ async function tryOpenAICompatibleGeminiImageGeneration(prompt: string, apiKey: 
 
     if (!response.ok) {
       const errorText = await response.text()
+      if (response.status === 429) {
+        throw new HttpError('Image generation quota exceeded for your Gemini key. Please enable billing/increase quota for image models.', 429)
+      }
+      if (response.status === 403) {
+        throw new HttpError('Your Gemini key does not have access to image generation models.', 403)
+      }
       failures.push(`${model}: ${response.status} ${errorText}`)
       continue
     }
