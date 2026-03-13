@@ -133,7 +133,7 @@ export function ConceptGeneration({ projectId, onSelectConcept }: ConceptGenerat
     }
   };
 
-  const generateConceptImage = async (concept: any, idx: number, palette: any[], strategy?: any) => {
+  const generateConceptImage = async (concept: any, idx: number, palette: any[], strategy?: any, notifyOnError = false) => {
     setGeneratingImages(prev => ({ ...prev, [idx]: true }));
     try {
       const { data, error } = await supabase.functions.invoke('generate-logo-image', {
@@ -146,6 +146,13 @@ export function ConceptGeneration({ projectId, onSelectConcept }: ConceptGenerat
       }
     } catch (e: any) {
       console.error(`Image gen failed for concept ${idx}:`, e);
+      if (notifyOnError) {
+        toast({
+          title: 'Sketch generation failed',
+          description: e?.message || 'Please check your Gemini image quota and try again.',
+          variant: 'destructive',
+        });
+      }
     } finally {
       setGeneratingImages(prev => ({ ...prev, [idx]: false }));
     }
@@ -283,7 +290,7 @@ export function ConceptGeneration({ projectId, onSelectConcept }: ConceptGenerat
                           className="text-[10px]"
                           onClick={(e) => {
                             e.stopPropagation();
-                            if (visuals) generateConceptImage(concept, idx, visuals.palette);
+                            if (visuals) generateConceptImage(concept, idx, visuals.palette, undefined, true);
                           }}
                         >
                           Generate Sketch
