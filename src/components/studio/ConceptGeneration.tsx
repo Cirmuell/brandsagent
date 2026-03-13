@@ -290,7 +290,7 @@ export function ConceptGeneration({ projectId, onSelectConcept }: ConceptGenerat
                           className="text-[10px]"
                           onClick={(e) => {
                             e.stopPropagation();
-                            if (visuals) generateConceptImage(concept, idx, visuals.palette);
+                            if (visuals) generateConceptImage(concept, idx, visuals.palette, undefined, true);
                           }}
                         >
                           Generate Sketch
