@@ -69,6 +69,7 @@ async function tryNativeGeminiImageGeneration(prompt: string, apiKey: string): P
 
 async function tryOpenAICompatibleGeminiImageGeneration(prompt: string, apiKey: string): Promise<ImageResult> {
   const candidateModels = [
+    'gemini-2.5-flash-image',
     'gemini-2.5-flash-image-preview',
     'gemini-2.0-flash-exp',
   ]
