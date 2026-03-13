@@ -23,7 +23,7 @@ export function Dashboard({ onNavigate, stats }: DashboardProps) {
       </header>
 
       {/* Stats Row */}
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
         <Card className="space-y-2 p-4">
           <FileText className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
           <p className="text-2xl font-black">{stats.docs}</p>

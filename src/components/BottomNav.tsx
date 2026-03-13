@@ -1,4 +1,4 @@
-import { LayoutDashboard, Target, Palette, Settings, PenTool } from "lucide-react";
+import { LayoutDashboard, Target, Settings, PenTool } from "lucide-react";
 import type { NavTab } from "@/types";
 import { cn } from "@/lib/utils";
 

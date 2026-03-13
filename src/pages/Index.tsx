@@ -1,19 +1,19 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { Loader2, LayoutDashboard, Target, Palette, Settings, Sparkles, PenTool } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { TriangleForm } from '@/components/strategy/TriangleForm';
 import { BrandChat } from '@/components/strategy/BrandChat';
 import { BrandBriefForm } from '@/components/strategy/BrandBriefForm';
 import { TrainingUpload } from '@/components/training/TrainingUpload';
 import { Dashboard } from '@/components/dashboard/Dashboard';
-import { VisualsManager } from '@/components/visuals/VisualsManager';
 import { DesignStudio } from '@/components/studio/DesignStudio';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { BottomNav } from '@/components/BottomNav';
+import type { NavTab } from '@/types';
 
 export default function Index() {
   const [projectId, setProjectId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState("dashboard");
+  const [activeTab, setActiveTab] = useState<NavTab>("dashboard");
   const [stats, setStats] = useState({ docs: 0, score: 0, files: 0 });
 
   useEffect(() => {
@@ -48,7 +48,6 @@ export default function Index() {
     initProject();
   }, []);
 
-  // Fetch live stats including brand score
   useEffect(() => {
     const fetchStats = async () => {
       const [strategiesRes, filesRes] = await Promise.all([
@@ -56,7 +55,6 @@ export default function Index() {
         supabase.from('knowledge_base').select('id', { count: 'exact', head: true }),
       ]);
 
-      // Compute brand score from strategy completeness
       let score = 0;
       if (projectId) {
         const { data: strategy } = await supabase
@@ -98,70 +96,41 @@ export default function Index() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="mx-auto max-w-lg px-6 pb-24 pt-12">
-        <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsContent value="dashboard">
-            <Dashboard onNavigate={setActiveTab} stats={stats} />
-          </TabsContent>
+      <div className="mx-auto max-w-3xl px-4 sm:px-6 pb-24 pt-8 sm:pt-12">
+        {activeTab === 'dashboard' && (
+          <Dashboard onNavigate={(tab) => setActiveTab(tab as NavTab)} stats={stats} />
+        )}
 
-          <TabsContent value="strategy">
-            {projectId && (
-              <div className="space-y-10">
-                <TriangleForm projectId={projectId} />
-                <div className="border-t border-border pt-8">
-                  <BrandBriefForm projectId={projectId} />
-                </div>
-                <div className="border-t border-border pt-8">
-                  <BrandChat projectId={projectId} />
-                </div>
-              </div>
-            )}
-          </TabsContent>
-
-          <TabsContent value="studio">
-            {projectId && <DesignStudio projectId={projectId} />}
-          </TabsContent>
-
-          <TabsContent value="visuals">
-            {projectId && <VisualsManager projectId={projectId} />}
-          </TabsContent>
-
-          <TabsContent value="settings">
-            <div className="space-y-8">
-              <div>
-                <h2 className="text-xl font-black tracking-tight">Training Center</h2>
-                <p className="text-xs text-muted-foreground uppercase tracking-[0.2em] mt-1">
-                  Feed the AI with brand strategy knowledge
-                </p>
-              </div>
-              <TrainingUpload />
+        {activeTab === 'strategy' && projectId && (
+          <div className="space-y-10">
+            <TriangleForm projectId={projectId} />
+            <div className="border-t border-border pt-8">
+              <BrandBriefForm projectId={projectId} />
             </div>
-          </TabsContent>
+            <div className="border-t border-border pt-8">
+              <BrandChat projectId={projectId} />
+            </div>
+          </div>
+        )}
 
-          <TabsList className="fixed bottom-0 left-0 right-0 z-50 mx-auto flex h-16 max-w-lg items-center justify-around rounded-none border-t border-border bg-background/95 backdrop-blur-sm">
-            <TabsTrigger value="dashboard" className="flex flex-col items-center gap-0.5">
-              <LayoutDashboard className="h-5 w-5" strokeWidth={1.5} />
-              <span className="text-[10px] uppercase tracking-widest">Dashboard</span>
-            </TabsTrigger>
-            <TabsTrigger value="strategy" className="flex flex-col items-center gap-0.5">
-              <Target className="h-5 w-5" strokeWidth={1.5} />
-              <span className="text-[10px] uppercase tracking-widest">Strategy</span>
-            </TabsTrigger>
-            <TabsTrigger value="studio" className="flex flex-col items-center gap-0.5">
-              <PenTool className="h-5 w-5" strokeWidth={1.5} />
-              <span className="text-[10px] uppercase tracking-widest">Studio</span>
-            </TabsTrigger>
-            <TabsTrigger value="visuals" className="flex flex-col items-center gap-0.5">
-              <Palette className="h-5 w-5" strokeWidth={1.5} />
-              <span className="text-[10px] uppercase tracking-widest">Visuals</span>
-            </TabsTrigger>
-            <TabsTrigger value="settings" className="flex flex-col items-center gap-0.5">
-              <Settings className="h-5 w-5" strokeWidth={1.5} />
-              <span className="text-[10px] uppercase tracking-widest">Settings</span>
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
+        {activeTab === 'studio' && projectId && (
+          <DesignStudio projectId={projectId} />
+        )}
+
+        {activeTab === 'settings' && (
+          <div className="space-y-8">
+            <div>
+              <h2 className="text-xl font-black tracking-tight">Training Center</h2>
+              <p className="text-xs text-muted-foreground uppercase tracking-[0.2em] mt-1">
+                Feed the AI with brand strategy knowledge
+              </p>
+            </div>
+            <TrainingUpload />
+          </div>
+        )}
       </div>
+
+      <BottomNav active={activeTab} onChange={setActiveTab} />
     </div>
   );
 }

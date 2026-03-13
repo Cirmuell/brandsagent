@@ -385,7 +385,7 @@ export function ConceptGeneration({ projectId, onSelectConcept }: ConceptGenerat
         </>
       )}
 
-      {/* Previously saved concepts (no new generation) */}
+      {/* Previously saved concepts (compact dropdown) */}
       {!visuals && savedConcepts.length > 0 && (
         <>
           <div className="flex items-center justify-between">
@@ -397,20 +397,24 @@ export function ConceptGeneration({ projectId, onSelectConcept }: ConceptGenerat
               Generate New
             </Button>
           </div>
-          <div className="space-y-3">
-            {savedConcepts.map((c) => (
-              <Card
-                key={c.id}
-                className="cursor-pointer hover:border-foreground/50 transition-colors"
-                onClick={() => onSelectConcept(c)}
-              >
-                <CardContent className="p-4">
-                  <p className="text-sm font-bold">{c.title}</p>
-                  <p className="text-xs text-muted-foreground mt-1">{c.description}</p>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+          <Select onValueChange={(id) => {
+            const c = savedConcepts.find(sc => sc.id === id);
+            if (c) onSelectConcept(c);
+          }}>
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder={`${savedConcepts.length} saved concept${savedConcepts.length > 1 ? 's' : ''} — select to edit`} />
+            </SelectTrigger>
+            <SelectContent>
+              {savedConcepts.map((c) => (
+                <SelectItem key={c.id} value={c.id} className="text-xs">
+                  <div className="flex flex-col">
+                    <span className="font-semibold">{c.title}</span>
+                    <span className="text-muted-foreground truncate max-w-[250px]">{c.description}</span>
+                  </div>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </>
       )}
     </div>
