@@ -12,6 +12,15 @@ type ImageResult = {
   model: string
 }
 
+class HttpError extends Error {
+  status: number
+
+  constructor(message: string, status: number) {
+    super(message)
+    this.status = status
+  }
+}
+
 async function tryNativeGeminiImageGeneration(prompt: string, apiKey: string): Promise<ImageResult> {
   const candidateModels = [
     'gemini-2.5-flash-image',
