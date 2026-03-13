@@ -146,6 +146,13 @@ export function ConceptGeneration({ projectId, onSelectConcept }: ConceptGenerat
       }
     } catch (e: any) {
       console.error(`Image gen failed for concept ${idx}:`, e);
+      if (notifyOnError) {
+        toast({
+          title: 'Sketch generation failed',
+          description: e?.message || 'Please check your Gemini image quota and try again.',
+          variant: 'destructive',
+        });
+      }
     } finally {
       setGeneratingImages(prev => ({ ...prev, [idx]: false }));
     }
