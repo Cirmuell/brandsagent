@@ -1,26 +1,11 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { ConceptGeneration } from './ConceptGeneration';
-import { VectorEditor } from './VectorEditor';
-import type { DesignConcept } from './types';
 
 interface DesignStudioProps {
   projectId: string;
 }
 
 export function DesignStudio({ projectId }: DesignStudioProps) {
-  const [mode, setMode] = useState<'generate' | 'edit'>('generate');
-  const [selectedConcept, setSelectedConcept] = useState<DesignConcept | null>(null);
-
-  const handleSelectConcept = (concept: DesignConcept) => {
-    setSelectedConcept(concept);
-    setMode('edit');
-  };
-
-  const handleBackToGenerate = () => {
-    setMode('generate');
-    setSelectedConcept(null);
-  };
-
   return (
     <div className="space-y-6">
       <div>
@@ -29,18 +14,7 @@ export function DesignStudio({ projectId }: DesignStudioProps) {
           AI-powered visual identity generation
         </p>
       </div>
-
-      {mode === 'generate' ? (
-        <ConceptGeneration
-          projectId={projectId}
-          onSelectConcept={handleSelectConcept}
-        />
-      ) : (
-        <VectorEditor
-          concept={selectedConcept!}
-          onBack={handleBackToGenerate}
-        />
-      )}
+      <ConceptGeneration projectId={projectId} />
     </div>
   );
 }

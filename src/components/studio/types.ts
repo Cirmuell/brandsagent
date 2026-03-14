@@ -14,11 +14,15 @@ export interface GeneratedVisuals {
     description: string;
     rationale: string;
     logo_type: string;
+    visual_elements?: string;
+    psychological_impact?: string;
+    use_cases?: string;
   }[];
   palette: {
     hex: string;
     name: string;
     role: string;
+    psychology?: string;
   }[];
   typography: {
     display: string;
