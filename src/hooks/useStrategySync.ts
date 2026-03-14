@@ -16,7 +16,6 @@ export function useStrategySync(projectId: string) {
       if (dbData) {
         setData(dbData as any);
       } else {
-        // No strategy exists yet — initialize with empty defaults
         const empty: StrategyData = {
           vision: '',
           mission: '',
@@ -24,6 +23,14 @@ export function useStrategySync(projectId: string) {
           audience: '',
           archetype_primary: '',
           archetype_secondary: '',
+          brand_personality: '',
+          tone_of_voice: [],
+          positioning_statement: '',
+          tagline: '',
+          competitors: '',
+          differentiators: '',
+          brand_promise: '',
+          elevator_pitch: '',
         };
         setData(empty);
       }

@@ -4,15 +4,27 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Sparkles, Palette, Type, Check, Loader2, ImageIcon, Target } from 'lucide-react';
+import { Sparkles, Palette, Type, Loader2, Target, ChevronDown, ChevronUp, ArrowLeft } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { GenerationLoader } from './GenerationLoader';
 import { StyleGuideExport } from './StyleGuideExport';
-import type { DesignConcept, GeneratedVisuals, LoadingPhase } from './types';
+import type { GeneratedVisuals, LoadingPhase } from './types';
 
 interface ConceptGenerationProps {
   projectId: string;
-  onSelectConcept: (concept: DesignConcept) => void;
+}
+
+interface SavedConcept {
+  id: string;
+  title: string;
+  description: string;
+  rationale: string;
+  status: string;
+  project_id: string;
+  colors?: any;
+  typography?: any;
+  type: string;
+  created_at: string;
 }
 
 interface StrategyOption {
@@ -24,43 +36,69 @@ interface StrategyOption {
   audience: string | null;
 }
 
-export function ConceptGeneration({ projectId, onSelectConcept }: ConceptGenerationProps) {
+interface ProjectGroup {
+  projectId: string;
+  projectName: string;
+  concepts: SavedConcept[];
+}
+
+export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
   const [phase, setPhase] = useState<LoadingPhase>('idle');
   const [visuals, setVisuals] = useState<GeneratedVisuals | null>(null);
-  const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
-  const [savedConcepts, setSavedConcepts] = useState<DesignConcept[]>([]);
-  const [conceptImages, setConceptImages] = useState<Record<number, string>>({});
-  const [generatingImages, setGeneratingImages] = useState<Record<number, boolean>>({});
+  const [savedConcepts, setSavedConcepts] = useState<SavedConcept[]>([]);
+  const [projectGroups, setProjectGroups] = useState<ProjectGroup[]>([]);
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
+  const [selectedConcept, setSelectedConcept] = useState<SavedConcept | null>(null);
   const [strategies, setStrategies] = useState<StrategyOption[]>([]);
   const [selectedStrategyId, setSelectedStrategyId] = useState<string>('');
   const [brandStrategy, setBrandStrategy] = useState<any>(null);
   const { toast } = useToast();
 
-  // Load existing concepts
+  // Load existing concepts grouped by project
   useEffect(() => {
     const loadExisting = async () => {
-      const { data } = await supabase
+      const { data: concepts } = await supabase
         .from('design_concepts')
         .select('*')
-        .eq('project_id', projectId)
         .eq('type', 'logo')
         .order('created_at', { ascending: false });
 
-      if (data && data.length > 0) {
-        setSavedConcepts(data.map(d => ({
-          id: d.id,
-          title: d.title || '',
-          description: d.description || '',
-          rationale: d.rationale || '',
-          image_url: d.image_url || undefined,
-          status: d.status as 'draft' | 'selected',
-        })));
+      if (!concepts || concepts.length === 0) return;
+      setSavedConcepts(concepts as SavedConcept[]);
+
+      // Get all unique project IDs
+      const projectIds = [...new Set(concepts.map(c => c.project_id).filter(Boolean))];
+      const { data: projects } = await supabase
+        .from('projects')
+        .select('id, name')
+        .in('id', projectIds);
+
+      const projectMap = new Map(projects?.map(p => [p.id, p.name]) || []);
+      const groups: ProjectGroup[] = [];
+      const grouped = new Map<string, SavedConcept[]>();
+
+      for (const c of concepts) {
+        const pid = c.project_id || 'unknown';
+        if (!grouped.has(pid)) grouped.set(pid, []);
+        grouped.get(pid)!.push(c as SavedConcept);
       }
+
+      for (const [pid, items] of grouped) {
+        groups.push({
+          projectId: pid,
+          projectName: projectMap.get(pid) || 'Unknown Project',
+          concepts: items,
+        });
+      }
+
+      setProjectGroups(groups);
+      // Auto-expand current project
+      setExpandedGroups({ [projectId]: true });
     };
-    if (projectId) loadExisting();
+    loadExisting();
   }, [projectId]);
 
-  // Load all strategies for this project
+  // Load strategies
   useEffect(() => {
     const loadStrategies = async () => {
       if (!projectId) return;
@@ -86,7 +124,6 @@ export function ConceptGeneration({ projectId, onSelectConcept }: ConceptGenerat
 
   const generate = async () => {
     setPhase('fetching-strategy');
-
     try {
       await delay(800);
       setPhase('consulting-knowledge');
@@ -103,16 +140,8 @@ export function ConceptGeneration({ projectId, onSelectConcept }: ConceptGenerat
       setPhase('refining-palette');
       await delay(600);
 
-      const generatedVisuals = data as GeneratedVisuals;
-      setVisuals(generatedVisuals);
+      setVisuals(data as GeneratedVisuals);
       setPhase('complete');
-
-      // Auto-generate images for all concepts
-      if (generatedVisuals.concepts) {
-        generatedVisuals.concepts.forEach((concept, idx) => {
-          generateConceptImage(concept, idx, generatedVisuals.palette, brandStrategy);
-        });
-      }
 
       // Save concepts to DB
       if (data?.concepts) {
@@ -133,50 +162,51 @@ export function ConceptGeneration({ projectId, onSelectConcept }: ConceptGenerat
     }
   };
 
-  const generateConceptImage = async (concept: any, idx: number, palette: any[], strategy?: any, notifyOnError = false) => {
-    setGeneratingImages(prev => ({ ...prev, [idx]: true }));
-    try {
-      const { data, error } = await supabase.functions.invoke('generate-logo-image', {
-        body: { concept, palette, strategy: strategy || brandStrategy },
-      });
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
-      if (data?.image_url) {
-        setConceptImages(prev => ({ ...prev, [idx]: data.image_url }));
-      }
-    } catch (e: any) {
-      console.error(`Image gen failed for concept ${idx}:`, e);
-      if (notifyOnError) {
-        toast({
-          title: 'Sketch generation failed',
-          description: e?.message || 'Please check your Gemini image quota and try again.',
-          variant: 'destructive',
-        });
-      }
-    } finally {
-      setGeneratingImages(prev => ({ ...prev, [idx]: false }));
-    }
-  };
-
-  const handleSelect = async (idx: number) => {
-    setSelectedIdx(idx);
-    if (!visuals) return;
-
-    const concept = visuals.concepts[idx];
-    const imageUrl = conceptImages[idx];
-    const designConcept: DesignConcept = {
-      id: crypto.randomUUID(),
-      title: concept.title,
-      description: concept.description,
-      rationale: concept.rationale,
-      image_url: imageUrl,
-      status: 'selected',
-    };
-    onSelectConcept(designConcept);
+  const toggleGroup = (pid: string) => {
+    setExpandedGroups(prev => ({ ...prev, [pid]: !prev[pid] }));
   };
 
   if (phase !== 'idle' && phase !== 'complete' && phase !== 'error') {
     return <GenerationLoader phase={phase} />;
+  }
+
+  // Concept detail view
+  if (selectedConcept) {
+    return (
+      <div className="space-y-4">
+        <Button variant="ghost" size="sm" onClick={() => setSelectedConcept(null)} className="gap-1.5">
+          <ArrowLeft className="h-3.5 w-3.5" /> Back to Concepts
+        </Button>
+        <Card>
+          <CardContent className="p-5 space-y-4">
+            <div>
+              <h3 className="text-lg font-black tracking-tight">{selectedConcept.title}</h3>
+              <p className="text-[10px] uppercase tracking-widest text-muted-foreground mt-1">Concept Detail</p>
+            </div>
+            <div className="space-y-3">
+              <div>
+                <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-1">Description</p>
+                <p className="text-sm leading-relaxed">{selectedConcept.description}</p>
+              </div>
+              <div className="border-t border-border pt-3">
+                <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-1">Strategic Rationale</p>
+                <p className="text-sm text-muted-foreground leading-relaxed">{selectedConcept.rationale}</p>
+              </div>
+              <div className="border-t border-border pt-3">
+                <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-1">Status</p>
+                <Badge variant={selectedConcept.status === 'selected' ? 'default' : 'outline'}>
+                  {selectedConcept.status}
+                </Badge>
+              </div>
+              <div className="border-t border-border pt-3">
+                <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-1">Created</p>
+                <p className="text-xs text-muted-foreground">{new Date(selectedConcept.created_at).toLocaleDateString()}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
   const strategyLabel = (s: StrategyOption) => {
@@ -233,12 +263,12 @@ export function ConceptGeneration({ projectId, onSelectConcept }: ConceptGenerat
           <CardContent className="flex flex-col items-center justify-center py-12 space-y-4">
             <Sparkles className="h-10 w-10 text-muted-foreground" strokeWidth={1} />
             <div className="text-center space-y-1">
-              <p className="text-sm font-bold">Generate Visual Identity</p>
+              <p className="text-sm font-bold">Generate Logo Concepts</p>
               <p className="text-xs text-muted-foreground max-w-[280px]">
-                The AI will analyze your brand strategy and training data to create 5 logo concepts, a color palette, and typography direction.
+                The AI will analyze your brand strategy and training data to create detailed logo concepts, a color palette, and typography direction.
               </p>
             </div>
-            <Button onClick={generate} className="gap-2" disabled={!brandStrategy && strategies.length === 0 ? false : false}>
+            <Button onClick={generate} className="gap-2">
               <Sparkles className="h-4 w-4" />
               Generate Concepts
             </Button>
@@ -246,7 +276,7 @@ export function ConceptGeneration({ projectId, onSelectConcept }: ConceptGenerat
         </Card>
       )}
 
-      {/* Concepts Grid */}
+      {/* Generated Concepts */}
       {visuals && (
         <>
           <div className="flex items-center justify-between">
@@ -254,7 +284,7 @@ export function ConceptGeneration({ projectId, onSelectConcept }: ConceptGenerat
               Logo Concepts
             </h3>
             <div className="flex items-center gap-2">
-              <StyleGuideExport visuals={visuals} conceptImages={conceptImages} />
+              <StyleGuideExport visuals={visuals} conceptImages={{}} />
               <Button variant="outline" size="sm" onClick={generate} className="gap-1.5 text-xs">
                 <Sparkles className="h-3 w-3" />
                 Regenerate
@@ -264,59 +294,40 @@ export function ConceptGeneration({ projectId, onSelectConcept }: ConceptGenerat
 
           <div className="space-y-4">
             {visuals.concepts.map((concept, idx) => (
-              <Card
-                key={idx}
-                className={`cursor-pointer transition-all ${
-                  selectedIdx === idx ? 'ring-2 ring-foreground' : 'hover:border-foreground/50'
-                }`}
-                onClick={() => handleSelect(idx)}
-              >
+              <Card key={idx} className="hover:border-foreground/50 transition-all">
                 <CardContent className="p-4 space-y-3">
-                  {/* Logo Image */}
-                  <div className="w-full aspect-square bg-muted border border-border flex items-center justify-center overflow-hidden">
-                    {generatingImages[idx] ? (
-                      <div className="flex flex-col items-center gap-2">
-                        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-                        <span className="text-[10px] text-muted-foreground">Generating sketch...</span>
-                      </div>
-                    ) : conceptImages[idx] ? (
-                      <img src={conceptImages[idx]} alt={concept.title} className="w-full h-full object-contain" />
-                    ) : (
-                      <div className="flex flex-col items-center gap-2">
-                        <ImageIcon className="h-8 w-8 text-muted-foreground" strokeWidth={1} />
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="text-[10px]"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (visuals) generateConceptImage(concept, idx, visuals.palette, undefined, true);
-                          }}
-                        >
-                          Generate Sketch
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex items-start justify-between">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <Badge variant="outline" className="text-[9px]">{concept.logo_type}</Badge>
-                        <span className="text-sm font-bold">{concept.title}</span>
-                      </div>
-                      <p className="text-xs text-muted-foreground">{concept.description}</p>
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <Badge variant="outline" className="text-[9px]">{concept.logo_type}</Badge>
+                      <span className="text-sm font-bold">{concept.title}</span>
                     </div>
-                    {selectedIdx === idx && (
-                      <div className="flex h-6 w-6 items-center justify-center rounded-full bg-foreground">
-                        <Check className="h-3 w-3 text-background" />
+                    <p className="text-xs text-muted-foreground leading-relaxed">{concept.description}</p>
+                  </div>
+
+                  {/* Detailed breakdown */}
+                  <div className="border-t border-border pt-2 space-y-2">
+                    <div>
+                      <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-0.5">Strategic Rationale</p>
+                      <p className="text-xs text-muted-foreground leading-relaxed">{concept.rationale}</p>
+                    </div>
+                    {concept.visual_elements && (
+                      <div>
+                        <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-0.5">Visual Elements</p>
+                        <p className="text-xs text-muted-foreground leading-relaxed">{concept.visual_elements}</p>
                       </div>
                     )}
-                  </div>
-                  <div className="border-t border-border pt-2">
-                    <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-1">
-                      Strategic Rationale
-                    </p>
-                    <p className="text-xs text-muted-foreground leading-relaxed">{concept.rationale}</p>
+                    {concept.psychological_impact && (
+                      <div>
+                        <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-0.5">Psychological Impact</p>
+                        <p className="text-xs text-muted-foreground leading-relaxed">{concept.psychological_impact}</p>
+                      </div>
+                    )}
+                    {concept.use_cases && (
+                      <div>
+                        <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-0.5">Best Use Cases</p>
+                        <p className="text-xs text-muted-foreground leading-relaxed">{concept.use_cases}</p>
+                      </div>
+                    )}
                   </div>
                 </CardContent>
               </Card>
@@ -332,11 +343,11 @@ export function ConceptGeneration({ projectId, onSelectConcept }: ConceptGenerat
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              <div className="flex gap-2">
+              <div className="grid grid-cols-5 gap-2">
                 {visuals.palette.map((color, i) => (
-                  <div key={i} className="flex-1 flex flex-col items-center gap-1.5">
+                  <div key={i} className="flex flex-col items-center gap-1.5">
                     <div
-                      className="w-full aspect-square border border-border"
+                      className="w-full aspect-square border border-border rounded-sm"
                       style={{ backgroundColor: color.hex }}
                     />
                     <span className="text-[8px] font-mono text-muted-foreground uppercase">{color.hex}</span>
@@ -344,15 +355,15 @@ export function ConceptGeneration({ projectId, onSelectConcept }: ConceptGenerat
                   </div>
                 ))}
               </div>
-              {/* Color psychology notes */}
-              <div className="space-y-1.5 pt-1">
+              <div className="space-y-2 pt-2 border-t border-border">
                 {visuals.palette.map((color, i) => (
-                  (color as any).psychology && (
-                    <div key={i} className="flex gap-2 items-start">
-                      <div className="w-3 h-3 shrink-0 mt-0.5 border border-border" style={{ backgroundColor: color.hex }} />
-                      <p className="text-[9px] text-muted-foreground leading-relaxed">{(color as any).psychology}</p>
+                  <div key={i} className="flex gap-2 items-start">
+                    <div className="w-3 h-3 shrink-0 mt-0.5 border border-border rounded-sm" style={{ backgroundColor: color.hex }} />
+                    <div>
+                      <span className="text-[9px] font-bold">{color.name}</span>
+                      <p className="text-[9px] text-muted-foreground leading-relaxed">{(color as any).psychology || `${color.role} color`}</p>
                     </div>
-                  )
+                  </div>
                 ))}
               </div>
             </CardContent>
@@ -385,8 +396,8 @@ export function ConceptGeneration({ projectId, onSelectConcept }: ConceptGenerat
         </>
       )}
 
-      {/* Previously saved concepts (compact dropdown) */}
-      {!visuals && savedConcepts.length > 0 && (
+      {/* Saved Concepts grouped by project */}
+      {!visuals && projectGroups.length > 0 && (
         <>
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold uppercase tracking-widest text-muted-foreground">
@@ -397,24 +408,43 @@ export function ConceptGeneration({ projectId, onSelectConcept }: ConceptGenerat
               Generate New
             </Button>
           </div>
-          <Select onValueChange={(id) => {
-            const c = savedConcepts.find(sc => sc.id === id);
-            if (c) onSelectConcept(c);
-          }}>
-            <SelectTrigger className="w-full">
-              <SelectValue placeholder={`${savedConcepts.length} saved concept${savedConcepts.length > 1 ? 's' : ''} — select to edit`} />
-            </SelectTrigger>
-            <SelectContent>
-              {savedConcepts.map((c) => (
-                <SelectItem key={c.id} value={c.id} className="text-xs">
-                  <div className="flex flex-col">
-                    <span className="font-semibold">{c.title}</span>
-                    <span className="text-muted-foreground truncate max-w-[250px]">{c.description}</span>
-                  </div>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+
+          <div className="space-y-2">
+            {projectGroups.map((group) => (
+              <Card key={group.projectId}>
+                <CardContent className="p-0">
+                  <button
+                    onClick={() => toggleGroup(group.projectId)}
+                    className="w-full flex items-center justify-between p-3 hover:bg-muted/50 transition-colors"
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold">{group.projectName}</span>
+                      <Badge variant="secondary" className="text-[9px]">{group.concepts.length}</Badge>
+                    </div>
+                    {expandedGroups[group.projectId] ? (
+                      <ChevronUp className="h-3.5 w-3.5 text-muted-foreground" />
+                    ) : (
+                      <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+                    )}
+                  </button>
+                  {expandedGroups[group.projectId] && (
+                    <div className="border-t border-border">
+                      {group.concepts.map((c) => (
+                        <button
+                          key={c.id}
+                          onClick={() => setSelectedConcept(c)}
+                          className="w-full text-left px-3 py-2 hover:bg-muted/30 transition-colors border-b border-border last:border-0"
+                        >
+                          <p className="text-xs font-semibold">{c.title}</p>
+                          <p className="text-[10px] text-muted-foreground truncate">{c.description}</p>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            ))}
+          </div>
         </>
       )}
     </div>

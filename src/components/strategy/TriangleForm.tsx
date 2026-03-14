@@ -26,6 +26,12 @@ const ARCHETYPE_HINTS: Record<string, string> = {
   Creator: 'Innovation, self-expression, artistry. (e.g., Lego, Adobe)',
 };
 
+const TONE_OPTIONS = [
+  'Professional', 'Playful', 'Bold', 'Elegant', 'Minimal',
+  'Warm', 'Edgy', 'Sophisticated', 'Friendly', 'Authoritative',
+  'Inspirational', 'Witty'
+];
+
 export function TriangleForm({ projectId }: { projectId: string }) {
   const { data, save, status } = useStrategySync(projectId);
 
@@ -42,6 +48,15 @@ export function TriangleForm({ projectId }: { projectId: string }) {
 
   const handleValueRemove = (value: string) => {
     save({ values: (data.values || []).filter(v => v !== value) });
+  };
+
+  const handleToneToggle = (tone: string) => {
+    const current = data.tone_of_voice || [];
+    if (current.includes(tone)) {
+      save({ tone_of_voice: current.filter(t => t !== tone) });
+    } else {
+      save({ tone_of_voice: [...current, tone] });
+    }
   };
 
   return (
@@ -81,6 +96,58 @@ export function TriangleForm({ projectId }: { projectId: string }) {
         </CardContent>
       </Card>
 
+      {/* Brand Promise */}
+      <Card>
+        <CardHeader><CardTitle className="text-sm font-bold uppercase tracking-widest">Brand Promise</CardTitle></CardHeader>
+        <CardContent className="space-y-2">
+          <Textarea
+            value={data.brand_promise || ''}
+            onChange={(e) => save({ brand_promise: e.target.value })}
+            placeholder="The one commitment your brand makes to every customer..."
+            className="min-h-[60px]"
+          />
+          <p className="text-[10px] text-muted-foreground">The core benefit or experience customers can always expect.</p>
+        </CardContent>
+      </Card>
+
+      {/* Positioning Statement */}
+      <Card>
+        <CardHeader><CardTitle className="text-sm font-bold uppercase tracking-widest">Positioning Statement</CardTitle></CardHeader>
+        <CardContent className="space-y-2">
+          <Textarea
+            value={data.positioning_statement || ''}
+            onChange={(e) => save({ positioning_statement: e.target.value })}
+            placeholder="For [target audience], [brand] is the [category] that [key benefit] because [reason to believe]..."
+            className="min-h-[80px]"
+          />
+          <p className="text-[10px] text-muted-foreground">A concise statement defining your unique market position.</p>
+        </CardContent>
+      </Card>
+
+      {/* Tagline / Elevator Pitch */}
+      <Card>
+        <CardHeader><CardTitle className="text-sm font-bold uppercase tracking-widest">Tagline & Elevator Pitch</CardTitle></CardHeader>
+        <CardContent className="space-y-4">
+          <div>
+            <Label className="text-xs text-muted-foreground">Tagline</Label>
+            <Input
+              value={data.tagline || ''}
+              onChange={(e) => save({ tagline: e.target.value })}
+              placeholder='e.g., "Just Do It", "Think Different"'
+            />
+          </div>
+          <div>
+            <Label className="text-xs text-muted-foreground">Elevator Pitch (30 seconds)</Label>
+            <Textarea
+              value={data.elevator_pitch || ''}
+              onChange={(e) => save({ elevator_pitch: e.target.value })}
+              placeholder="A brief, compelling description of what your brand does and why it matters..."
+              className="min-h-[60px]"
+            />
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Audience */}
       <Card>
         <CardHeader><CardTitle className="text-sm font-bold uppercase tracking-widest">Target Audience</CardTitle></CardHeader>
@@ -91,6 +158,31 @@ export function TriangleForm({ projectId }: { projectId: string }) {
             placeholder="Who is your ideal customer? Demographics, psychographics, pain points..."
             className="min-h-[80px]"
           />
+        </CardContent>
+      </Card>
+
+      {/* Competitive Landscape */}
+      <Card>
+        <CardHeader><CardTitle className="text-sm font-bold uppercase tracking-widest">Competitive Landscape</CardTitle></CardHeader>
+        <CardContent className="space-y-4">
+          <div>
+            <Label className="text-xs text-muted-foreground">Key Competitors</Label>
+            <Textarea
+              value={data.competitors || ''}
+              onChange={(e) => save({ competitors: e.target.value })}
+              placeholder="List main competitors and what they're known for..."
+              className="min-h-[60px]"
+            />
+          </div>
+          <div>
+            <Label className="text-xs text-muted-foreground">Key Differentiators</Label>
+            <Textarea
+              value={data.differentiators || ''}
+              onChange={(e) => save({ differentiators: e.target.value })}
+              placeholder="What makes your brand uniquely different from competitors?"
+              className="min-h-[60px]"
+            />
+          </div>
         </CardContent>
       </Card>
 
@@ -121,6 +213,37 @@ export function TriangleForm({ projectId }: { projectId: string }) {
             }}
           />
           <p className="text-[10px] text-muted-foreground">Click a value to remove it</p>
+        </CardContent>
+      </Card>
+
+      {/* Brand Personality & Tone */}
+      <Card>
+        <CardHeader><CardTitle className="text-sm font-bold uppercase tracking-widest">Brand Personality & Voice</CardTitle></CardHeader>
+        <CardContent className="space-y-4">
+          <div>
+            <Label className="text-xs text-muted-foreground">Brand Personality</Label>
+            <Textarea
+              value={data.brand_personality || ''}
+              onChange={(e) => save({ brand_personality: e.target.value })}
+              placeholder="If your brand were a person, how would you describe their personality? (e.g., confident but approachable, innovative yet grounded)"
+              className="min-h-[60px]"
+            />
+          </div>
+          <div>
+            <Label className="text-xs text-muted-foreground mb-2 block">Tone of Voice</Label>
+            <div className="flex flex-wrap gap-2">
+              {TONE_OPTIONS.map(tone => (
+                <Badge
+                  key={tone}
+                  variant={(data.tone_of_voice || []).includes(tone) ? 'default' : 'outline'}
+                  className="cursor-pointer"
+                  onClick={() => handleToneToggle(tone)}
+                >
+                  {tone}
+                </Badge>
+              ))}
+            </div>
+          </div>
         </CardContent>
       </Card>
 
