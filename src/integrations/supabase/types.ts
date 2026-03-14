@@ -126,9 +126,17 @@ export type Database = {
           archetype_primary: string | null
           archetype_secondary: string | null
           audience: string | null
+          brand_personality: string | null
+          brand_promise: string | null
+          competitors: string | null
+          differentiators: string | null
+          elevator_pitch: string | null
           id: string
           mission: string | null
+          positioning_statement: string | null
           project_id: string | null
+          tagline: string | null
+          tone_of_voice: string[] | null
           updated_at: string | null
           values: string[] | null
           vision: string | null
@@ -137,9 +145,17 @@ export type Database = {
           archetype_primary?: string | null
           archetype_secondary?: string | null
           audience?: string | null
+          brand_personality?: string | null
+          brand_promise?: string | null
+          competitors?: string | null
+          differentiators?: string | null
+          elevator_pitch?: string | null
           id?: string
           mission?: string | null
+          positioning_statement?: string | null
           project_id?: string | null
+          tagline?: string | null
+          tone_of_voice?: string[] | null
           updated_at?: string | null
           values?: string[] | null
           vision?: string | null
@@ -148,9 +164,17 @@ export type Database = {
           archetype_primary?: string | null
           archetype_secondary?: string | null
           audience?: string | null
+          brand_personality?: string | null
+          brand_promise?: string | null
+          competitors?: string | null
+          differentiators?: string | null
+          elevator_pitch?: string | null
           id?: string
           mission?: string | null
+          positioning_statement?: string | null
           project_id?: string | null
+          tagline?: string | null
+          tone_of_voice?: string[] | null
           updated_at?: string | null
           values?: string[] | null
           vision?: string | null
