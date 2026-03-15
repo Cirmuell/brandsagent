@@ -66,34 +66,42 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
       if (!concepts || concepts.length === 0) return;
       setSavedConcepts(concepts as SavedConcept[]);
 
-      // Get all unique project IDs
-      const projectIds = [...new Set(concepts.map(c => c.project_id).filter(Boolean))];
-      const { data: projects } = await supabase
-        .from('projects')
-        .select('id, name')
-        .in('id', projectIds);
+      // Group by batch: concepts created within 60 seconds of each other belong to the same batch
+      const sorted = [...concepts].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+      const batches: BatchGroup[] = [];
+      let currentBatch: SavedConcept[] = [];
+      let batchStart = 0;
 
-      const projectMap = new Map(projects?.map(p => [p.id, p.name]) || []);
-      const groups: ProjectGroup[] = [];
-      const grouped = new Map<string, SavedConcept[]>();
-
-      for (const c of concepts) {
-        const pid = c.project_id || 'unknown';
-        if (!grouped.has(pid)) grouped.set(pid, []);
-        grouped.get(pid)!.push(c as SavedConcept);
+      for (const c of sorted) {
+        const ts = new Date(c.created_at).getTime();
+        if (currentBatch.length === 0) {
+          batchStart = ts;
+          currentBatch.push(c as SavedConcept);
+        } else if (ts - batchStart < 60000) {
+          currentBatch.push(c as SavedConcept);
+        } else {
+          batches.push({
+            batchKey: String(batchStart),
+            batchLabel: `Batch — ${new Date(batchStart).toLocaleDateString()} ${new Date(batchStart).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+            concepts: currentBatch.reverse(),
+          });
+          batchStart = ts;
+          currentBatch = [c as SavedConcept];
+        }
       }
-
-      for (const [pid, items] of grouped) {
-        groups.push({
-          projectId: pid,
-          projectName: projectMap.get(pid) || 'Unknown Project',
-          concepts: items,
+      if (currentBatch.length > 0) {
+        batches.push({
+          batchKey: String(batchStart),
+          batchLabel: `Batch — ${new Date(batchStart).toLocaleDateString()} ${new Date(batchStart).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+          concepts: currentBatch.reverse(),
         });
       }
 
-      setProjectGroups(groups);
-      // Auto-expand current project
-      setExpandedGroups({ [projectId]: true });
+      setBatchGroups(batches.reverse());
+      // Auto-expand the latest batch
+      if (batches.length > 0) {
+        setExpandedGroups({ [batches[0].batchKey]: true });
+      }
     };
     loadExisting();
   }, [projectId]);
