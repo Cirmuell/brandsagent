@@ -170,8 +170,8 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
     }
   };
 
-  const toggleGroup = (pid: string) => {
-    setExpandedGroups(prev => ({ ...prev, [pid]: !prev[pid] }));
+  const toggleGroup = (key: string) => {
+    setExpandedGroups(prev => ({ ...prev, [key]: !prev[key] }));
   };
 
   if (phase !== 'idle' && phase !== 'complete' && phase !== 'error') {
