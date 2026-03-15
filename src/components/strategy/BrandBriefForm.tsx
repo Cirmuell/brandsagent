@@ -42,6 +42,7 @@ export function BrandBriefForm({ projectId, onGenerated }: BrandBriefFormProps) 
   });
   const [generating, setGenerating] = useState(false);
   const [result, setResult] = useState<any>(null);
+  const [diffOpen, setDiffOpen] = useState(false);
   const { toast } = useToast();
 
   const toggleTone = (tone: string) => {
