@@ -46,7 +46,7 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
   const [phase, setPhase] = useState<LoadingPhase>('idle');
   const [visuals, setVisuals] = useState<GeneratedVisuals | null>(null);
   const [savedConcepts, setSavedConcepts] = useState<SavedConcept[]>([]);
-  const [projectGroups, setProjectGroups] = useState<ProjectGroup[]>([]);
+  const [batchGroups, setBatchGroups] = useState<BatchGroup[]>([]);
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
   const [selectedConcept, setSelectedConcept] = useState<SavedConcept | null>(null);
   const [strategies, setStrategies] = useState<StrategyOption[]>([]);
