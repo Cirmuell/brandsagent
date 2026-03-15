@@ -404,8 +404,8 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
         </>
       )}
 
-      {/* Saved Concepts grouped by project */}
-      {!visuals && projectGroups.length > 0 && (
+      {/* Saved Concepts grouped by batch */}
+      {!visuals && batchGroups.length > 0 && (
         <>
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold uppercase tracking-widest text-muted-foreground">
@@ -418,24 +418,24 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
           </div>
 
           <div className="space-y-2">
-            {projectGroups.map((group) => (
-              <Card key={group.projectId}>
+            {batchGroups.map((group) => (
+              <Card key={group.batchKey}>
                 <CardContent className="p-0">
                   <button
-                    onClick={() => toggleGroup(group.projectId)}
+                    onClick={() => toggleGroup(group.batchKey)}
                     className="w-full flex items-center justify-between p-3 hover:bg-muted/50 transition-colors"
                   >
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold">{group.projectName}</span>
+                      <span className="text-xs font-bold">{group.batchLabel}</span>
                       <Badge variant="secondary" className="text-[9px]">{group.concepts.length}</Badge>
                     </div>
-                    {expandedGroups[group.projectId] ? (
+                    {expandedGroups[group.batchKey] ? (
                       <ChevronUp className="h-3.5 w-3.5 text-muted-foreground" />
                     ) : (
                       <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
                     )}
                   </button>
-                  {expandedGroups[group.projectId] && (
+                  {expandedGroups[group.batchKey] && (
                     <div className="border-t border-border">
                       {group.concepts.map((c) => (
                         <button
