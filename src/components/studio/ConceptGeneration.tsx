@@ -36,9 +36,9 @@ interface StrategyOption {
   audience: string | null;
 }
 
-interface ProjectGroup {
-  projectId: string;
-  projectName: string;
+interface BatchGroup {
+  batchKey: string;
+  batchLabel: string;
   concepts: SavedConcept[];
 }
 
@@ -46,7 +46,7 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
   const [phase, setPhase] = useState<LoadingPhase>('idle');
   const [visuals, setVisuals] = useState<GeneratedVisuals | null>(null);
   const [savedConcepts, setSavedConcepts] = useState<SavedConcept[]>([]);
-  const [projectGroups, setProjectGroups] = useState<ProjectGroup[]>([]);
+  const [batchGroups, setBatchGroups] = useState<BatchGroup[]>([]);
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
   const [selectedConcept, setSelectedConcept] = useState<SavedConcept | null>(null);
   const [strategies, setStrategies] = useState<StrategyOption[]>([]);
@@ -66,34 +66,42 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
       if (!concepts || concepts.length === 0) return;
       setSavedConcepts(concepts as SavedConcept[]);
 
-      // Get all unique project IDs
-      const projectIds = [...new Set(concepts.map(c => c.project_id).filter(Boolean))];
-      const { data: projects } = await supabase
-        .from('projects')
-        .select('id, name')
-        .in('id', projectIds);
+      // Group by batch: concepts created within 60 seconds of each other belong to the same batch
+      const sorted = [...concepts].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+      const batches: BatchGroup[] = [];
+      let currentBatch: SavedConcept[] = [];
+      let batchStart = 0;
 
-      const projectMap = new Map(projects?.map(p => [p.id, p.name]) || []);
-      const groups: ProjectGroup[] = [];
-      const grouped = new Map<string, SavedConcept[]>();
-
-      for (const c of concepts) {
-        const pid = c.project_id || 'unknown';
-        if (!grouped.has(pid)) grouped.set(pid, []);
-        grouped.get(pid)!.push(c as SavedConcept);
+      for (const c of sorted) {
+        const ts = new Date(c.created_at).getTime();
+        if (currentBatch.length === 0) {
+          batchStart = ts;
+          currentBatch.push(c as SavedConcept);
+        } else if (ts - batchStart < 60000) {
+          currentBatch.push(c as SavedConcept);
+        } else {
+          batches.push({
+            batchKey: String(batchStart),
+            batchLabel: `Batch — ${new Date(batchStart).toLocaleDateString()} ${new Date(batchStart).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+            concepts: currentBatch.reverse(),
+          });
+          batchStart = ts;
+          currentBatch = [c as SavedConcept];
+        }
       }
-
-      for (const [pid, items] of grouped) {
-        groups.push({
-          projectId: pid,
-          projectName: projectMap.get(pid) || 'Unknown Project',
-          concepts: items,
+      if (currentBatch.length > 0) {
+        batches.push({
+          batchKey: String(batchStart),
+          batchLabel: `Batch — ${new Date(batchStart).toLocaleDateString()} ${new Date(batchStart).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+          concepts: currentBatch.reverse(),
         });
       }
 
-      setProjectGroups(groups);
-      // Auto-expand current project
-      setExpandedGroups({ [projectId]: true });
+      setBatchGroups(batches.reverse());
+      // Auto-expand the latest batch
+      if (batches.length > 0) {
+        setExpandedGroups({ [batches[0].batchKey]: true });
+      }
     };
     loadExisting();
   }, [projectId]);
@@ -162,8 +170,8 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
     }
   };
 
-  const toggleGroup = (pid: string) => {
-    setExpandedGroups(prev => ({ ...prev, [pid]: !prev[pid] }));
+  const toggleGroup = (key: string) => {
+    setExpandedGroups(prev => ({ ...prev, [key]: !prev[key] }));
   };
 
   if (phase !== 'idle' && phase !== 'complete' && phase !== 'error') {
@@ -396,8 +404,8 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
         </>
       )}
 
-      {/* Saved Concepts grouped by project */}
-      {!visuals && projectGroups.length > 0 && (
+      {/* Saved Concepts grouped by batch */}
+      {!visuals && batchGroups.length > 0 && (
         <>
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold uppercase tracking-widest text-muted-foreground">
@@ -410,24 +418,24 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
           </div>
 
           <div className="space-y-2">
-            {projectGroups.map((group) => (
-              <Card key={group.projectId}>
+            {batchGroups.map((group) => (
+              <Card key={group.batchKey}>
                 <CardContent className="p-0">
                   <button
-                    onClick={() => toggleGroup(group.projectId)}
+                    onClick={() => toggleGroup(group.batchKey)}
                     className="w-full flex items-center justify-between p-3 hover:bg-muted/50 transition-colors"
                   >
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold">{group.projectName}</span>
+                      <span className="text-xs font-bold">{group.batchLabel}</span>
                       <Badge variant="secondary" className="text-[9px]">{group.concepts.length}</Badge>
                     </div>
-                    {expandedGroups[group.projectId] ? (
+                    {expandedGroups[group.batchKey] ? (
                       <ChevronUp className="h-3.5 w-3.5 text-muted-foreground" />
                     ) : (
                       <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
                     )}
                   </button>
-                  {expandedGroups[group.projectId] && (
+                  {expandedGroups[group.batchKey] && (
                     <div className="border-t border-border">
                       {group.concepts.map((c) => (
                         <button

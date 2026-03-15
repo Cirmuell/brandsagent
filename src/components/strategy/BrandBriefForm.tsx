@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Loader2, Sparkles, ArrowDownToLine } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { StrategyDiffDialog } from './StrategyDiffDialog';
 
 interface BriefData {
   brand_name: string;
@@ -41,6 +42,7 @@ export function BrandBriefForm({ projectId, onGenerated }: BrandBriefFormProps) 
   });
   const [generating, setGenerating] = useState(false);
   const [result, setResult] = useState<any>(null);
+  const [diffOpen, setDiffOpen] = useState(false);
   const { toast } = useToast();
 
   const toggleTone = (tone: string) => {
@@ -191,43 +193,25 @@ export function BrandBriefForm({ projectId, onGenerated }: BrandBriefFormProps) 
               variant="default"
               size="sm"
               className="gap-2"
-              onClick={async () => {
-                try {
-                  const archetype = result.archetype?.split(' ')[0] || '';
-                  const toneArray = result.messaging?.tone_of_voice
-                    ? result.messaging.tone_of_voice.split(',').map((t: string) => t.trim()).filter(Boolean)
-                    : brief.tone;
-
-                  const strategyUpdate = {
-                    project_id: projectId,
-                    vision: result.vision || '',
-                    mission: result.mission || '',
-                    values: result.values || [],
-                    audience: brief.target_audience || '',
-                    archetype_primary: archetype,
-                    positioning_statement: result.positioning || '',
-                    tagline: result.messaging?.tagline || '',
-                    elevator_pitch: result.messaging?.elevator_pitch || '',
-                    tone_of_voice: toneArray,
-                    competitors: brief.competitors || '',
-                    differentiators: brief.differentiator || '',
-                    brand_promise: '',
-                    updated_at: new Date().toISOString(),
-                  };
-
-                  const { error } = await supabase.from('strategies').upsert(strategyUpdate);
-                  if (error) throw error;
-                  toast({ title: 'Strategy Applied', description: 'AI output has been applied to your Brand Strategy tab.' });
-                } catch (err) {
-                  console.error(err);
-                  toast({ title: 'Apply Failed', description: 'Could not save to strategy.', variant: 'destructive' });
-                }
-              }}
+              onClick={() => setDiffOpen(true)}
             >
               <ArrowDownToLine className="h-4 w-4" />
               Apply to Strategy
             </Button>
           </div>
+
+          <StrategyDiffDialog
+            open={diffOpen}
+            onOpenChange={setDiffOpen}
+            projectId={projectId}
+            aiResult={result}
+            briefData={{
+              target_audience: brief.target_audience,
+              competitors: brief.competitors,
+              differentiator: brief.differentiator,
+              tone: brief.tone,
+            }}
+          />
 
           {result.positioning && (
             <Card>
