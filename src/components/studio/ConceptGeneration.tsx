@@ -36,9 +36,9 @@ interface StrategyOption {
   audience: string | null;
 }
 
-interface ProjectGroup {
-  projectId: string;
-  projectName: string;
+interface BatchGroup {
+  batchKey: string;
+  batchLabel: string;
   concepts: SavedConcept[];
 }
 
