@@ -5,7 +5,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, Sparkles } from 'lucide-react';
+import { Loader2, Sparkles, ArrowDownToLine } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
@@ -185,7 +185,49 @@ export function BrandBriefForm({ projectId, onGenerated }: BrandBriefFormProps) 
       {/* Results */}
       {result && (
         <div className="space-y-6 border-t border-border pt-6">
-          <h3 className="text-lg font-black tracking-tight">AI Brand Identity</h3>
+          <div className="flex items-center justify-between">
+            <h3 className="text-lg font-black tracking-tight">AI Brand Identity</h3>
+            <Button
+              variant="default"
+              size="sm"
+              className="gap-2"
+              onClick={async () => {
+                try {
+                  const archetype = result.archetype?.split(' ')[0] || '';
+                  const toneArray = result.messaging?.tone_of_voice
+                    ? result.messaging.tone_of_voice.split(',').map((t: string) => t.trim()).filter(Boolean)
+                    : brief.tone;
+
+                  const strategyUpdate = {
+                    project_id: projectId,
+                    vision: result.vision || '',
+                    mission: result.mission || '',
+                    values: result.values || [],
+                    audience: brief.target_audience || '',
+                    archetype_primary: archetype,
+                    positioning_statement: result.positioning || '',
+                    tagline: result.messaging?.tagline || '',
+                    elevator_pitch: result.messaging?.elevator_pitch || '',
+                    tone_of_voice: toneArray,
+                    competitors: brief.competitors || '',
+                    differentiators: brief.differentiator || '',
+                    brand_promise: '',
+                    updated_at: new Date().toISOString(),
+                  };
+
+                  const { error } = await supabase.from('strategies').upsert(strategyUpdate);
+                  if (error) throw error;
+                  toast({ title: 'Strategy Applied', description: 'AI output has been applied to your Brand Strategy tab.' });
+                } catch (err) {
+                  console.error(err);
+                  toast({ title: 'Apply Failed', description: 'Could not save to strategy.', variant: 'destructive' });
+                }
+              }}
+            >
+              <ArrowDownToLine className="h-4 w-4" />
+              Apply to Strategy
+            </Button>
+          </div>
 
           {result.positioning && (
             <Card>
