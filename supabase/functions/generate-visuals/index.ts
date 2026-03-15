@@ -46,7 +46,14 @@ Your task: Generate a comprehensive visual identity direction. Every single reco
 3. Established color psychology and color theory principles
 
 CONCEPT GENERATION RULES:
-- Generate 5 DISTINCT logo concept directions
+- Generate exactly 5 DISTINCT logo concept directions
+- CRITICAL: Each concept MUST use a DIFFERENT logo_type. You MUST include one of each from this list:
+  1. Wordmark (text-only logo, e.g., Google, Coca-Cola)
+  2. Monogram/Lettermark (initials-based, e.g., IBM, HBO)
+  3. Pictorial Mark (icon/symbol, e.g., Apple, Twitter bird)
+  4. Combination Mark (icon + text, e.g., Adidas, Burger King)
+  5. One of: Abstract Mark, Emblem, or Mascot (choose the best fit for this brand)
+- Do NOT generate more than one Abstract concept. Variety is essential.
 - Each must have a detailed visual description (shapes, composition, negative space, geometric construction)
 - Explain the psychological impact on the target audience
 - Describe specific use cases where this concept excels
