@@ -4,10 +4,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Sparkles, Palette, Type, Loader2, Target, ChevronDown, ChevronUp, ArrowLeft } from 'lucide-react';
+import { Sparkles, Palette, Type, Loader2, Target, ChevronDown, ChevronUp, ArrowLeft, Trash2, Upload, Eye } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { GenerationLoader } from './GenerationLoader';
 import { StyleGuideExport } from './StyleGuideExport';
+import { LogoAnalysisView } from './LogoAnalysisView';
 import type { GeneratedVisuals, LoadingPhase } from './types';
 
 interface ConceptGenerationProps {
@@ -23,6 +24,8 @@ interface SavedConcept {
   project_id: string;
   colors?: any;
   typography?: any;
+  vector_data?: any;
+  image_url?: string | null;
   type: string;
   created_at: string;
 }
@@ -52,59 +55,67 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
   const [strategies, setStrategies] = useState<StrategyOption[]>([]);
   const [selectedStrategyId, setSelectedStrategyId] = useState<string>('');
   const [brandStrategy, setBrandStrategy] = useState<any>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [uploadingFor, setUploadingFor] = useState<string | null>(null);
+  const [analysisResult, setAnalysisResult] = useState<any>(null);
+  const [analyzingLogo, setAnalyzingLogo] = useState(false);
   const { toast } = useToast();
 
-  // Load existing concepts grouped by project
+  // Load existing concepts
   useEffect(() => {
-    const loadExisting = async () => {
-      const { data: concepts } = await supabase
-        .from('design_concepts')
-        .select('*')
-        .eq('type', 'logo')
-        .order('created_at', { ascending: false });
+    loadConcepts();
+  }, [projectId]);
 
-      if (!concepts || concepts.length === 0) return;
-      setSavedConcepts(concepts as SavedConcept[]);
+  const loadConcepts = async () => {
+    const { data: concepts } = await supabase
+      .from('design_concepts')
+      .select('*')
+      .eq('type', 'logo')
+      .order('created_at', { ascending: false });
 
-      // Group by batch: concepts created within 60 seconds of each other belong to the same batch
-      const sorted = [...concepts].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
-      const batches: BatchGroup[] = [];
-      let currentBatch: SavedConcept[] = [];
-      let batchStart = 0;
+    if (!concepts || concepts.length === 0) {
+      setSavedConcepts([]);
+      setBatchGroups([]);
+      return;
+    }
+    setSavedConcepts(concepts as SavedConcept[]);
 
-      for (const c of sorted) {
-        const ts = new Date(c.created_at).getTime();
-        if (currentBatch.length === 0) {
-          batchStart = ts;
-          currentBatch.push(c as SavedConcept);
-        } else if (ts - batchStart < 60000) {
-          currentBatch.push(c as SavedConcept);
-        } else {
-          batches.push({
-            batchKey: String(batchStart),
-            batchLabel: `Batch — ${new Date(batchStart).toLocaleDateString()} ${new Date(batchStart).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
-            concepts: currentBatch.reverse(),
-          });
-          batchStart = ts;
-          currentBatch = [c as SavedConcept];
-        }
-      }
-      if (currentBatch.length > 0) {
+    // Group by batch
+    const sorted = [...concepts].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+    const batches: BatchGroup[] = [];
+    let currentBatch: SavedConcept[] = [];
+    let batchStart = 0;
+
+    for (const c of sorted) {
+      const ts = new Date(c.created_at).getTime();
+      if (currentBatch.length === 0) {
+        batchStart = ts;
+        currentBatch.push(c as SavedConcept);
+      } else if (ts - batchStart < 60000) {
+        currentBatch.push(c as SavedConcept);
+      } else {
         batches.push({
           batchKey: String(batchStart),
           batchLabel: `Batch — ${new Date(batchStart).toLocaleDateString()} ${new Date(batchStart).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
           concepts: currentBatch.reverse(),
         });
+        batchStart = ts;
+        currentBatch = [c as SavedConcept];
       }
+    }
+    if (currentBatch.length > 0) {
+      batches.push({
+        batchKey: String(batchStart),
+        batchLabel: `Batch — ${new Date(batchStart).toLocaleDateString()} ${new Date(batchStart).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+        concepts: currentBatch.reverse(),
+      });
+    }
 
-      setBatchGroups(batches.reverse());
-      // Auto-expand the latest batch
-      if (batches.length > 0) {
-        setExpandedGroups({ [batches[0].batchKey]: true });
-      }
-    };
-    loadExisting();
-  }, [projectId]);
+    setBatchGroups(batches.reverse());
+    if (batches.length > 0) {
+      setExpandedGroups({ [batches[0].batchKey]: true });
+    }
+  };
 
   // Load strategies
   useEffect(() => {
@@ -151,7 +162,7 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
       setVisuals(data as GeneratedVisuals);
       setPhase('complete');
 
-      // Save concepts to DB
+      // Save concepts with full metadata
       if (data?.concepts) {
         const rows = data.concepts.map((c: any) => ({
           project_id: projectId,
@@ -160,13 +171,74 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
           description: c.description,
           rationale: c.rationale,
           status: 'draft',
+          colors: data.palette || [],
+          typography: data.typography || {},
+          vector_data: {
+            logo_type: c.logo_type,
+            visual_elements: c.visual_elements,
+            psychological_impact: c.psychological_impact,
+            use_cases: c.use_cases,
+          },
         }));
         await supabase.from('design_concepts').insert(rows);
+        await loadConcepts();
       }
     } catch (e: any) {
       console.error('Generation error:', e);
       setPhase('error');
       toast({ title: 'Generation Failed', description: e.message, variant: 'destructive' });
+    }
+  };
+
+  const deleteConcept = async (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setDeletingId(id);
+    const { error } = await supabase.from('design_concepts').delete().eq('id', id);
+    if (error) {
+      toast({ title: 'Delete Failed', description: error.message, variant: 'destructive' });
+    } else {
+      toast({ title: 'Concept Deleted' });
+      if (selectedConcept?.id === id) setSelectedConcept(null);
+      await loadConcepts();
+    }
+    setDeletingId(null);
+  };
+
+  const handleLogoUpload = async (conceptId: string, file: File) => {
+    setUploadingFor(conceptId);
+    try {
+      const filePath = `logos/${conceptId}/${Date.now()}-${file.name}`;
+      const { error: uploadError } = await supabase.storage.from('training_files').upload(filePath, file);
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage.from('training_files').getPublicUrl(filePath);
+
+      // Update concept with image
+      await supabase.from('design_concepts').update({ image_url: publicUrl }).eq('id', conceptId);
+
+      // Trigger analysis
+      setAnalyzingLogo(true);
+      const { data: analysis, error } = await supabase.functions.invoke('analyze-logo', {
+        body: { conceptId, imageUrl: publicUrl, projectId },
+      });
+
+      if (error) throw error;
+      if (analysis?.error) throw new Error(analysis.error);
+
+      setAnalysisResult(analysis);
+      
+      // Refresh concept data
+      const { data: updated } = await supabase.from('design_concepts').select('*').eq('id', conceptId).maybeSingle();
+      if (updated) setSelectedConcept(updated as SavedConcept);
+      await loadConcepts();
+
+      toast({ title: 'Logo Analyzed', description: 'AI analysis complete.' });
+    } catch (err: any) {
+      console.error('Upload/analysis error:', err);
+      toast({ title: 'Analysis Failed', description: err.message, variant: 'destructive' });
+    } finally {
+      setUploadingFor(null);
+      setAnalyzingLogo(false);
     }
   };
 
@@ -178,8 +250,25 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
     return <GenerationLoader phase={phase} />;
   }
 
+  // Logo analysis view
+  if (analysisResult && selectedConcept) {
+    return (
+      <div className="space-y-4">
+        <Button variant="ghost" size="sm" onClick={() => setAnalysisResult(null)} className="gap-1.5">
+          <ArrowLeft className="h-3.5 w-3.5" /> Back to Concept
+        </Button>
+        <LogoAnalysisView analysis={analysisResult} concept={selectedConcept} />
+      </div>
+    );
+  }
+
   // Concept detail view
   if (selectedConcept) {
+    const meta = selectedConcept.vector_data || {};
+    const colors = selectedConcept.colors as any[] || [];
+    const typo = selectedConcept.typography as any || {};
+    const existingAnalysis = meta?.analysis;
+
     return (
       <div className="space-y-4">
         <Button variant="ghost" size="sm" onClick={() => setSelectedConcept(null)} className="gap-1.5">
@@ -187,29 +276,153 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
         </Button>
         <Card>
           <CardContent className="p-5 space-y-4">
-            <div>
-              <h3 className="text-lg font-black tracking-tight">{selectedConcept.title}</h3>
-              <p className="text-[10px] uppercase tracking-widest text-muted-foreground mt-1">Concept Detail</p>
-            </div>
-            <div className="space-y-3">
+            <div className="flex items-start justify-between">
               <div>
-                <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-1">Description</p>
-                <p className="text-sm leading-relaxed">{selectedConcept.description}</p>
+                <div className="flex items-center gap-2 mb-1">
+                  {meta.logo_type && <Badge variant="outline" className="text-[9px]">{meta.logo_type}</Badge>}
+                  <h3 className="text-lg font-black tracking-tight">{selectedConcept.title}</h3>
+                </div>
+                <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Concept Detail</p>
               </div>
+              <Badge variant={selectedConcept.status === 'selected' ? 'default' : 'outline'}>
+                {selectedConcept.status}
+              </Badge>
+            </div>
+
+            {/* Uploaded Logo Image */}
+            {selectedConcept.image_url && (
+              <div className="border border-border rounded-sm p-4 flex justify-center bg-muted/20">
+                <img src={selectedConcept.image_url} alt={selectedConcept.title || 'Logo'} className="max-h-40 object-contain" />
+              </div>
+            )}
+
+            {/* Description */}
+            <div>
+              <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-1">Description</p>
+              <p className="text-sm leading-relaxed">{selectedConcept.description}</p>
+            </div>
+
+            {/* Strategic Rationale */}
+            <div className="border-t border-border pt-3">
+              <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-1">Strategic Rationale</p>
+              <p className="text-sm text-muted-foreground leading-relaxed">{selectedConcept.rationale}</p>
+            </div>
+
+            {/* Visual Elements */}
+            {meta.visual_elements && (
               <div className="border-t border-border pt-3">
-                <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-1">Strategic Rationale</p>
-                <p className="text-sm text-muted-foreground leading-relaxed">{selectedConcept.rationale}</p>
+                <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-1">Visual Elements</p>
+                <p className="text-sm text-muted-foreground leading-relaxed">{meta.visual_elements}</p>
               </div>
+            )}
+
+            {/* Psychological Impact */}
+            {meta.psychological_impact && (
               <div className="border-t border-border pt-3">
-                <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-1">Status</p>
-                <Badge variant={selectedConcept.status === 'selected' ? 'default' : 'outline'}>
-                  {selectedConcept.status}
-                </Badge>
+                <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-1">Psychological Impact</p>
+                <p className="text-sm text-muted-foreground leading-relaxed">{meta.psychological_impact}</p>
               </div>
+            )}
+
+            {/* Best Use Cases */}
+            {meta.use_cases && (
               <div className="border-t border-border pt-3">
-                <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-1">Created</p>
-                <p className="text-xs text-muted-foreground">{new Date(selectedConcept.created_at).toLocaleDateString()}</p>
+                <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-1">Best Use Cases</p>
+                <p className="text-sm text-muted-foreground leading-relaxed">{meta.use_cases}</p>
               </div>
+            )}
+
+            {/* Recommended Palette */}
+            {Array.isArray(colors) && colors.length > 0 && (
+              <div className="border-t border-border pt-3">
+                <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-2 flex items-center gap-1.5">
+                  <Palette className="h-3.5 w-3.5" /> Recommended Palette
+                </p>
+                <div className="grid grid-cols-5 gap-2 mb-3">
+                  {colors.map((color: any, i: number) => (
+                    <div key={i} className="flex flex-col items-center gap-1">
+                      <div className="w-full aspect-square border border-border rounded-sm" style={{ backgroundColor: color.hex }} />
+                      <span className="text-[8px] font-mono text-muted-foreground uppercase">{color.hex}</span>
+                      <span className="text-[8px] text-muted-foreground text-center leading-tight">{color.role}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="space-y-1.5">
+                  {colors.map((color: any, i: number) => (
+                    <div key={i} className="flex gap-2 items-start">
+                      <div className="w-3 h-3 shrink-0 mt-0.5 border border-border rounded-sm" style={{ backgroundColor: color.hex }} />
+                      <div>
+                        <span className="text-[9px] font-bold">{color.name}</span>
+                        <p className="text-[9px] text-muted-foreground leading-relaxed">{color.psychology || `${color.role} color`}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Typography Direction */}
+            {typo.display && (
+              <div className="border-t border-border pt-3">
+                <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-2 flex items-center gap-1.5">
+                  <Type className="h-3.5 w-3.5" /> Typography Direction
+                </p>
+                <div className="grid grid-cols-2 gap-4 mb-2">
+                  <div className="space-y-0.5">
+                    <p className="text-[9px] uppercase tracking-widest text-muted-foreground">Display</p>
+                    <p className="text-sm font-bold">{typo.display}</p>
+                  </div>
+                  <div className="space-y-0.5">
+                    <p className="text-[9px] uppercase tracking-widest text-muted-foreground">Body</p>
+                    <p className="text-sm">{typo.body}</p>
+                  </div>
+                </div>
+                {typo.rationale && (
+                  <p className="text-[9px] text-muted-foreground leading-relaxed">{typo.rationale}</p>
+                )}
+              </div>
+            )}
+
+            {/* Upload Logo + Analysis Actions */}
+            <div className="border-t border-border pt-4 space-y-2">
+              <div className="flex items-center gap-2 flex-wrap">
+                <label className="cursor-pointer">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handleLogoUpload(selectedConcept.id, file);
+                    }}
+                  />
+                  <Button variant="outline" size="sm" className="gap-1.5 text-xs pointer-events-none" asChild>
+                    <span>
+                      {uploadingFor === selectedConcept.id || analyzingLogo ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <Upload className="h-3 w-3" />
+                      )}
+                      {analyzingLogo ? 'Analyzing...' : 'Upload Logo for Analysis'}
+                    </span>
+                  </Button>
+                </label>
+
+                {existingAnalysis && (
+                  <Button variant="outline" size="sm" className="gap-1.5 text-xs" onClick={() => setAnalysisResult(existingAnalysis)}>
+                    <Eye className="h-3 w-3" /> View Analysis
+                  </Button>
+                )}
+              </div>
+              <p className="text-[9px] text-muted-foreground">
+                Upload your logo design to get AI-powered deconstruction, refinement suggestions, and strategic alignment analysis.
+              </p>
+            </div>
+
+            {/* Created */}
+            <div className="border-t border-border pt-3">
+              <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-1">Created</p>
+              <p className="text-xs text-muted-foreground">{new Date(selectedConcept.created_at).toLocaleDateString()}</p>
             </div>
           </CardContent>
         </Card>
@@ -218,8 +431,13 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
   }
 
   const strategyLabel = (s: StrategyOption) => {
-    const parts = [s.archetype_primary, s.archetype_secondary].filter(Boolean).join(' × ');
-    return parts || s.vision?.substring(0, 40) || 'Strategy';
+    const parts: string[] = [];
+    if (s.archetype_primary) parts.push(s.archetype_primary);
+    if (s.archetype_secondary) parts.push(s.archetype_secondary);
+    const archLabel = parts.length > 0 ? parts.join(' × ') : '';
+    const visionSnippet = s.vision?.substring(0, 50) || '';
+    if (archLabel && visionSnippet) return `${archLabel} — ${visionSnippet}`;
+    return archLabel || visionSnippet || 'Untitled Strategy';
   };
 
   return (
@@ -284,7 +502,7 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
         </Card>
       )}
 
-      {/* Generated Concepts */}
+      {/* Generated Concepts (fresh generation) */}
       {visuals && (
         <>
           <div className="flex items-center justify-between">
@@ -311,8 +529,6 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
                     </div>
                     <p className="text-xs text-muted-foreground leading-relaxed">{concept.description}</p>
                   </div>
-
-                  {/* Detailed breakdown */}
                   <div className="border-t border-border pt-2 space-y-2">
                     <div>
                       <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-0.5">Strategic Rationale</p>
@@ -354,10 +570,7 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
               <div className="grid grid-cols-5 gap-2">
                 {visuals.palette.map((color, i) => (
                   <div key={i} className="flex flex-col items-center gap-1.5">
-                    <div
-                      className="w-full aspect-square border border-border rounded-sm"
-                      style={{ backgroundColor: color.hex }}
-                    />
+                    <div className="w-full aspect-square border border-border rounded-sm" style={{ backgroundColor: color.hex }} />
                     <span className="text-[8px] font-mono text-muted-foreground uppercase">{color.hex}</span>
                     <span className="text-[8px] text-muted-foreground text-center leading-tight">{color.role}</span>
                   </div>
@@ -438,14 +651,36 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
                   {expandedGroups[group.batchKey] && (
                     <div className="border-t border-border">
                       {group.concepts.map((c) => (
-                        <button
+                        <div
                           key={c.id}
-                          onClick={() => setSelectedConcept(c)}
-                          className="w-full text-left px-3 py-2 hover:bg-muted/30 transition-colors border-b border-border last:border-0"
+                          className="flex items-center justify-between px-3 py-2 hover:bg-muted/30 transition-colors border-b border-border last:border-0"
                         >
-                          <p className="text-xs font-semibold">{c.title}</p>
-                          <p className="text-[10px] text-muted-foreground truncate">{c.description}</p>
-                        </button>
+                          <button
+                            onClick={() => setSelectedConcept(c)}
+                            className="flex-1 text-left"
+                          >
+                            <div className="flex items-center gap-1.5">
+                              {c.vector_data?.logo_type && (
+                                <Badge variant="outline" className="text-[8px] px-1 py-0">{c.vector_data.logo_type}</Badge>
+                              )}
+                              <p className="text-xs font-semibold">{c.title}</p>
+                            </div>
+                            <p className="text-[10px] text-muted-foreground truncate">{c.description}</p>
+                          </button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 w-7 p-0 shrink-0 text-muted-foreground hover:text-destructive"
+                            onClick={(e) => deleteConcept(c.id, e)}
+                            disabled={deletingId === c.id}
+                          >
+                            {deletingId === c.id ? (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : (
+                              <Trash2 className="h-3 w-3" />
+                            )}
+                          </Button>
+                        </div>
                       ))}
                     </div>
                   )}
