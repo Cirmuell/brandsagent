@@ -6,6 +6,7 @@ import { BrandChat } from '@/components/strategy/BrandChat';
 import { BrandBriefForm } from '@/components/strategy/BrandBriefForm';
 import { TrainingUpload } from '@/components/training/TrainingUpload';
 import { Dashboard } from '@/components/dashboard/Dashboard';
+import { StrategiesList } from '@/components/dashboard/StrategiesList';
 import { DesignStudio } from '@/components/studio/DesignStudio';
 import { BottomNav } from '@/components/BottomNav';
 import type { NavTab } from '@/types';
@@ -14,6 +15,7 @@ export default function Index() {
   const [projectId, setProjectId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<NavTab>("dashboard");
+  const [showStrategiesList, setShowStrategiesList] = useState(false);
   const [stats, setStats] = useState({ docs: 0, score: 0, files: 0 });
 
   useEffect(() => {
@@ -86,6 +88,15 @@ export default function Index() {
     fetchStats();
   }, [activeTab, projectId]);
 
+  const handleNavigate = (tab: string) => {
+    if (tab === 'strategies-list') {
+      setShowStrategiesList(true);
+      return;
+    }
+    setShowStrategiesList(false);
+    setActiveTab(tab as NavTab);
+  };
+
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -97,11 +108,21 @@ export default function Index() {
   return (
     <div className="min-h-screen bg-background">
       <div className="mx-auto max-w-3xl px-4 sm:px-6 pb-24 pt-8 sm:pt-12">
-        {activeTab === 'dashboard' && (
-          <Dashboard onNavigate={(tab) => setActiveTab(tab as NavTab)} stats={stats} />
+        {showStrategiesList && (
+          <StrategiesList
+            onBack={() => setShowStrategiesList(false)}
+            onNavigateToStrategy={() => {
+              setShowStrategiesList(false);
+              setActiveTab('strategy');
+            }}
+          />
         )}
 
-        {activeTab === 'strategy' && projectId && (
+        {!showStrategiesList && activeTab === 'dashboard' && (
+          <Dashboard onNavigate={handleNavigate} stats={stats} />
+        )}
+
+        {!showStrategiesList && activeTab === 'strategy' && projectId && (
           <div className="space-y-10">
             <TriangleForm projectId={projectId} />
             <div className="border-t border-border pt-8">
@@ -113,11 +134,11 @@ export default function Index() {
           </div>
         )}
 
-        {activeTab === 'studio' && projectId && (
+        {!showStrategiesList && activeTab === 'studio' && projectId && (
           <DesignStudio projectId={projectId} />
         )}
 
-        {activeTab === 'settings' && (
+        {!showStrategiesList && activeTab === 'settings' && (
           <div className="space-y-8">
             <div>
               <h2 className="text-xl font-black tracking-tight">Training Center</h2>
@@ -130,7 +151,7 @@ export default function Index() {
         )}
       </div>
 
-      <BottomNav active={activeTab} onChange={setActiveTab} />
+      <BottomNav active={activeTab} onChange={(tab) => { setShowStrategiesList(false); setActiveTab(tab); }} />
     </div>
   );
 }
