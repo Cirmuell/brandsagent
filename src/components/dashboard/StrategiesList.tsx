@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, FileText } from 'lucide-react';
+import { ArrowLeft, FileText, ChevronDown, ChevronUp } from 'lucide-react';
 
 interface StrategiesListProps {
   onBack: () => void;
@@ -12,6 +12,7 @@ interface StrategiesListProps {
 
 interface StrategyRow {
   id: string;
+  name: string | null;
   archetype_primary: string | null;
   archetype_secondary: string | null;
   vision: string | null;
@@ -19,6 +20,13 @@ interface StrategyRow {
   audience: string | null;
   values: string[] | null;
   tagline: string | null;
+  positioning_statement: string | null;
+  brand_promise: string | null;
+  brand_personality: string | null;
+  elevator_pitch: string | null;
+  competitors: string | null;
+  differentiators: string | null;
+  tone_of_voice: string[] | null;
   updated_at: string | null;
   project_id: string | null;
 }
@@ -26,12 +34,13 @@ interface StrategyRow {
 export function StrategiesList({ onBack, onNavigateToStrategy }: StrategiesListProps) {
   const [strategies, setStrategies] = useState<StrategyRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   useEffect(() => {
     const load = async () => {
       const { data } = await supabase
         .from('strategies')
-        .select('id, archetype_primary, archetype_secondary, vision, mission, audience, values, tagline, updated_at, project_id')
+        .select('*')
         .order('updated_at', { ascending: false });
       setStrategies((data as StrategyRow[]) || []);
       setLoading(false);
@@ -40,10 +49,21 @@ export function StrategiesList({ onBack, onNavigateToStrategy }: StrategiesListP
   }, []);
 
   const label = (s: StrategyRow) => {
+    if (s.name) return s.name;
     const parts: string[] = [];
     if (s.archetype_primary) parts.push(s.archetype_primary);
     if (s.archetype_secondary) parts.push(s.archetype_secondary);
     return parts.length > 0 ? parts.join(' × ') : s.vision?.substring(0, 50) || 'Untitled Strategy';
+  };
+
+  const Section = ({ title, content }: { title: string; content?: string | null }) => {
+    if (!content) return null;
+    return (
+      <div>
+        <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-0.5">{title}</p>
+        <p className="text-sm leading-relaxed">{content}</p>
+      </div>
+    );
   };
 
   return (
@@ -73,38 +93,69 @@ export function StrategiesList({ onBack, onNavigateToStrategy }: StrategiesListP
         </Card>
       ) : (
         <div className="space-y-3">
-          {strategies.map((s) => (
-            <Card key={s.id} className="hover:border-foreground/50 transition-colors cursor-pointer" onClick={onNavigateToStrategy}>
-              <CardContent className="p-4 space-y-2">
-                <div className="flex items-start justify-between">
-                  <h3 className="text-sm font-bold">{label(s)}</h3>
-                  {s.updated_at && (
-                    <span className="text-[9px] text-muted-foreground shrink-0">
-                      {new Date(s.updated_at).toLocaleDateString()}
-                    </span>
+          {strategies.map((s) => {
+            const isExpanded = expandedId === s.id;
+            return (
+              <Card key={s.id} className="transition-colors">
+                <CardContent className="p-0">
+                  <button
+                    className="w-full flex items-center justify-between p-4 hover:bg-muted/50 transition-colors text-left"
+                    onClick={() => setExpandedId(isExpanded ? null : s.id)}
+                  >
+                    <div className="space-y-1">
+                      <h3 className="text-sm font-bold">{label(s)}</h3>
+                      <div className="flex flex-wrap gap-1.5">
+                        {s.archetype_primary && <Badge variant="secondary" className="text-[9px]">{s.archetype_primary}</Badge>}
+                        {s.archetype_secondary && <Badge variant="outline" className="text-[9px]">{s.archetype_secondary}</Badge>}
+                        {s.tagline && <span className="text-[9px] text-muted-foreground italic">"{s.tagline}"</span>}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {s.updated_at && (
+                        <span className="text-[9px] text-muted-foreground">
+                          {new Date(s.updated_at).toLocaleDateString()}
+                        </span>
+                      )}
+                      {isExpanded ? <ChevronUp className="h-3.5 w-3.5 text-muted-foreground" /> : <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />}
+                    </div>
+                  </button>
+
+                  {isExpanded && (
+                    <div className="border-t border-border p-4 space-y-4">
+                      <Section title="Vision" content={s.vision} />
+                      <Section title="Mission" content={s.mission} />
+                      <Section title="Brand Promise" content={s.brand_promise} />
+                      <Section title="Positioning Statement" content={s.positioning_statement} />
+                      <Section title="Tagline" content={s.tagline} />
+                      <Section title="Elevator Pitch" content={s.elevator_pitch} />
+                      <Section title="Target Audience" content={s.audience} />
+                      <Section title="Competitors" content={s.competitors} />
+                      <Section title="Differentiators" content={s.differentiators} />
+                      <Section title="Brand Personality" content={s.brand_personality} />
+
+                      {s.tone_of_voice && s.tone_of_voice.length > 0 && (
+                        <div>
+                          <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-1">Tone of Voice</p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {s.tone_of_voice.map(t => <Badge key={t} variant="outline" className="text-[9px]">{t}</Badge>)}
+                          </div>
+                        </div>
+                      )}
+
+                      {s.values && s.values.length > 0 && (
+                        <div>
+                          <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-1">Brand Values</p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {s.values.map(v => <Badge key={v} variant="default" className="text-[9px]">{v}</Badge>)}
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   )}
-                </div>
-                {s.vision && (
-                  <p className="text-xs text-muted-foreground line-clamp-2">{s.vision}</p>
-                )}
-                <div className="flex flex-wrap gap-1.5">
-                  {s.archetype_primary && <Badge variant="secondary" className="text-[9px]">{s.archetype_primary}</Badge>}
-                  {s.archetype_secondary && <Badge variant="outline" className="text-[9px]">{s.archetype_secondary}</Badge>}
-                  {s.tagline && <span className="text-[9px] text-muted-foreground italic">"{s.tagline}"</span>}
-                </div>
-                {s.values && s.values.length > 0 && (
-                  <div className="flex flex-wrap gap-1">
-                    {s.values.slice(0, 4).map((v) => (
-                      <Badge key={v} variant="outline" className="text-[8px] px-1.5 py-0">{v}</Badge>
-                    ))}
-                    {s.values.length > 4 && (
-                      <span className="text-[8px] text-muted-foreground">+{s.values.length - 4} more</span>
-                    )}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          ))}
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
       )}
     </div>
