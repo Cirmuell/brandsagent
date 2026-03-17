@@ -206,6 +206,7 @@ export function BrandBriefForm({ projectId, onGenerated }: BrandBriefFormProps) 
             projectId={projectId}
             aiResult={result}
             briefData={{
+              brand_name: brief.brand_name,
               target_audience: brief.target_audience,
               competitors: brief.competitors,
               differentiator: brief.differentiator,

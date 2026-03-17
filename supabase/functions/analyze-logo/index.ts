@@ -19,29 +19,35 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     )
 
-    // Fetch concept data if provided
     let conceptData: any = null
     if (conceptId) {
       const { data } = await supabase.from('design_concepts').select('*').eq('id', conceptId).maybeSingle()
       conceptData = data
     }
 
-    // Fetch strategy for context
     let strategy: any = null
     if (projectId) {
       const { data } = await supabase.from('strategies').select('*').eq('project_id', projectId).order('updated_at', { ascending: false }).limit(1).maybeSingle()
       strategy = data
     }
 
-    // Fetch training data
     const { data: knowledgeData } = await supabase.from('knowledge_base').select('content').limit(20)
     const trainingContext = knowledgeData?.map(d => d.content).filter(Boolean).join('\n\n---\n\n') || ''
 
-    // Download and convert image to base64
+    // Download and convert image to base64 using chunked approach to avoid stack overflow
     const imageResponse = await fetch(imageUrl)
     if (!imageResponse.ok) throw new Error('Failed to fetch uploaded image')
     const imageBuffer = await imageResponse.arrayBuffer()
-    const base64Image = btoa(String.fromCharCode(...new Uint8Array(imageBuffer)))
+    const bytes = new Uint8Array(imageBuffer)
+    
+    // Chunked base64 conversion to avoid "Maximum call stack size exceeded"
+    let binary = ''
+    const chunkSize = 8192
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      const chunk = bytes.subarray(i, i + chunkSize)
+      binary += String.fromCharCode(...chunk)
+    }
+    const base64Image = btoa(binary)
     const contentType = imageResponse.headers.get('content-type') || 'image/png'
 
     const systemPrompt = `You are a Senior Art Director and Brand Identity Specialist with 20+ years at agencies like Pentagram and Wolff Olins.
@@ -130,7 +136,6 @@ ${strategy ? `\nBrand context:\n- Archetype: ${strategy.archetype_primary || 'N/
 
     const analysis = JSON.parse(toolCall.function.arguments)
 
-    // Update concept with analysis and image URL if conceptId provided
     if (conceptId) {
       await supabase.from('design_concepts').update({
         image_url: imageUrl,

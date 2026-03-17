@@ -190,15 +190,16 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
     }
   };
 
-  const deleteConcept = async (id: string, e: React.MouseEvent) => {
+  const deleteBatch = async (batchKey: string, concepts: SavedConcept[], e: React.MouseEvent) => {
     e.stopPropagation();
-    setDeletingId(id);
-    const { error } = await supabase.from('design_concepts').delete().eq('id', id);
+    setDeletingId(batchKey);
+    const ids = concepts.map(c => c.id);
+    const { error } = await supabase.from('design_concepts').delete().in('id', ids);
     if (error) {
       toast({ title: 'Delete Failed', description: error.message, variant: 'destructive' });
     } else {
-      toast({ title: 'Concept Deleted' });
-      if (selectedConcept?.id === id) setSelectedConcept(null);
+      toast({ title: 'Batch Deleted', description: `${ids.length} concepts removed.` });
+      if (selectedConcept && ids.includes(selectedConcept.id)) setSelectedConcept(null);
       await loadConcepts();
     }
     setDeletingId(null);
@@ -638,10 +639,23 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
                     onClick={() => toggleGroup(group.batchKey)}
                     className="w-full flex items-center justify-between p-3 hover:bg-muted/50 transition-colors"
                   >
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-1">
                       <span className="text-xs font-bold">{group.batchLabel}</span>
                       <Badge variant="secondary" className="text-[9px]">{group.concepts.length}</Badge>
                     </div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 px-2 text-muted-foreground hover:text-destructive mr-1"
+                      onClick={(e) => deleteBatch(group.batchKey, group.concepts, e)}
+                      disabled={deletingId === group.batchKey}
+                    >
+                      {deletingId === group.batchKey ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <Trash2 className="h-3 w-3" />
+                      )}
+                    </Button>
                     {expandedGroups[group.batchKey] ? (
                       <ChevronUp className="h-3.5 w-3.5 text-muted-foreground" />
                     ) : (
@@ -651,36 +665,21 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
                   {expandedGroups[group.batchKey] && (
                     <div className="border-t border-border">
                       {group.concepts.map((c) => (
-                        <div
-                          key={c.id}
-                          className="flex items-center justify-between px-3 py-2 hover:bg-muted/30 transition-colors border-b border-border last:border-0"
-                        >
-                          <button
-                            onClick={() => setSelectedConcept(c)}
-                            className="flex-1 text-left"
-                          >
-                            <div className="flex items-center gap-1.5">
-                              {c.vector_data?.logo_type && (
-                                <Badge variant="outline" className="text-[8px] px-1 py-0">{c.vector_data.logo_type}</Badge>
-                              )}
-                              <p className="text-xs font-semibold">{c.title}</p>
-                            </div>
-                            <p className="text-[10px] text-muted-foreground truncate">{c.description}</p>
-                          </button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-7 w-7 p-0 shrink-0 text-muted-foreground hover:text-destructive"
-                            onClick={(e) => deleteConcept(c.id, e)}
-                            disabled={deletingId === c.id}
-                          >
-                            {deletingId === c.id ? (
-                              <Loader2 className="h-3 w-3 animate-spin" />
-                            ) : (
-                              <Trash2 className="h-3 w-3" />
-                            )}
-                          </Button>
-                        </div>
+                         <button
+                           key={c.id}
+                           onClick={() => setSelectedConcept(c)}
+                           className="w-full flex items-center px-3 py-2 hover:bg-muted/30 transition-colors border-b border-border last:border-0 text-left"
+                         >
+                           <div className="flex-1">
+                             <div className="flex items-center gap-1.5">
+                               {c.vector_data?.logo_type && (
+                                 <Badge variant="outline" className="text-[8px] px-1 py-0">{c.vector_data.logo_type}</Badge>
+                               )}
+                               <p className="text-xs font-semibold">{c.title}</p>
+                             </div>
+                             <p className="text-[10px] text-muted-foreground truncate">{c.description}</p>
+                           </div>
+                         </button>
                       ))}
                     </div>
                   )}

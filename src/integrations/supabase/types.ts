@@ -133,6 +133,7 @@ export type Database = {
           elevator_pitch: string | null
           id: string
           mission: string | null
+          name: string | null
           positioning_statement: string | null
           project_id: string | null
           tagline: string | null
@@ -152,6 +153,7 @@ export type Database = {
           elevator_pitch?: string | null
           id?: string
           mission?: string | null
+          name?: string | null
           positioning_statement?: string | null
           project_id?: string | null
           tagline?: string | null
@@ -171,6 +173,7 @@ export type Database = {
           elevator_pitch?: string | null
           id?: string
           mission?: string | null
+          name?: string | null
           positioning_statement?: string | null
           project_id?: string | null
           tagline?: string | null
