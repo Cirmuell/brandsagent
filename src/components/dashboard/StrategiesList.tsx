@@ -4,6 +4,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, FileText, ChevronDown, ChevronUp } from 'lucide-react';
+import { BrandStrategyPDF } from './BrandStrategyPDF';
 
 interface StrategiesListProps {
   onBack: () => void;
