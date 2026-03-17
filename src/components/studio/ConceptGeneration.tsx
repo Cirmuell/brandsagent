@@ -190,15 +190,16 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
     }
   };
 
-  const deleteConcept = async (id: string, e: React.MouseEvent) => {
+  const deleteBatch = async (batchKey: string, concepts: SavedConcept[], e: React.MouseEvent) => {
     e.stopPropagation();
-    setDeletingId(id);
-    const { error } = await supabase.from('design_concepts').delete().eq('id', id);
+    setDeletingId(batchKey);
+    const ids = concepts.map(c => c.id);
+    const { error } = await supabase.from('design_concepts').delete().in('id', ids);
     if (error) {
       toast({ title: 'Delete Failed', description: error.message, variant: 'destructive' });
     } else {
-      toast({ title: 'Concept Deleted' });
-      if (selectedConcept?.id === id) setSelectedConcept(null);
+      toast({ title: 'Batch Deleted', description: `${ids.length} concepts removed.` });
+      if (selectedConcept && ids.includes(selectedConcept.id)) setSelectedConcept(null);
       await loadConcepts();
     }
     setDeletingId(null);
