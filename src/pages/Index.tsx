@@ -140,7 +140,11 @@ export default function Index() {
           />
         )}
 
-        {!showStrategiesList && activeTab === 'dashboard' && (
+        {showBrandScore && projectId && (
+          <BrandScoreView projectId={projectId} onBack={() => setShowBrandScore(false)} />
+        )}
+
+        {!showStrategiesList && !showBrandScore && activeTab === 'dashboard' && (
           <Dashboard onNavigate={handleNavigate} stats={stats} />
         )}
 
