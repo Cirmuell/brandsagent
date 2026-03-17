@@ -7,6 +7,7 @@ import { BrandBriefForm } from '@/components/strategy/BrandBriefForm';
 import { TrainingUpload } from '@/components/training/TrainingUpload';
 import { Dashboard } from '@/components/dashboard/Dashboard';
 import { StrategiesList } from '@/components/dashboard/StrategiesList';
+import { BrandScoreView } from '@/components/dashboard/BrandScoreView';
 import { DesignStudio } from '@/components/studio/DesignStudio';
 import { BottomNav } from '@/components/BottomNav';
 import type { NavTab } from '@/types';
@@ -16,6 +17,7 @@ export default function Index() {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<NavTab>("dashboard");
   const [showStrategiesList, setShowStrategiesList] = useState(false);
+  const [showBrandScore, setShowBrandScore] = useState(false);
   const [stats, setStats] = useState({ docs: 0, score: 0, files: 0 });
 
   useEffect(() => {
