@@ -66,16 +66,29 @@ export default function Index() {
           .maybeSingle();
 
         if (strategy) {
-          const fields = [
-            strategy.vision,
-            strategy.mission,
-            strategy.audience,
-            strategy.archetype_primary,
-            strategy.archetype_secondary,
+          // Strategy completeness (12 fields)
+          const textFields = [
+            strategy.vision, strategy.mission, strategy.audience,
+            strategy.archetype_primary, strategy.archetype_secondary,
+            strategy.positioning_statement, strategy.tagline,
+            strategy.brand_promise, strategy.elevator_pitch,
+            strategy.brand_personality, strategy.competitors, strategy.differentiators,
           ];
-          const filledFields = fields.filter(f => f && f.trim().length > 0).length;
+          const filledText = textFields.filter(f => f && String(f).trim().length > 0).length;
           const hasValues = strategy.values && strategy.values.length > 0;
-          score = Math.round(((filledFields + (hasValues ? 1 : 0)) / 6) * 100);
+          const hasTone = strategy.tone_of_voice && strategy.tone_of_voice.length > 0;
+          const strategyScore = (filledText + (hasValues ? 1 : 0) + (hasTone ? 1 : 0)) / 14;
+
+          // Visual identity completeness (check if concepts exist)
+          const { count: conceptCount } = await supabase
+            .from('design_concepts')
+            .select('id', { count: 'exact', head: true })
+            .eq('project_id', projectId);
+
+          const hasVisuals = (conceptCount || 0) > 0 ? 1 : 0;
+
+          // Combined: 80% strategy, 20% visual
+          score = Math.round((strategyScore * 0.8 + hasVisuals * 0.2) * 100);
         }
       }
 
