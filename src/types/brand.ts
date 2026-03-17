@@ -1,5 +1,6 @@
 export type StrategyData = {
   id?: string;
+  name?: string;
   vision: string;
   mission: string;
   values: string[];

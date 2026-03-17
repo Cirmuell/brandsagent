@@ -97,7 +97,7 @@ export function StrategyDiffDialog({ open, onOpenChange, projectId, aiResult, br
         differentiators: briefData.differentiator || '',
       };
 
-      const update: Record<string, any> = { project_id: projectId, updated_at: new Date().toISOString() };
+      const update: Record<string, any> = { project_id: projectId, updated_at: new Date().toISOString(), name: briefData.brand_name || null };
       for (const key of selectedFields) {
         update[key] = valueMap[key];
       }
