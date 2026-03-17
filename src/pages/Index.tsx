@@ -7,6 +7,7 @@ import { BrandBriefForm } from '@/components/strategy/BrandBriefForm';
 import { TrainingUpload } from '@/components/training/TrainingUpload';
 import { Dashboard } from '@/components/dashboard/Dashboard';
 import { StrategiesList } from '@/components/dashboard/StrategiesList';
+import { BrandScoreView } from '@/components/dashboard/BrandScoreView';
 import { DesignStudio } from '@/components/studio/DesignStudio';
 import { BottomNav } from '@/components/BottomNav';
 import type { NavTab } from '@/types';
@@ -16,6 +17,7 @@ export default function Index() {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<NavTab>("dashboard");
   const [showStrategiesList, setShowStrategiesList] = useState(false);
+  const [showBrandScore, setShowBrandScore] = useState(false);
   const [stats, setStats] = useState({ docs: 0, score: 0, files: 0 });
 
   useEffect(() => {
@@ -104,9 +106,16 @@ export default function Index() {
   const handleNavigate = (tab: string) => {
     if (tab === 'strategies-list') {
       setShowStrategiesList(true);
+      setShowBrandScore(false);
+      return;
+    }
+    if (tab === 'brand-score') {
+      setShowBrandScore(true);
+      setShowStrategiesList(false);
       return;
     }
     setShowStrategiesList(false);
+    setShowBrandScore(false);
     setActiveTab(tab as NavTab);
   };
 
@@ -131,11 +140,15 @@ export default function Index() {
           />
         )}
 
-        {!showStrategiesList && activeTab === 'dashboard' && (
+        {showBrandScore && projectId && (
+          <BrandScoreView projectId={projectId} onBack={() => setShowBrandScore(false)} />
+        )}
+
+        {!showStrategiesList && !showBrandScore && activeTab === 'dashboard' && (
           <Dashboard onNavigate={handleNavigate} stats={stats} />
         )}
 
-        {!showStrategiesList && activeTab === 'strategy' && projectId && (
+        {!showStrategiesList && !showBrandScore && activeTab === 'strategy' && projectId && (
           <div className="space-y-10">
             <TriangleForm projectId={projectId} />
             <div className="border-t border-border pt-8">
@@ -147,11 +160,11 @@ export default function Index() {
           </div>
         )}
 
-        {!showStrategiesList && activeTab === 'studio' && projectId && (
+        {!showStrategiesList && !showBrandScore && activeTab === 'studio' && projectId && (
           <DesignStudio projectId={projectId} />
         )}
 
-        {!showStrategiesList && activeTab === 'settings' && (
+        {!showStrategiesList && !showBrandScore && activeTab === 'settings' && (
           <div className="space-y-8">
             <div>
               <h2 className="text-xl font-black tracking-tight">Training Center</h2>
@@ -164,7 +177,7 @@ export default function Index() {
         )}
       </div>
 
-      <BottomNav active={activeTab} onChange={(tab) => { setShowStrategiesList(false); setActiveTab(tab); }} />
+      <BottomNav active={activeTab} onChange={(tab) => { setShowStrategiesList(false); setShowBrandScore(false); setActiveTab(tab); }} />
     </div>
   );
 }

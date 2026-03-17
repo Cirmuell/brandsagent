@@ -4,6 +4,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, FileText, ChevronDown, ChevronUp } from 'lucide-react';
+import { BrandStrategyPDF } from './BrandStrategyPDF';
 
 interface StrategiesListProps {
   onBack: () => void;
@@ -111,6 +112,7 @@ export function StrategiesList({ onBack, onNavigateToStrategy }: StrategiesListP
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
+                      <BrandStrategyPDF strategyId={s.id} strategyName={label(s)} />
                       {s.updated_at && (
                         <span className="text-[9px] text-muted-foreground">
                           {new Date(s.updated_at).toLocaleDateString()}
