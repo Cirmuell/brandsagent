@@ -71,6 +71,19 @@ export function TriangleForm({ projectId }: { projectId: string }) {
         </span>
       </div>
 
+      {/* Brand Name */}
+      <Card>
+        <CardHeader><CardTitle className="text-sm font-bold uppercase tracking-widest">Brand Name</CardTitle></CardHeader>
+        <CardContent>
+          <Input
+            value={data.name || ''}
+            onChange={(e) => save({ name: e.target.value })}
+            placeholder="Enter your brand name..."
+          />
+          <p className="text-[10px] text-muted-foreground mt-1">This name is used to identify this strategy.</p>
+        </CardContent>
+      </Card>
+
       {/* Vision & Mission */}
       <Card>
         <CardHeader><CardTitle className="text-sm font-bold uppercase tracking-widest">The WHAT — Vision</CardTitle></CardHeader>
