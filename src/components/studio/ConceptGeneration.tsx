@@ -670,12 +670,12 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
                            onClick={() => setSelectedConcept(c)}
                            className="w-full flex items-center px-3 py-2 hover:bg-muted/30 transition-colors border-b border-border last:border-0 text-left"
                          >
-                           <div className="flex-1">
-                             <div className="flex items-center gap-1.5">
+                           <div className="flex-1 min-w-0">
+                             <div className="flex items-center gap-1.5 min-w-0">
                                {c.vector_data?.logo_type && (
-                                 <Badge variant="outline" className="text-[8px] px-1 py-0">{c.vector_data.logo_type}</Badge>
+                                 <Badge variant="outline" className="text-[8px] px-1 py-0 shrink-0">{c.vector_data.logo_type}</Badge>
                                )}
-                               <p className="text-xs font-semibold">{c.title}</p>
+                               <p className="text-xs font-semibold truncate">{c.title}</p>
                              </div>
                              <p className="text-[10px] text-muted-foreground truncate">{c.description}</p>
                            </div>
