@@ -148,7 +148,7 @@ export default function Index() {
           <Dashboard onNavigate={handleNavigate} stats={stats} />
         )}
 
-        {!showStrategiesList && activeTab === 'strategy' && projectId && (
+        {!showStrategiesList && !showBrandScore && activeTab === 'strategy' && projectId && (
           <div className="space-y-10">
             <TriangleForm projectId={projectId} />
             <div className="border-t border-border pt-8">
@@ -160,11 +160,11 @@ export default function Index() {
           </div>
         )}
 
-        {!showStrategiesList && activeTab === 'studio' && projectId && (
+        {!showStrategiesList && !showBrandScore && activeTab === 'studio' && projectId && (
           <DesignStudio projectId={projectId} />
         )}
 
-        {!showStrategiesList && activeTab === 'settings' && (
+        {!showStrategiesList && !showBrandScore && activeTab === 'settings' && (
           <div className="space-y-8">
             <div>
               <h2 className="text-xl font-black tracking-tight">Training Center</h2>
