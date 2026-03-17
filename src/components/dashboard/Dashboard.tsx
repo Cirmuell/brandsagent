@@ -34,7 +34,10 @@ export function Dashboard({ onNavigate, stats }: DashboardProps) {
             Strategy Docs
           </p>
         </Card>
-        <Card className="space-y-2 p-4">
+        <Card
+          className="space-y-2 p-4 cursor-pointer hover:border-foreground/50 transition-colors"
+          onClick={() => onNavigate('brand-score')}
+        >
           <Layers className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
           <p className="text-2xl font-black">{stats.score > 0 ? `${stats.score}%` : '—'}</p>
           <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">

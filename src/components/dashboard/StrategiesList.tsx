@@ -112,6 +112,7 @@ export function StrategiesList({ onBack, onNavigateToStrategy }: StrategiesListP
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
+                      <BrandStrategyPDF strategyId={s.id} strategyName={label(s)} />
                       {s.updated_at && (
                         <span className="text-[9px] text-muted-foreground">
                           {new Date(s.updated_at).toLocaleDateString()}
