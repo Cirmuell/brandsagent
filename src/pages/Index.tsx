@@ -106,9 +106,16 @@ export default function Index() {
   const handleNavigate = (tab: string) => {
     if (tab === 'strategies-list') {
       setShowStrategiesList(true);
+      setShowBrandScore(false);
+      return;
+    }
+    if (tab === 'brand-score') {
+      setShowBrandScore(true);
+      setShowStrategiesList(false);
       return;
     }
     setShowStrategiesList(false);
+    setShowBrandScore(false);
     setActiveTab(tab as NavTab);
   };
 
