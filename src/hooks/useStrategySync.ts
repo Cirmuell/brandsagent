@@ -26,6 +26,7 @@ export function useStrategySync(projectId: string) {
         cacheRef.current[projectId] = d;
       } else {
         const empty: StrategyData = {
+          name: '',
           vision: '',
           mission: '',
           values: [],
