@@ -639,10 +639,23 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
                     onClick={() => toggleGroup(group.batchKey)}
                     className="w-full flex items-center justify-between p-3 hover:bg-muted/50 transition-colors"
                   >
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-1">
                       <span className="text-xs font-bold">{group.batchLabel}</span>
                       <Badge variant="secondary" className="text-[9px]">{group.concepts.length}</Badge>
                     </div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 px-2 text-muted-foreground hover:text-destructive mr-1"
+                      onClick={(e) => deleteBatch(group.batchKey, group.concepts, e)}
+                      disabled={deletingId === group.batchKey}
+                    >
+                      {deletingId === group.batchKey ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <Trash2 className="h-3 w-3" />
+                      )}
+                    </Button>
                     {expandedGroups[group.batchKey] ? (
                       <ChevronUp className="h-3.5 w-3.5 text-muted-foreground" />
                     ) : (
