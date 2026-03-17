@@ -14,7 +14,7 @@ interface StrategyDiffDialogProps {
   onOpenChange: (open: boolean) => void;
   projectId: string;
   aiResult: any;
-  briefData: { target_audience?: string; competitors?: string; differentiator?: string; tone?: string[] };
+  briefData: { brand_name?: string; target_audience?: string; competitors?: string; differentiator?: string; tone?: string[] };
 }
 
 interface DiffField {
