@@ -246,6 +246,73 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
     }
   };
 
+  const generateLogoImage = async (concept: SavedConcept) => {
+    setGeneratingLogoFor(concept.id);
+    try {
+      const colors = Array.isArray(concept.colors) ? concept.colors : [];
+      const { data, error } = await supabase.functions.invoke('generate-logo-image', {
+        body: {
+          concept: {
+            title: concept.title,
+            description: concept.description,
+            rationale: concept.rationale,
+            logo_type: concept.vector_data?.logo_type,
+          },
+          palette: colors,
+          strategy: brandStrategy,
+        },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      if (data?.image_url) {
+        await supabase.from('design_concepts').update({ image_url: data.image_url }).eq('id', concept.id);
+        const { data: updated } = await supabase.from('design_concepts').select('*').eq('id', concept.id).maybeSingle();
+        if (updated && selectedConcept?.id === concept.id) setSelectedConcept(updated as SavedConcept);
+        await loadConcepts();
+        toast({ title: 'Logo Generated', description: `Logo image created for "${concept.title}".` });
+      }
+    } catch (err: any) {
+      toast({ title: 'Generation Failed', description: err.message, variant: 'destructive' });
+    } finally {
+      setGeneratingLogoFor(null);
+    }
+  };
+
+  const generateIcons = async (concept: SavedConcept) => {
+    setGeneratingIconsFor(concept.id);
+    try {
+      const colors = Array.isArray(concept.colors) ? concept.colors : [];
+      const { data, error } = await supabase.functions.invoke('generate-icons', {
+        body: {
+          concept: {
+            title: concept.title,
+            description: concept.description,
+            rationale: concept.rationale,
+            logo_type: concept.vector_data?.logo_type,
+          },
+          palette: colors,
+          strategy: brandStrategy,
+        },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      if (data?.image_url) {
+        setIconsResult(prev => ({ ...prev, [concept.id]: data.image_url }));
+        // Store in vector_data
+        const existingData = concept.vector_data || {};
+        await supabase.from('design_concepts').update({
+          vector_data: { ...existingData, icons_url: data.image_url },
+        }).eq('id', concept.id);
+        await loadConcepts();
+        toast({ title: 'Icons Generated', description: `Custom iconography created for "${concept.title}".` });
+      }
+    } catch (err: any) {
+      toast({ title: 'Icon Generation Failed', description: err.message, variant: 'destructive' });
+    } finally {
+      setGeneratingIconsFor(null);
+    }
+  };
+
   const toggleGroup = (key: string) => {
     setExpandedGroups(prev => ({ ...prev, [key]: !prev[key] }));
   };
