@@ -59,6 +59,9 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
   const [uploadingFor, setUploadingFor] = useState<string | null>(null);
   const [analysisResult, setAnalysisResult] = useState<any>(null);
   const [analyzingLogo, setAnalyzingLogo] = useState(false);
+  const [generatingLogoFor, setGeneratingLogoFor] = useState<string | null>(null);
+  const [generatingIconsFor, setGeneratingIconsFor] = useState<string | null>(null);
+  const [iconsResult, setIconsResult] = useState<Record<string, string>>({});
   const { toast } = useToast();
 
   // Load existing concepts
