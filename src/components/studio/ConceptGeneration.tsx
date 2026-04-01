@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Sparkles, Palette, Type, Loader2, Target, ChevronDown, ChevronUp, ArrowLeft, Trash2, Upload, Eye } from 'lucide-react';
+import { Sparkles, Palette, Type, Loader2, Target, ChevronDown, ChevronUp, ArrowLeft, Trash2, Upload, Eye, ImagePlus, Grid3X3 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { GenerationLoader } from './GenerationLoader';
 import { StyleGuideExport } from './StyleGuideExport';
