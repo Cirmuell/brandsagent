@@ -454,9 +454,43 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
               </div>
             )}
 
-            {/* Upload Logo + Analysis Actions */}
-            <div className="border-t border-border pt-4 space-y-2">
+            {/* Logo Generation + Iconography + Upload Actions */}
+            <div className="border-t border-border pt-4 space-y-3">
+              <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">Actions</p>
               <div className="flex items-center gap-2 flex-wrap">
+                {/* Generate Logo Image */}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5 text-xs"
+                  onClick={() => generateLogoImage(selectedConcept)}
+                  disabled={generatingLogoFor === selectedConcept.id}
+                >
+                  {generatingLogoFor === selectedConcept.id ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <ImagePlus className="h-3 w-3" />
+                  )}
+                  {generatingLogoFor === selectedConcept.id ? 'Generating...' : 'Generate Logo Image'}
+                </Button>
+
+                {/* Generate Iconography */}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5 text-xs"
+                  onClick={() => generateIcons(selectedConcept)}
+                  disabled={generatingIconsFor === selectedConcept.id}
+                >
+                  {generatingIconsFor === selectedConcept.id ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <Grid3X3 className="h-3 w-3" />
+                  )}
+                  {generatingIconsFor === selectedConcept.id ? 'Generating...' : 'Generate Icons'}
+                </Button>
+
+                {/* Upload for Analysis */}
                 <label className="cursor-pointer">
                   <input
                     type="file"
@@ -474,7 +508,7 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
                       ) : (
                         <Upload className="h-3 w-3" />
                       )}
-                      {analyzingLogo ? 'Analyzing...' : 'Upload Logo for Analysis'}
+                      {analyzingLogo ? 'Analyzing...' : 'Upload for Analysis'}
                     </span>
                   </Button>
                 </label>
@@ -486,9 +520,25 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
                 )}
               </div>
               <p className="text-[9px] text-muted-foreground">
-                Upload your logo design to get AI-powered deconstruction, refinement suggestions, and strategic alignment analysis.
+                Generate a logo image or custom icon set based on this concept, or upload your own design for AI analysis.
               </p>
             </div>
+
+            {/* Generated Icons */}
+            {(iconsResult[selectedConcept.id] || meta.icons_url) && (
+              <div className="border-t border-border pt-3">
+                <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-2 flex items-center gap-1.5">
+                  <Grid3X3 className="h-3.5 w-3.5" /> Brand Iconography
+                </p>
+                <div className="border border-border rounded-sm p-3 bg-muted/20">
+                  <img
+                    src={iconsResult[selectedConcept.id] || meta.icons_url}
+                    alt="Brand icons"
+                    className="w-full object-contain"
+                  />
+                </div>
+              </div>
+            )}
 
             {/* Created */}
             <div className="border-t border-border pt-3">
