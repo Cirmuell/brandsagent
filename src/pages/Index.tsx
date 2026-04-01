@@ -4,6 +4,7 @@ import { Loader2 } from 'lucide-react';
 import { TriangleForm } from '@/components/strategy/TriangleForm';
 import { BrandChat } from '@/components/strategy/BrandChat';
 import { BrandBriefForm } from '@/components/strategy/BrandBriefForm';
+import { BrandImageExtractor } from '@/components/strategy/BrandImageExtractor';
 import { TrainingUpload } from '@/components/training/TrainingUpload';
 import { Dashboard } from '@/components/dashboard/Dashboard';
 import { StrategiesList } from '@/components/dashboard/StrategiesList';
@@ -150,6 +151,17 @@ export default function Index() {
 
         {!showStrategiesList && !showBrandScore && activeTab === 'strategy' && projectId && (
           <div className="space-y-10">
+            <BrandImageExtractor onApply={(fields) => {
+              // Apply extracted fields via strategy sync - trigger save through TriangleForm's hook
+              // For now we save directly
+              supabase.from('strategies').select('id').eq('project_id', projectId).maybeSingle().then(({ data }) => {
+                if (data) {
+                  supabase.from('strategies').update(fields).eq('id', data.id).then(() => {
+                    window.location.reload();
+                  });
+                }
+              });
+            }} />
             <TriangleForm projectId={projectId} />
             <div className="border-t border-border pt-8">
               <BrandBriefForm projectId={projectId} />

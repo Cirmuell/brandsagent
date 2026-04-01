@@ -3,8 +3,9 @@ import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, FileText, ChevronDown, ChevronUp } from 'lucide-react';
+import { ArrowLeft, FileText, ChevronDown, ChevronUp, Trash2, Loader2 } from 'lucide-react';
 import { BrandStrategyPDF } from './BrandStrategyPDF';
+import { useToast } from '@/hooks/use-toast';
 
 interface StrategiesListProps {
   onBack: () => void;
@@ -36,18 +37,33 @@ export function StrategiesList({ onBack, onNavigateToStrategy }: StrategiesListP
   const [strategies, setStrategies] = useState<StrategyRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const { toast } = useToast();
 
-  useEffect(() => {
-    const load = async () => {
-      const { data } = await supabase
-        .from('strategies')
-        .select('*')
-        .order('updated_at', { ascending: false });
-      setStrategies((data as StrategyRow[]) || []);
-      setLoading(false);
-    };
-    load();
-  }, []);
+  const load = async () => {
+    const { data } = await supabase
+      .from('strategies')
+      .select('*')
+      .order('updated_at', { ascending: false });
+    setStrategies((data as StrategyRow[]) || []);
+    setLoading(false);
+  };
+
+  useEffect(() => { load(); }, []);
+
+  const handleDelete = async (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setDeletingId(id);
+    const { error } = await supabase.from('strategies').delete().eq('id', id);
+    if (error) {
+      toast({ title: 'Delete Failed', description: error.message, variant: 'destructive' });
+    } else {
+      toast({ title: 'Strategy Deleted' });
+      if (expandedId === id) setExpandedId(null);
+      await load();
+    }
+    setDeletingId(null);
+  };
 
   const label = (s: StrategyRow) => {
     if (s.name) return s.name;
@@ -103,8 +119,8 @@ export function StrategiesList({ onBack, onNavigateToStrategy }: StrategiesListP
                     className="w-full flex items-center justify-between p-4 hover:bg-muted/50 transition-colors text-left"
                     onClick={() => setExpandedId(isExpanded ? null : s.id)}
                   >
-                    <div className="space-y-1">
-                      <h3 className="text-sm font-bold">{label(s)}</h3>
+                    <div className="space-y-1 min-w-0 flex-1">
+                      <h3 className="text-sm font-bold truncate">{label(s)}</h3>
                       <div className="flex flex-wrap gap-1.5">
                         {s.archetype_primary && <Badge variant="secondary" className="text-[9px]">{s.archetype_primary}</Badge>}
                         {s.archetype_secondary && <Badge variant="outline" className="text-[9px]">{s.archetype_secondary}</Badge>}
@@ -113,6 +129,19 @@ export function StrategiesList({ onBack, onNavigateToStrategy }: StrategiesListP
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <BrandStrategyPDF strategyId={s.id} strategyName={label(s)} />
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 px-2 text-muted-foreground hover:text-destructive"
+                        onClick={(e) => handleDelete(s.id, e)}
+                        disabled={deletingId === s.id}
+                      >
+                        {deletingId === s.id ? (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        ) : (
+                          <Trash2 className="h-3 w-3" />
+                        )}
+                      </Button>
                       {s.updated_at && (
                         <span className="text-[9px] text-muted-foreground">
                           {new Date(s.updated_at).toLocaleDateString()}

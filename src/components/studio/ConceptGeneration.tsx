@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Sparkles, Palette, Type, Loader2, Target, ChevronDown, ChevronUp, ArrowLeft, Trash2, Upload, Eye } from 'lucide-react';
+import { Sparkles, Palette, Type, Loader2, Target, ChevronDown, ChevronUp, ArrowLeft, Trash2, Upload, Eye, ImagePlus, Grid3X3 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { GenerationLoader } from './GenerationLoader';
 import { StyleGuideExport } from './StyleGuideExport';
@@ -59,6 +59,9 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
   const [uploadingFor, setUploadingFor] = useState<string | null>(null);
   const [analysisResult, setAnalysisResult] = useState<any>(null);
   const [analyzingLogo, setAnalyzingLogo] = useState(false);
+  const [generatingLogoFor, setGeneratingLogoFor] = useState<string | null>(null);
+  const [generatingIconsFor, setGeneratingIconsFor] = useState<string | null>(null);
+  const [iconsResult, setIconsResult] = useState<Record<string, string>>({});
   const { toast } = useToast();
 
   // Load existing concepts
@@ -243,6 +246,73 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
     }
   };
 
+  const generateLogoImage = async (concept: SavedConcept) => {
+    setGeneratingLogoFor(concept.id);
+    try {
+      const colors = Array.isArray(concept.colors) ? concept.colors : [];
+      const { data, error } = await supabase.functions.invoke('generate-logo-image', {
+        body: {
+          concept: {
+            title: concept.title,
+            description: concept.description,
+            rationale: concept.rationale,
+            logo_type: concept.vector_data?.logo_type,
+          },
+          palette: colors,
+          strategy: brandStrategy,
+        },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      if (data?.image_url) {
+        await supabase.from('design_concepts').update({ image_url: data.image_url }).eq('id', concept.id);
+        const { data: updated } = await supabase.from('design_concepts').select('*').eq('id', concept.id).maybeSingle();
+        if (updated && selectedConcept?.id === concept.id) setSelectedConcept(updated as SavedConcept);
+        await loadConcepts();
+        toast({ title: 'Logo Generated', description: `Logo image created for "${concept.title}".` });
+      }
+    } catch (err: any) {
+      toast({ title: 'Generation Failed', description: err.message, variant: 'destructive' });
+    } finally {
+      setGeneratingLogoFor(null);
+    }
+  };
+
+  const generateIcons = async (concept: SavedConcept) => {
+    setGeneratingIconsFor(concept.id);
+    try {
+      const colors = Array.isArray(concept.colors) ? concept.colors : [];
+      const { data, error } = await supabase.functions.invoke('generate-icons', {
+        body: {
+          concept: {
+            title: concept.title,
+            description: concept.description,
+            rationale: concept.rationale,
+            logo_type: concept.vector_data?.logo_type,
+          },
+          palette: colors,
+          strategy: brandStrategy,
+        },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      if (data?.image_url) {
+        setIconsResult(prev => ({ ...prev, [concept.id]: data.image_url }));
+        // Store in vector_data
+        const existingData = concept.vector_data || {};
+        await supabase.from('design_concepts').update({
+          vector_data: { ...existingData, icons_url: data.image_url },
+        }).eq('id', concept.id);
+        await loadConcepts();
+        toast({ title: 'Icons Generated', description: `Custom iconography created for "${concept.title}".` });
+      }
+    } catch (err: any) {
+      toast({ title: 'Icon Generation Failed', description: err.message, variant: 'destructive' });
+    } finally {
+      setGeneratingIconsFor(null);
+    }
+  };
+
   const toggleGroup = (key: string) => {
     setExpandedGroups(prev => ({ ...prev, [key]: !prev[key] }));
   };
@@ -384,9 +454,43 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
               </div>
             )}
 
-            {/* Upload Logo + Analysis Actions */}
-            <div className="border-t border-border pt-4 space-y-2">
+            {/* Logo Generation + Iconography + Upload Actions */}
+            <div className="border-t border-border pt-4 space-y-3">
+              <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">Actions</p>
               <div className="flex items-center gap-2 flex-wrap">
+                {/* Generate Logo Image */}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5 text-xs"
+                  onClick={() => generateLogoImage(selectedConcept)}
+                  disabled={generatingLogoFor === selectedConcept.id}
+                >
+                  {generatingLogoFor === selectedConcept.id ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <ImagePlus className="h-3 w-3" />
+                  )}
+                  {generatingLogoFor === selectedConcept.id ? 'Generating...' : 'Generate Logo Image'}
+                </Button>
+
+                {/* Generate Iconography */}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5 text-xs"
+                  onClick={() => generateIcons(selectedConcept)}
+                  disabled={generatingIconsFor === selectedConcept.id}
+                >
+                  {generatingIconsFor === selectedConcept.id ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <Grid3X3 className="h-3 w-3" />
+                  )}
+                  {generatingIconsFor === selectedConcept.id ? 'Generating...' : 'Generate Icons'}
+                </Button>
+
+                {/* Upload for Analysis */}
                 <label className="cursor-pointer">
                   <input
                     type="file"
@@ -404,7 +508,7 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
                       ) : (
                         <Upload className="h-3 w-3" />
                       )}
-                      {analyzingLogo ? 'Analyzing...' : 'Upload Logo for Analysis'}
+                      {analyzingLogo ? 'Analyzing...' : 'Upload for Analysis'}
                     </span>
                   </Button>
                 </label>
@@ -416,9 +520,25 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
                 )}
               </div>
               <p className="text-[9px] text-muted-foreground">
-                Upload your logo design to get AI-powered deconstruction, refinement suggestions, and strategic alignment analysis.
+                Generate a logo image or custom icon set based on this concept, or upload your own design for AI analysis.
               </p>
             </div>
+
+            {/* Generated Icons */}
+            {(iconsResult[selectedConcept.id] || meta.icons_url) && (
+              <div className="border-t border-border pt-3">
+                <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-2 flex items-center gap-1.5">
+                  <Grid3X3 className="h-3.5 w-3.5" /> Brand Iconography
+                </p>
+                <div className="border border-border rounded-sm p-3 bg-muted/20">
+                  <img
+                    src={iconsResult[selectedConcept.id] || meta.icons_url}
+                    alt="Brand icons"
+                    className="w-full object-contain"
+                  />
+                </div>
+              </div>
+            )}
 
             {/* Created */}
             <div className="border-t border-border pt-3">
@@ -665,21 +785,38 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
                   {expandedGroups[group.batchKey] && (
                     <div className="border-t border-border">
                       {group.concepts.map((c) => (
-                         <button
+                         <div
                            key={c.id}
-                           onClick={() => setSelectedConcept(c)}
-                           className="w-full flex items-center px-3 py-2 hover:bg-muted/30 transition-colors border-b border-border last:border-0 text-left"
+                           className="flex items-center px-3 py-2 hover:bg-muted/30 transition-colors border-b border-border last:border-0"
                          >
-                           <div className="flex-1 min-w-0">
+                           <button
+                             onClick={() => setSelectedConcept(c)}
+                             className="flex-1 min-w-0 text-left"
+                           >
                              <div className="flex items-center gap-1.5 min-w-0">
                                {c.vector_data?.logo_type && (
                                  <Badge variant="outline" className="text-[8px] px-1 py-0 shrink-0">{c.vector_data.logo_type}</Badge>
                                )}
                                <p className="text-xs font-semibold truncate">{c.title}</p>
+                               {c.image_url && <Badge variant="secondary" className="text-[7px] px-1 py-0 shrink-0">IMG</Badge>}
                              </div>
                              <p className="text-[10px] text-muted-foreground truncate">{c.description}</p>
-                           </div>
-                         </button>
+                           </button>
+                           <Button
+                             variant="ghost"
+                             size="sm"
+                             className="h-7 px-1.5 shrink-0 ml-1"
+                             onClick={(e) => { e.stopPropagation(); generateLogoImage(c); }}
+                             disabled={generatingLogoFor === c.id}
+                             title="Generate logo image"
+                           >
+                             {generatingLogoFor === c.id ? (
+                               <Loader2 className="h-3 w-3 animate-spin" />
+                             ) : (
+                               <ImagePlus className="h-3 w-3" />
+                             )}
+                           </Button>
+                         </div>
                       ))}
                     </div>
                   )}
