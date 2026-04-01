@@ -4,6 +4,7 @@ import { Loader2 } from 'lucide-react';
 import { TriangleForm } from '@/components/strategy/TriangleForm';
 import { BrandChat } from '@/components/strategy/BrandChat';
 import { BrandBriefForm } from '@/components/strategy/BrandBriefForm';
+import { BrandImageExtractor } from '@/components/strategy/BrandImageExtractor';
 import { TrainingUpload } from '@/components/training/TrainingUpload';
 import { Dashboard } from '@/components/dashboard/Dashboard';
 import { StrategiesList } from '@/components/dashboard/StrategiesList';
