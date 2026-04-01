@@ -150,7 +150,26 @@ export default function Index() {
         )}
 
         {!showStrategiesList && !showBrandScore && activeTab === 'strategy' && projectId && (
-          <StrategyTab projectId={projectId} />
+          <div className="space-y-10">
+            <BrandImageExtractor onApply={(fields) => {
+              // Apply extracted fields via strategy sync - trigger save through TriangleForm's hook
+              // For now we save directly
+              supabase.from('strategies').select('id').eq('project_id', projectId).maybeSingle().then(({ data }) => {
+                if (data) {
+                  supabase.from('strategies').update(fields).eq('id', data.id).then(() => {
+                    window.location.reload();
+                  });
+                }
+              });
+            }} />
+            <TriangleForm projectId={projectId} />
+            <div className="border-t border-border pt-8">
+              <BrandBriefForm projectId={projectId} />
+            </div>
+            <div className="border-t border-border pt-8">
+              <BrandChat projectId={projectId} />
+            </div>
+          </div>
         )}
 
         {!showStrategiesList && !showBrandScore && activeTab === 'studio' && projectId && (
