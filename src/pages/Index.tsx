@@ -149,15 +149,7 @@ export default function Index() {
         )}
 
         {!showStrategiesList && !showBrandScore && activeTab === 'strategy' && projectId && (
-          <div className="space-y-10">
-            <TriangleForm projectId={projectId} />
-            <div className="border-t border-border pt-8">
-              <BrandBriefForm projectId={projectId} />
-            </div>
-            <div className="border-t border-border pt-8">
-              <BrandChat projectId={projectId} />
-            </div>
-          </div>
+          <StrategyTab projectId={projectId} />
         )}
 
         {!showStrategiesList && !showBrandScore && activeTab === 'studio' && projectId && (

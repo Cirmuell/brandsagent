@@ -785,21 +785,38 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
                   {expandedGroups[group.batchKey] && (
                     <div className="border-t border-border">
                       {group.concepts.map((c) => (
-                         <button
+                         <div
                            key={c.id}
-                           onClick={() => setSelectedConcept(c)}
-                           className="w-full flex items-center px-3 py-2 hover:bg-muted/30 transition-colors border-b border-border last:border-0 text-left"
+                           className="flex items-center px-3 py-2 hover:bg-muted/30 transition-colors border-b border-border last:border-0"
                          >
-                           <div className="flex-1 min-w-0">
+                           <button
+                             onClick={() => setSelectedConcept(c)}
+                             className="flex-1 min-w-0 text-left"
+                           >
                              <div className="flex items-center gap-1.5 min-w-0">
                                {c.vector_data?.logo_type && (
                                  <Badge variant="outline" className="text-[8px] px-1 py-0 shrink-0">{c.vector_data.logo_type}</Badge>
                                )}
                                <p className="text-xs font-semibold truncate">{c.title}</p>
+                               {c.image_url && <Badge variant="secondary" className="text-[7px] px-1 py-0 shrink-0">IMG</Badge>}
                              </div>
                              <p className="text-[10px] text-muted-foreground truncate">{c.description}</p>
-                           </div>
-                         </button>
+                           </button>
+                           <Button
+                             variant="ghost"
+                             size="sm"
+                             className="h-7 px-1.5 shrink-0 ml-1"
+                             onClick={(e) => { e.stopPropagation(); generateLogoImage(c); }}
+                             disabled={generatingLogoFor === c.id}
+                             title="Generate logo image"
+                           >
+                             {generatingLogoFor === c.id ? (
+                               <Loader2 className="h-3 w-3 animate-spin" />
+                             ) : (
+                               <ImagePlus className="h-3 w-3" />
+                             )}
+                           </Button>
+                         </div>
                       ))}
                     </div>
                   )}
