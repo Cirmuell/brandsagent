@@ -76,6 +76,30 @@ export function StrategiesList({ onBack, onNavigateToStrategy }: StrategiesListP
     return parts.length > 0 ? parts.join(' × ') : s.vision?.substring(0, 50) || 'Untitled Strategy';
   };
 
+  const startEditing = (s: StrategyRow, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setEditingId(s.id);
+    setEditName(label(s));
+  };
+
+  const saveRename = async (id: string) => {
+    const trimmed = editName.trim();
+    if (!trimmed) { setEditingId(null); return; }
+    const { error } = await supabase.from('strategies').update({ name: trimmed }).eq('id', id);
+    if (error) {
+      toast({ title: 'Rename Failed', description: error.message, variant: 'destructive' });
+    } else {
+      toast({ title: 'Strategy Renamed' });
+      await load();
+    }
+    setEditingId(null);
+  };
+
+  const cancelEditing = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setEditingId(null);
+  };
+
   const Section = ({ title, content }: { title: string; content?: string | null }) => {
     if (!content) return null;
     return (
