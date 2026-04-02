@@ -32,6 +32,7 @@ interface SavedConcept {
 
 interface StrategyOption {
   id: string;
+  name: string | null;
   archetype_primary: string | null;
   archetype_secondary: string | null;
   vision: string | null;
