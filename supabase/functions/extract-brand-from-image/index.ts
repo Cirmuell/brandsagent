@@ -10,8 +10,8 @@ serve(async (req) => {
 
   try {
     const { imageUrl, imageBase64, mimeType } = await req.json()
-    const GEMINI_API_KEY = Deno.env.get('GEMINI_API_KEY')
-    if (!GEMINI_API_KEY) throw new Error('GEMINI_API_KEY is not configured')
+    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY')
+    if (!LOVABLE_API_KEY) throw new Error('LOVABLE_API_KEY is not configured')
 
     if (!imageUrl && !imageBase64) throw new Error('Either imageUrl or imageBase64 is required')
 
@@ -40,78 +40,63 @@ serve(async (req) => {
 
 Be thorough but only include what you can reasonably infer from the image. Return ONLY the JSON object, no markdown or extra text.`
 
-    // Build the parts array
-    const parts: any[] = [{ text: prompt }]
+    // Build content array for the message
+    const content: any[] = [{ type: 'text', text: prompt }]
 
     if (imageBase64) {
-      parts.push({
-        inlineData: {
-          data: imageBase64,
-          mimeType: mimeType || 'image/png',
-        },
+      const imgMime = mimeType || 'image/png'
+      content.push({
+        type: 'image_url',
+        image_url: { url: `data:${imgMime};base64,${imageBase64}` },
       })
     } else if (imageUrl) {
-      // Fetch image and convert to base64
-      const imgResp = await fetch(imageUrl)
-      if (!imgResp.ok) throw new Error('Failed to fetch image from URL')
-      const imgBuffer = await imgResp.arrayBuffer()
-      const imgArray = new Uint8Array(imgBuffer)
-      // Chunked base64 encoding
-      let binary = ''
-      const chunkSize = 8192
-      for (let i = 0; i < imgArray.length; i += chunkSize) {
-        const chunk = imgArray.subarray(i, Math.min(i + chunkSize, imgArray.length))
-        binary += String.fromCharCode(...chunk)
-      }
-      const b64 = btoa(binary)
-      const detectedMime = imgResp.headers.get('content-type') || 'image/png'
-      parts.push({
-        inlineData: {
-          data: b64,
-          mimeType: detectedMime,
-        },
+      content.push({
+        type: 'image_url',
+        image_url: { url: imageUrl },
       })
     }
 
-    const models = ['gemini-2.5-flash', 'gemini-2.0-flash']
-    let result: any = null
+    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'google/gemini-2.5-flash',
+        messages: [{ role: 'user', content }],
+      }),
+    })
 
-    for (const model of models) {
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts }],
-            generationConfig: { temperature: 0.2 },
-          }),
-        }
-      )
-
-      if (!response.ok) continue
-
-      const data = await response.json()
-      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text
-      if (text) {
-        // Extract JSON from response
-        const jsonMatch = text.match(/\{[\s\S]*\}/)
-        if (jsonMatch) {
-          result = JSON.parse(jsonMatch[0])
-          break
-        }
+    if (!response.ok) {
+      const errText = await response.text()
+      console.error('Lovable AI error:', response.status, errText)
+      if (response.status === 429) {
+        throw Object.assign(new Error('Rate limit exceeded. Please try again shortly.'), { status: 429 })
       }
+      if (response.status === 402) {
+        throw Object.assign(new Error('AI credits exhausted. Please add funds.'), { status: 402 })
+      }
+      throw new Error(`AI gateway error: ${response.status}`)
     }
 
-    if (!result) throw new Error('Failed to extract brand information from image')
+    const data = await response.json()
+    const text = data?.choices?.[0]?.message?.content
+    if (!text) throw new Error('No response from AI')
+
+    const jsonMatch = text.match(/\{[\s\S]*\}/)
+    if (!jsonMatch) throw new Error('Failed to extract brand information from image')
+
+    const result = JSON.parse(jsonMatch[0])
 
     return new Response(JSON.stringify(result), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
   } catch (error: any) {
     console.error('extract-brand-from-image error:', error)
+    const status = error.status || 500
     return new Response(JSON.stringify({ error: error.message }), {
-      status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      status, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
   }
 })

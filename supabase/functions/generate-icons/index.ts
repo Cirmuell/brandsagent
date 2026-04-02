@@ -11,8 +11,8 @@ serve(async (req) => {
 
   try {
     const { concept, palette, strategy, count } = await req.json()
-    const GEMINI_API_KEY = Deno.env.get('GEMINI_API_KEY')
-    if (!GEMINI_API_KEY) throw new Error('GEMINI_API_KEY is not configured')
+    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY')
+    if (!LOVABLE_API_KEY) throw new Error('LOVABLE_API_KEY is not configured')
 
     const iconCount = count || 6
 
@@ -34,56 +34,51 @@ ${colorContext}
 
 Requirements:
 - Create ${iconCount} distinct icons arranged in a 3x2 grid on a white background
-- Each icon should represent a different aspect of the brand (e.g., product, service, values, features, communication, community)
+- Each icon should represent a different aspect of the brand
 - All icons must share the same visual style as the logo concept
 - Flat vector style, clean geometric lines, consistent stroke weight
 - Use ONLY the brand colors specified
 - Each icon should be simple, recognizable at small sizes (32x32px)
 - No text labels — pure iconography
 - Professional quality suitable for UI, presentations, and marketing materials
-- The icons should feel like they belong to the same icon family
 
 Output: A single image showing all ${iconCount} icons in a clean grid layout on white background.`
 
-    const candidateModels = [
-      'gemini-2.5-flash-image',
-      'gemini-2.5-flash-image-preview',
-      'gemini-2.0-flash-preview-image-generation',
-    ]
+    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'google/gemini-2.5-flash-image',
+        messages: [{ role: 'user', content: prompt }],
+        modalities: ['image', 'text'],
+      }),
+    })
 
-    let imageBase64: string | null = null
-    let imageMime = 'image/png'
-    let usedModel = ''
-
-    for (const model of candidateModels) {
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: { responseModalities: ['TEXT', 'IMAGE'] },
-          }),
-        }
-      )
-
-      if (!response.ok) continue
-
-      const result = await response.json()
-      const parts = result?.candidates?.[0]?.content?.parts ?? []
-      for (const part of parts) {
-        if (part?.inlineData?.data) {
-          imageBase64 = part.inlineData.data
-          imageMime = part.inlineData.mimeType || 'image/png'
-          usedModel = model
-          break
-        }
+    if (!response.ok) {
+      const errText = await response.text()
+      console.error('Lovable AI error:', response.status, errText)
+      if (response.status === 429) {
+        throw Object.assign(new Error('Rate limit exceeded. Please try again shortly.'), { status: 429 })
       }
-      if (imageBase64) break
+      if (response.status === 402) {
+        throw Object.assign(new Error('AI credits exhausted. Please add funds in Settings > Workspace > Usage.'), { status: 402 })
+      }
+      throw new Error(`AI gateway error: ${response.status}`)
     }
 
-    if (!imageBase64) throw new Error('No image generation model available')
+    const result = await response.json()
+    const imageUrl = result?.choices?.[0]?.message?.images?.[0]?.image_url?.url as string | undefined
+
+    if (!imageUrl) throw new Error('No image returned from AI')
+
+    const match = imageUrl.match(/^data:(image\/\w+);base64,(.+)$/)
+    if (!match) throw new Error('Unexpected image format from AI')
+
+    const imageMime = match[1]
+    const imageBase64 = match[2]
 
     // Upload to storage
     const supabase = createClient(
@@ -93,14 +88,7 @@ Output: A single image showing all ${iconCount} icons in a clean grid layout on 
 
     const ext = imageMime.includes('jpeg') || imageMime.includes('jpg') ? 'jpg' : 'png'
     const filename = `icons/${crypto.randomUUID()}.${ext}`
-
-    // Chunked base64 decode to avoid stack overflow
-    const raw = atob(imageBase64)
-    const len = raw.length
-    const binaryData = new Uint8Array(len)
-    for (let i = 0; i < len; i++) {
-      binaryData[i] = raw.charCodeAt(i)
-    }
+    const binaryData = Uint8Array.from(atob(imageBase64), c => c.charCodeAt(0))
 
     const { error: uploadError } = await supabase.storage
       .from('training_files')
@@ -114,13 +102,14 @@ Output: A single image showing all ${iconCount} icons in a clean grid layout on 
 
     const { data: { publicUrl } } = supabase.storage.from('training_files').getPublicUrl(filename)
 
-    return new Response(JSON.stringify({ image_url: publicUrl, model: usedModel }), {
+    return new Response(JSON.stringify({ image_url: publicUrl }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
   } catch (error: any) {
     console.error('generate-icons error:', error)
+    const status = error.status || 500
     return new Response(JSON.stringify({ error: error.message }), {
-      status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      status, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
   }
 })
