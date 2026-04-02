@@ -124,11 +124,9 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
   // Load strategies
   useEffect(() => {
     const loadStrategies = async () => {
-      if (!projectId) return;
       const { data } = await supabase
         .from('strategies')
-        .select('id, archetype_primary, archetype_secondary, vision, mission, audience')
-        .eq('project_id', projectId)
+        .select('id, name, archetype_primary, archetype_secondary, vision, mission, audience')
         .order('updated_at', { ascending: false });
       if (data && data.length > 0) {
         setStrategies(data);
