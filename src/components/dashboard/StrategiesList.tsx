@@ -3,7 +3,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, FileText, ChevronDown, ChevronUp, Trash2, Loader2 } from 'lucide-react';
+import { ArrowLeft, FileText, ChevronDown, ChevronUp, Trash2, Loader2, Pencil, Check, X } from 'lucide-react';
+import { Input } from '@/components/ui/input';
 import { BrandStrategyPDF } from './BrandStrategyPDF';
 import { useToast } from '@/hooks/use-toast';
 
@@ -38,6 +39,8 @@ export function StrategiesList({ onBack, onNavigateToStrategy }: StrategiesListP
   const [loading, setLoading] = useState(true);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editName, setEditName] = useState('');
   const { toast } = useToast();
 
   const load = async () => {
@@ -71,6 +74,30 @@ export function StrategiesList({ onBack, onNavigateToStrategy }: StrategiesListP
     if (s.archetype_primary) parts.push(s.archetype_primary);
     if (s.archetype_secondary) parts.push(s.archetype_secondary);
     return parts.length > 0 ? parts.join(' × ') : s.vision?.substring(0, 50) || 'Untitled Strategy';
+  };
+
+  const startEditing = (s: StrategyRow, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setEditingId(s.id);
+    setEditName(label(s));
+  };
+
+  const saveRename = async (id: string) => {
+    const trimmed = editName.trim();
+    if (!trimmed) { setEditingId(null); return; }
+    const { error } = await supabase.from('strategies').update({ name: trimmed }).eq('id', id);
+    if (error) {
+      toast({ title: 'Rename Failed', description: error.message, variant: 'destructive' });
+    } else {
+      toast({ title: 'Strategy Renamed' });
+      await load();
+    }
+    setEditingId(null);
+  };
+
+  const cancelEditing = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setEditingId(null);
   };
 
   const Section = ({ title, content }: { title: string; content?: string | null }) => {
@@ -120,7 +147,28 @@ export function StrategiesList({ onBack, onNavigateToStrategy }: StrategiesListP
                     onClick={() => setExpandedId(isExpanded ? null : s.id)}
                   >
                     <div className="space-y-1 min-w-0 flex-1">
-                      <h3 className="text-sm font-bold truncate">{label(s)}</h3>
+                      {editingId === s.id ? (
+                        <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                          <Input
+                            value={editName}
+                            onChange={(e) => setEditName(e.target.value)}
+                            className="h-7 text-sm font-bold"
+                            autoFocus
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') saveRename(s.id);
+                              if (e.key === 'Escape') setEditingId(null);
+                            }}
+                          />
+                          <Button variant="ghost" size="sm" className="h-7 px-1.5" onClick={(e) => { e.stopPropagation(); saveRename(s.id); }}>
+                            <Check className="h-3.5 w-3.5 text-green-600" />
+                          </Button>
+                          <Button variant="ghost" size="sm" className="h-7 px-1.5" onClick={cancelEditing}>
+                            <X className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      ) : (
+                        <h3 className="text-sm font-bold truncate">{label(s)}</h3>
+                      )}
                       <div className="flex flex-wrap gap-1.5">
                         {s.archetype_primary && <Badge variant="secondary" className="text-[9px]">{s.archetype_primary}</Badge>}
                         {s.archetype_secondary && <Badge variant="outline" className="text-[9px]">{s.archetype_secondary}</Badge>}
@@ -129,6 +177,14 @@ export function StrategiesList({ onBack, onNavigateToStrategy }: StrategiesListP
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <BrandStrategyPDF strategyId={s.id} strategyName={label(s)} />
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 px-2 text-muted-foreground hover:text-foreground"
+                        onClick={(e) => startEditing(s, e)}
+                      >
+                        <Pencil className="h-3 w-3" />
+                      </Button>
                       <Button
                         variant="ghost"
                         size="sm"

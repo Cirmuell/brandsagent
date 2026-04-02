@@ -32,6 +32,7 @@ interface SavedConcept {
 
 interface StrategyOption {
   id: string;
+  name: string | null;
   archetype_primary: string | null;
   archetype_secondary: string | null;
   vision: string | null;
@@ -123,11 +124,9 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
   // Load strategies
   useEffect(() => {
     const loadStrategies = async () => {
-      if (!projectId) return;
       const { data } = await supabase
         .from('strategies')
-        .select('id, archetype_primary, archetype_secondary, vision, mission, audience')
-        .eq('project_id', projectId)
+        .select('id, name, archetype_primary, archetype_secondary, vision, mission, audience')
         .order('updated_at', { ascending: false });
       if (data && data.length > 0) {
         setStrategies(data);
@@ -552,6 +551,7 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
   }
 
   const strategyLabel = (s: StrategyOption) => {
+    if (s.name) return s.name;
     const parts: string[] = [];
     if (s.archetype_primary) parts.push(s.archetype_primary);
     if (s.archetype_secondary) parts.push(s.archetype_secondary);
