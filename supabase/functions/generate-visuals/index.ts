@@ -59,27 +59,26 @@ CONCEPT GENERATION RULES:
 - Describe specific use cases where this concept excels
 - Reference design principles (golden ratio, rule of thirds, gestalt principles, etc.)
 
-CRITICAL COLOR PALETTE RULES — COLORS MUST BE INTENTIONAL, NOT RANDOM:
-You MUST follow this exact process:
-1. Identify the primary archetype: "${archetype}"
-2. Map to established archetype-color associations:
-   * Hero → Bold reds (#C0392B), strong navy (#1A237E), energetic orange (#E67E22)
-   * Sage → Deep intellectual blue (#1565C0), forest green (#2E7D32), warm grey (#78909C)
-   * Innocent → Soft sky blue (#87CEEB), warm white (#FFFBF5), gentle yellow (#FFF9C4)
-   * Creator → Creative purple (#6A1B9A), expressive orange (#E65100), warm amber (#FF8F00)
-   * Ruler → Navy authority (#0D47A1), rich gold (#B8860B), deep burgundy (#880E4F)
-   * Caregiver → Warm teal (#00695C), soft green (#558B2F), gentle orange (#EF6C00)
-   * Explorer → Earth brown (#5D4037), forest green (#33691E), sky blue (#0288D1)
-   * Outlaw → Near-black (#1A1A1A), electric red (#D50000), raw yellow (#FFD600)
-   * Lover → Deep rose (#AD1457), warm burgundy (#6D1E3E), warm cream (#FFF8E1)
-   * Jester → Bright yellow (#FDD835), playful orange (#FF6D00), electric blue (#0091EA)
-   * Everyman → Warm brown (#795548), medium blue (#1976D2), neutral warm grey (#9E9E9E)
-   * Magician → Deep violet (#4527A0), gold (#F9A825), midnight navy (#0A0A2E)
-3. Blend with the secondary archetype "${secondaryArchetype}" for uniqueness
-4. Cross-reference with the training data for industry-specific color guidance
-5. Apply color harmony theory (complementary, analogous, triadic, or split-complementary)
-6. Ensure WCAG AA contrast compliance
-7. Every color MUST have a detailed psychology explanation linking to archetype + brand values + audience
+CRITICAL COLOR PALETTE RULES — COLORS MUST BE DERIVED FROM BRAND STRATEGY, NOT HARDCODED:
+You MUST follow this evidence-based process (reference: Labrecque & Milne 2012, Itten 1961, Mark & Pearson 2001):
+
+1. Identify the primary archetype: "${archetype}" and its emotional territory from the training data
+2. Identify the secondary archetype: "${secondaryArchetype}" and how it modifies the primary
+3. Determine the brand personality dimensions (sincerity, excitement, competence, sophistication, ruggedness) from the strategy data
+4. Apply color psychology research from the training data:
+   - Hue selection: Choose hues whose psychological associations match the archetype's core desire and emotional territory
+   - Saturation: Higher saturation = more excitement/energy. Lower saturation = more sincerity/sophistication
+   - Value/Lightness: Lighter = sincerity/innocence. Darker = sophistication/authority
+5. Consider the INDUSTRY and COMPETITIVE CONTEXT — what colors are overused by competitors? Choose differentiation
+6. Apply a specific color harmony system (complementary, analogous, triadic, or split-complementary) from Itten's framework
+7. Ensure WCAG AA contrast compliance (4.5:1 for normal text, 3:1 for large text)
+8. Every color MUST have a detailed rationale explaining:
+   - Which archetype emotional territory it serves
+   - What color psychology research supports the choice (cite Labrecque & Milne or Singh findings from training data)
+   - How it differs from obvious/generic competitor colors
+   - Its role in the overall harmony system chosen
+
+DO NOT use a predefined lookup table of archetype→hex. DERIVE each color from first principles using the brand's unique combination of archetype, values, audience, and competitive context.
 
 For typography:
 - Suggest specific Google Fonts
