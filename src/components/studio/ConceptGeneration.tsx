@@ -551,6 +551,7 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
   }
 
   const strategyLabel = (s: StrategyOption) => {
+    if (s.name) return s.name;
     const parts: string[] = [];
     if (s.archetype_primary) parts.push(s.archetype_primary);
     if (s.archetype_secondary) parts.push(s.archetype_secondary);
