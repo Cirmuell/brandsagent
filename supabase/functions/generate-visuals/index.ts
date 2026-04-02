@@ -104,16 +104,16 @@ Differentiators: ${strategy.differentiators || 'Not defined'}
 Elevator Pitch: ${strategy.elevator_pitch || 'Not defined'}
 ` : 'No strategy defined yet. Generate a versatile, modern identity direction.'}
 
-CRITICAL: Colors MUST be intentional and psychologically grounded for the ${archetype} archetype blended with ${secondaryArchetype}. Reference training data for guidance. Do NOT generate random colors.`
+CRITICAL: Colors MUST be derived from first principles using the brand's unique archetype combination, values, audience, and competitive context. Reference Labrecque & Milne (2012) and Itten (1961) color harmony from the training data. Do NOT use a hardcoded archetype-to-hex lookup table. Do NOT generate random colors.`
 
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/openai/chat/completions`, {
+    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${GEMINI_API_KEY}`,
+        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'gemini-2.5-flash',
+        model: 'google/gemini-2.5-flash',
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt },
