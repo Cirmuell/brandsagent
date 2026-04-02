@@ -39,6 +39,8 @@ export function StrategiesList({ onBack, onNavigateToStrategy }: StrategiesListP
   const [loading, setLoading] = useState(true);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editName, setEditName] = useState('');
   const { toast } = useToast();
 
   const load = async () => {
