@@ -147,7 +147,28 @@ export function StrategiesList({ onBack, onNavigateToStrategy }: StrategiesListP
                     onClick={() => setExpandedId(isExpanded ? null : s.id)}
                   >
                     <div className="space-y-1 min-w-0 flex-1">
-                      <h3 className="text-sm font-bold truncate">{label(s)}</h3>
+                      {editingId === s.id ? (
+                        <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                          <Input
+                            value={editName}
+                            onChange={(e) => setEditName(e.target.value)}
+                            className="h-7 text-sm font-bold"
+                            autoFocus
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') saveRename(s.id);
+                              if (e.key === 'Escape') setEditingId(null);
+                            }}
+                          />
+                          <Button variant="ghost" size="sm" className="h-7 px-1.5" onClick={(e) => { e.stopPropagation(); saveRename(s.id); }}>
+                            <Check className="h-3.5 w-3.5 text-green-600" />
+                          </Button>
+                          <Button variant="ghost" size="sm" className="h-7 px-1.5" onClick={cancelEditing}>
+                            <X className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      ) : (
+                        <h3 className="text-sm font-bold truncate">{label(s)}</h3>
+                      )}
                       <div className="flex flex-wrap gap-1.5">
                         {s.archetype_primary && <Badge variant="secondary" className="text-[9px]">{s.archetype_primary}</Badge>}
                         {s.archetype_secondary && <Badge variant="outline" className="text-[9px]">{s.archetype_secondary}</Badge>}
