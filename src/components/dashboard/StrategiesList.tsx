@@ -3,7 +3,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, FileText, ChevronDown, ChevronUp, Trash2, Loader2 } from 'lucide-react';
+import { ArrowLeft, FileText, ChevronDown, ChevronUp, Trash2, Loader2, Pencil, Check, X } from 'lucide-react';
+import { Input } from '@/components/ui/input';
 import { BrandStrategyPDF } from './BrandStrategyPDF';
 import { useToast } from '@/hooks/use-toast';
 
