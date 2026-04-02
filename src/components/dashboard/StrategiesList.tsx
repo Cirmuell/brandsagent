@@ -180,6 +180,14 @@ export function StrategiesList({ onBack, onNavigateToStrategy }: StrategiesListP
                       <Button
                         variant="ghost"
                         size="sm"
+                        className="h-7 px-2 text-muted-foreground hover:text-foreground"
+                        onClick={(e) => startEditing(s, e)}
+                      >
+                        <Pencil className="h-3 w-3" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         className="h-7 px-2 text-muted-foreground hover:text-destructive"
                         onClick={(e) => handleDelete(s.id, e)}
                         disabled={deletingId === s.id}
