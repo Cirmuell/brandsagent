@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -8,46 +8,94 @@ import { Progress } from '@/components/ui/progress';
 
 interface BrandScoreViewProps {
   onBack: () => void;
+  onNavigateToStrategy?: () => void;
 }
 
 interface ScoreItem {
   label: string;
   filled: boolean;
   category: 'strategy' | 'visual';
+  fieldKey?: string;
 }
 
-interface StrategyOption {
+interface StrategyWithScore {
   id: string;
   name: string | null;
   project_id: string | null;
+  score: number;
 }
 
-export function BrandScoreView({ onBack }: BrandScoreViewProps) {
-  const [strategies, setStrategies] = useState<StrategyOption[]>([]);
+function calculateScoreItems(strategy: any, conceptCount: number): ScoreItem[] {
+  return [
+    { label: 'Vision', filled: !!(strategy?.vision?.trim()), category: 'strategy', fieldKey: 'vision' },
+    { label: 'Mission', filled: !!(strategy?.mission?.trim()), category: 'strategy', fieldKey: 'mission' },
+    { label: 'Target Audience', filled: !!(strategy?.audience?.trim()), category: 'strategy', fieldKey: 'audience' },
+    { label: 'Primary Archetype', filled: !!(strategy?.archetype_primary?.trim()), category: 'strategy', fieldKey: 'archetype_primary' },
+    { label: 'Secondary Archetype', filled: !!(strategy?.archetype_secondary?.trim()), category: 'strategy', fieldKey: 'archetype_secondary' },
+    { label: 'Positioning Statement', filled: !!(strategy?.positioning_statement?.trim()), category: 'strategy', fieldKey: 'positioning_statement' },
+    { label: 'Tagline', filled: !!(strategy?.tagline?.trim()), category: 'strategy', fieldKey: 'tagline' },
+    { label: 'Brand Promise', filled: !!(strategy?.brand_promise?.trim()), category: 'strategy', fieldKey: 'brand_promise' },
+    { label: 'Elevator Pitch', filled: !!(strategy?.elevator_pitch?.trim()), category: 'strategy', fieldKey: 'elevator_pitch' },
+    { label: 'Brand Personality', filled: !!(strategy?.brand_personality?.trim()), category: 'strategy', fieldKey: 'brand_personality' },
+    { label: 'Competitors', filled: !!(strategy?.competitors?.trim()), category: 'strategy', fieldKey: 'competitors' },
+    { label: 'Differentiators', filled: !!(strategy?.differentiators?.trim()), category: 'strategy', fieldKey: 'differentiators' },
+    { label: 'Brand Values', filled: !!(strategy?.values && strategy.values.length > 0), category: 'strategy', fieldKey: 'values' },
+    { label: 'Tone of Voice', filled: !!(strategy?.tone_of_voice && strategy.tone_of_voice.length > 0), category: 'strategy', fieldKey: 'tone_of_voice' },
+    { label: 'Logo Concepts Generated', filled: conceptCount > 0, category: 'visual' },
+  ];
+}
+
+function calculateScore(items: ScoreItem[]): number {
+  const strategyItems = items.filter(c => c.category === 'strategy');
+  const visualItems = items.filter(c => c.category === 'visual');
+  const strategyScore = strategyItems.filter(c => c.filled).length / strategyItems.length;
+  const visualScore = visualItems.length > 0 ? visualItems.filter(c => c.filled).length / visualItems.length : 0;
+  return Math.round((strategyScore * 0.8 + visualScore * 0.2) * 100);
+}
+
+export function BrandScoreView({ onBack, onNavigateToStrategy }: BrandScoreViewProps) {
+  const [strategies, setStrategies] = useState<StrategyWithScore[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [items, setItems] = useState<ScoreItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [score, setScore] = useState(0);
 
-  // Fetch all strategies
+  // Fetch all strategies with quick score calculation
   useEffect(() => {
     const fetchStrategies = async () => {
       const { data } = await supabase
         .from('strategies')
-        .select('id, name, project_id')
+        .select('*')
         .order('updated_at', { ascending: false });
 
       const list = data || [];
-      setStrategies(list);
-      if (list.length > 0) {
-        setSelectedId(list[0].id);
+
+      // Calculate scores for all strategies
+      const withScores: StrategyWithScore[] = await Promise.all(
+        list.map(async (s) => {
+          let conceptCount = 0;
+          if (s.project_id) {
+            const res = await supabase
+              .from('design_concepts')
+              .select('id', { count: 'exact', head: true })
+              .eq('project_id', s.project_id);
+            conceptCount = res.count || 0;
+          }
+          const scoreItems = calculateScoreItems(s, conceptCount);
+          return { id: s.id, name: s.name, project_id: s.project_id, score: calculateScore(scoreItems) };
+        })
+      );
+
+      setStrategies(withScores);
+      if (withScores.length > 0) {
+        setSelectedId(withScores[0].id);
       }
       setLoading(false);
     };
     fetchStrategies();
   }, []);
 
-  // Calculate score when selection changes
+  // Calculate detailed score when selection changes
   useEffect(() => {
     if (!selectedId) return;
 
@@ -58,45 +106,26 @@ export function BrandScoreView({ onBack }: BrandScoreViewProps) {
         .eq('id', selectedId)
         .maybeSingle();
 
-      const projectId = strategy?.project_id;
       let conceptCount = 0;
-      if (projectId) {
+      if (strategy?.project_id) {
         const res = await supabase
           .from('design_concepts')
           .select('id', { count: 'exact', head: true })
-          .eq('project_id', projectId);
+          .eq('project_id', strategy.project_id);
         conceptCount = res.count || 0;
       }
 
-      const checks: ScoreItem[] = [
-        { label: 'Vision', filled: !!(strategy?.vision?.trim()), category: 'strategy' },
-        { label: 'Mission', filled: !!(strategy?.mission?.trim()), category: 'strategy' },
-        { label: 'Target Audience', filled: !!(strategy?.audience?.trim()), category: 'strategy' },
-        { label: 'Primary Archetype', filled: !!(strategy?.archetype_primary?.trim()), category: 'strategy' },
-        { label: 'Secondary Archetype', filled: !!(strategy?.archetype_secondary?.trim()), category: 'strategy' },
-        { label: 'Positioning Statement', filled: !!(strategy?.positioning_statement?.trim()), category: 'strategy' },
-        { label: 'Tagline', filled: !!(strategy?.tagline?.trim()), category: 'strategy' },
-        { label: 'Brand Promise', filled: !!(strategy?.brand_promise?.trim()), category: 'strategy' },
-        { label: 'Elevator Pitch', filled: !!(strategy?.elevator_pitch?.trim()), category: 'strategy' },
-        { label: 'Brand Personality', filled: !!(strategy?.brand_personality?.trim()), category: 'strategy' },
-        { label: 'Competitors', filled: !!(strategy?.competitors?.trim()), category: 'strategy' },
-        { label: 'Differentiators', filled: !!(strategy?.differentiators?.trim()), category: 'strategy' },
-        { label: 'Brand Values', filled: !!(strategy?.values && strategy.values.length > 0), category: 'strategy' },
-        { label: 'Tone of Voice', filled: !!(strategy?.tone_of_voice && strategy.tone_of_voice.length > 0), category: 'strategy' },
-        { label: 'Logo Concepts Generated', filled: conceptCount > 0, category: 'visual' },
-      ];
-
-      const strategyItems = checks.filter(c => c.category === 'strategy');
-      const visualItems = checks.filter(c => c.category === 'visual');
-      const strategyScore = strategyItems.filter(c => c.filled).length / strategyItems.length;
-      const visualScore = visualItems.filter(c => c.filled).length / visualItems.length;
-      const total = Math.round((strategyScore * 0.8 + visualScore * 0.2) * 100);
-
+      const checks = calculateScoreItems(strategy, conceptCount);
       setItems(checks);
-      setScore(total);
+      setScore(calculateScore(checks));
     };
     calculate();
   }, [selectedId]);
+
+  const handleFieldClick = (item: ScoreItem) => {
+    if (item.filled || !onNavigateToStrategy) return;
+    onNavigateToStrategy();
+  };
 
   if (loading) {
     return (
@@ -140,7 +169,7 @@ export function BrandScoreView({ onBack }: BrandScoreViewProps) {
         </div>
       </div>
 
-      {/* Brand Selector */}
+      {/* Brand Selector with Score Badges */}
       <Card>
         <CardContent className="p-0 divide-y divide-border">
           {strategies.map((s) => (
@@ -154,7 +183,19 @@ export function BrandScoreView({ onBack }: BrandScoreViewProps) {
               <span className={`text-sm ${selectedId === s.id ? 'font-bold' : 'font-medium text-muted-foreground'}`}>
                 {s.name || 'Untitled Brand'}
               </span>
-              {selectedId === s.id && <ChevronRight className="h-4 w-4 text-muted-foreground" />}
+              <div className="flex items-center gap-2">
+                <Badge
+                  variant={s.score >= 80 ? 'default' : 'secondary'}
+                  className={`text-[10px] font-mono ${
+                    s.score >= 80 ? 'bg-green-500/15 text-green-600 border-green-500/30' :
+                    s.score >= 50 ? 'bg-yellow-500/15 text-yellow-600 border-yellow-500/30' :
+                    'bg-muted text-muted-foreground'
+                  }`}
+                >
+                  {s.score}%
+                </Badge>
+                {selectedId === s.id && <ChevronRight className="h-4 w-4 text-muted-foreground" />}
+              </div>
             </button>
           ))}
         </CardContent>
@@ -187,14 +228,24 @@ export function BrandScoreView({ onBack }: BrandScoreViewProps) {
             <Card>
               <CardContent className="p-0 divide-y divide-border">
                 {items.filter(i => i.category === 'strategy').map(item => (
-                  <div key={item.label} className="flex items-center gap-3 px-4 py-2.5">
+                  <button
+                    key={item.label}
+                    onClick={() => handleFieldClick(item)}
+                    disabled={item.filled}
+                    className={`w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors ${
+                      !item.filled && onNavigateToStrategy ? 'hover:bg-muted/50 cursor-pointer' : ''
+                    } ${item.filled ? 'cursor-default' : ''}`}
+                  >
                     {item.filled ? (
                       <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0" />
                     ) : (
                       <Circle className="h-4 w-4 text-muted-foreground/40 shrink-0" />
                     )}
                     <span className={`text-sm ${item.filled ? 'font-medium' : 'text-muted-foreground'}`}>{item.label}</span>
-                  </div>
+                    {!item.filled && onNavigateToStrategy && (
+                      <span className="ml-auto text-[10px] text-primary font-medium">Fix →</span>
+                    )}
+                  </button>
                 ))}
               </CardContent>
             </Card>
