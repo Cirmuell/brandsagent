@@ -19,7 +19,7 @@ export default function Index() {
   const [activeTab, setActiveTab] = useState<NavTab>("dashboard");
   const [showStrategiesList, setShowStrategiesList] = useState(false);
   const [showBrandScore, setShowBrandScore] = useState(false);
-  const [stats, setStats] = useState({ docs: 0, score: 0, files: 0 });
+  const [stats, setStats] = useState({ docs: 0, score: 0 });
 
   useEffect(() => {
     const initProject = async () => {
@@ -55,50 +55,10 @@ export default function Index() {
 
   useEffect(() => {
     const fetchStats = async () => {
-      const [strategiesRes, filesRes] = await Promise.all([
-        supabase.from('strategies').select('id', { count: 'exact', head: true }),
-        supabase.from('knowledge_base').select('id', { count: 'exact', head: true }),
-      ]);
-
-      let score = 0;
-      if (projectId) {
-        const { data: strategy } = await supabase
-          .from('strategies')
-          .select('*')
-          .eq('project_id', projectId)
-          .maybeSingle();
-
-        if (strategy) {
-          // Strategy completeness (12 fields)
-          const textFields = [
-            strategy.vision, strategy.mission, strategy.audience,
-            strategy.archetype_primary, strategy.archetype_secondary,
-            strategy.positioning_statement, strategy.tagline,
-            strategy.brand_promise, strategy.elevator_pitch,
-            strategy.brand_personality, strategy.competitors, strategy.differentiators,
-          ];
-          const filledText = textFields.filter(f => f && String(f).trim().length > 0).length;
-          const hasValues = strategy.values && strategy.values.length > 0;
-          const hasTone = strategy.tone_of_voice && strategy.tone_of_voice.length > 0;
-          const strategyScore = (filledText + (hasValues ? 1 : 0) + (hasTone ? 1 : 0)) / 14;
-
-          // Visual identity completeness (check if concepts exist)
-          const { count: conceptCount } = await supabase
-            .from('design_concepts')
-            .select('id', { count: 'exact', head: true })
-            .eq('project_id', projectId);
-
-          const hasVisuals = (conceptCount || 0) > 0 ? 1 : 0;
-
-          // Combined: 80% strategy, 20% visual
-          score = Math.round((strategyScore * 0.8 + hasVisuals * 0.2) * 100);
-        }
-      }
-
+      const strategiesRes = await supabase.from('strategies').select('id', { count: 'exact', head: true });
       setStats({
         docs: strategiesRes.count || 0,
-        score,
-        files: filesRes.count || 0,
+        score: 0,
       });
     };
     fetchStats();
@@ -141,8 +101,8 @@ export default function Index() {
           />
         )}
 
-        {showBrandScore && projectId && (
-          <BrandScoreView projectId={projectId} onBack={() => setShowBrandScore(false)} />
+        {showBrandScore && (
+          <BrandScoreView onBack={() => setShowBrandScore(false)} />
         )}
 
         {!showStrategiesList && !showBrandScore && activeTab === 'dashboard' && (
