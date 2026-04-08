@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Upload, Link, Loader2, ImageIcon, ArrowDownToLine } from 'lucide-react';
+import { Upload, Globe, Loader2, ImageIcon, ArrowDownToLine } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
@@ -12,21 +12,46 @@ interface BrandImageExtractorProps {
   onApply: (extracted: Record<string, any>) => void;
 }
 
+function Section({ label, value }: { label: string; value: any }) {
+  if (!value) return null;
+  if (Array.isArray(value)) {
+    return (
+      <div>
+        <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-1">{label}</p>
+        <div className="flex flex-wrap gap-1.5">
+          {value.map((v: string, i: number) => (
+            <Badge key={i} variant="outline" className="text-[9px]">
+              {typeof v === 'string' ? v : JSON.stringify(v)}
+            </Badge>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div>
+      <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-0.5">{label}</p>
+      <p className="text-sm leading-relaxed">{typeof value === 'object' ? JSON.stringify(value) : String(value)}</p>
+    </div>
+  );
+}
+
 export function BrandImageExtractor({ onApply }: BrandImageExtractorProps) {
-  const [imageUrl, setImageUrl] = useState('');
+  const [websiteUrl, setWebsiteUrl] = useState('');
   const [extracting, setExtracting] = useState(false);
   const [result, setResult] = useState<Record<string, any> | null>(null);
   const [previewSrc, setPreviewSrc] = useState<string | null>(null);
+  const [mode, setMode] = useState<'url' | 'image'>('url');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
-  const extractFromUrl = async () => {
-    if (!imageUrl.trim()) return;
+  const extractFromWebsite = async () => {
+    if (!websiteUrl.trim()) return;
     setExtracting(true);
-    setPreviewSrc(imageUrl);
+    setPreviewSrc(null);
     try {
-      const { data, error } = await supabase.functions.invoke('extract-brand-from-image', {
-        body: { imageUrl: imageUrl.trim() },
+      const { data, error } = await supabase.functions.invoke('extract-brand-from-url', {
+        body: { websiteUrl: websiteUrl.trim() },
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
@@ -66,7 +91,6 @@ export function BrandImageExtractor({ onApply }: BrandImageExtractorProps) {
 
   const handleApply = () => {
     if (!result) return;
-    // Filter out non-strategy fields and nulls
     const strategyFields: Record<string, any> = {};
     const fieldMap: Record<string, string> = {
       brand_name: 'name',
@@ -92,65 +116,45 @@ export function BrandImageExtractor({ onApply }: BrandImageExtractorProps) {
     toast({ title: 'Applied to Strategy', description: 'Extracted brand info has been applied to your strategy fields.' });
   };
 
-  const Section = ({ label, value }: { label: string; value: any }) => {
-    if (!value) return null;
-    if (Array.isArray(value)) {
-      return (
-        <div>
-          <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-1">{label}</p>
-          <div className="flex flex-wrap gap-1.5">
-            {value.map((v: string, i: number) => <Badge key={i} variant="outline" className="text-[9px]">{typeof v === 'string' ? v : JSON.stringify(v)}</Badge>)}
-          </div>
-        </div>
-      );
-    }
-    return (
-      <div>
-        <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-0.5">{label}</p>
-        <p className="text-sm leading-relaxed">{typeof value === 'object' ? JSON.stringify(value) : String(value)}</p>
-      </div>
-    );
-  };
-
   return (
     <Card>
       <CardHeader>
         <CardTitle className="text-sm font-bold uppercase tracking-widest flex items-center gap-2">
-          <ImageIcon className="h-4 w-4" strokeWidth={1.5} />
-          Extract Brand from Image
+          <Globe className="h-4 w-4" strokeWidth={1.5} />
+          Extract Brand from Source
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <p className="text-xs text-muted-foreground">
-          Upload a logo, packaging, or marketing material to auto-extract brand strategy information.
+          Paste a website URL or upload a brand image to auto-extract strategy information.
         </p>
 
-        {/* URL Input */}
+        {/* Website URL Input */}
         <div className="space-y-2">
-          <Label className="text-xs text-muted-foreground">Image URL</Label>
+          <Label className="text-xs text-muted-foreground">Website URL</Label>
           <div className="flex gap-2">
             <Input
-              value={imageUrl}
-              onChange={(e) => setImageUrl(e.target.value)}
-              placeholder="https://example.com/logo.png"
+              value={websiteUrl}
+              onChange={(e) => setWebsiteUrl(e.target.value)}
+              placeholder="https://example.com"
               className="flex-1"
             />
             <Button
               variant="outline"
               size="sm"
-              onClick={extractFromUrl}
-              disabled={extracting || !imageUrl.trim()}
+              onClick={extractFromWebsite}
+              disabled={extracting || !websiteUrl.trim()}
               className="gap-1.5 shrink-0"
             >
-              {extracting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Link className="h-3 w-3" />}
+              {extracting && mode === 'url' ? <Loader2 className="h-3 w-3 animate-spin" /> : <Globe className="h-3 w-3" />}
               Extract
             </Button>
           </div>
         </div>
 
-        {/* File Upload */}
+        {/* Image Upload */}
         <div className="flex items-center gap-3">
-          <span className="text-xs text-muted-foreground">or</span>
+          <span className="text-xs text-muted-foreground">or upload a brand image (logo, packaging, etc.)</span>
           <input
             ref={fileInputRef}
             type="file"
@@ -158,7 +162,10 @@ export function BrandImageExtractor({ onApply }: BrandImageExtractorProps) {
             className="hidden"
             onChange={(e) => {
               const file = e.target.files?.[0];
-              if (file) extractFromFile(file);
+              if (file) {
+                setMode('image');
+                extractFromFile(file);
+              }
             }}
           />
           <Button
@@ -168,12 +175,12 @@ export function BrandImageExtractor({ onApply }: BrandImageExtractorProps) {
             disabled={extracting}
             className="gap-1.5"
           >
-            {extracting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Upload className="h-3 w-3" />}
-            Upload Image
+            {extracting && mode === 'image' ? <Loader2 className="h-3 w-3 animate-spin" /> : <Upload className="h-3 w-3" />}
+            Upload
           </Button>
         </div>
 
-        {/* Preview */}
+        {/* Image Preview */}
         {previewSrc && (
           <div className="border border-border rounded-sm p-3 flex justify-center bg-muted/20">
             <img src={previewSrc} alt="Brand reference" className="max-h-32 object-contain" />
@@ -197,6 +204,7 @@ export function BrandImageExtractor({ onApply }: BrandImageExtractorProps) {
             <Section label="Brand Promise" value={result.brand_promise} />
             <Section label="Positioning" value={result.positioning_statement} />
             <Section label="Tagline" value={result.tagline} />
+            <Section label="Elevator Pitch" value={result.elevator_pitch} />
             <Section label="Audience" value={result.audience} />
             <Section label="Personality" value={result.brand_personality} />
             <Section label="Primary Archetype" value={result.archetype_primary} />
