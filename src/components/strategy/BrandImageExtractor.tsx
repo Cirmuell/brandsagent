@@ -126,17 +126,17 @@ export function BrandImageExtractor({ onApply }: BrandImageExtractorProps) {
       </CardHeader>
       <CardContent className="space-y-4">
         <p className="text-xs text-muted-foreground">
-          Paste a website URL or upload a brand image to auto-extract strategy information.
+          Paste any URL — website, Facebook, Instagram, TikTok, LinkedIn, or any online brand presence — to auto-extract strategy information.
         </p>
 
-        {/* Website URL Input */}
+        {/* URL Input */}
         <div className="space-y-2">
-          <Label className="text-xs text-muted-foreground">Website URL</Label>
+          <Label className="text-xs text-muted-foreground">Source URL</Label>
           <div className="flex gap-2">
             <Input
               value={websiteUrl}
               onChange={(e) => setWebsiteUrl(e.target.value)}
-              placeholder="https://example.com"
+              placeholder="https://example.com or social media link"
               className="flex-1"
             />
             <Button

@@ -102,7 +102,13 @@ export default function Index() {
         )}
 
         {showBrandScore && (
-          <BrandScoreView onBack={() => setShowBrandScore(false)} />
+          <BrandScoreView
+            onBack={() => setShowBrandScore(false)}
+            onNavigateToStrategy={() => {
+              setShowBrandScore(false);
+              setActiveTab('strategy');
+            }}
+          />
         )}
 
         {!showStrategiesList && !showBrandScore && activeTab === 'dashboard' && (
