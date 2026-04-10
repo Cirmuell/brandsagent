@@ -10,6 +10,7 @@ import { Dashboard } from '@/components/dashboard/Dashboard';
 import { StrategiesList } from '@/components/dashboard/StrategiesList';
 import { BrandScoreView } from '@/components/dashboard/BrandScoreView';
 import { DesignStudio } from '@/components/studio/DesignStudio';
+import { UIUXGenerator } from '@/components/uiux/UIUXGenerator';
 import { BottomNav } from '@/components/BottomNav';
 import type { NavTab } from '@/types';
 
@@ -140,6 +141,10 @@ export default function Index() {
 
         {!showStrategiesList && !showBrandScore && activeTab === 'studio' && projectId && (
           <DesignStudio projectId={projectId} />
+        )}
+
+        {!showStrategiesList && !showBrandScore && activeTab === 'uiux' && projectId && (
+          <UIUXGenerator projectId={projectId} />
         )}
 
         {!showStrategiesList && !showBrandScore && activeTab === 'settings' && (

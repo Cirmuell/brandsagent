@@ -177,6 +177,7 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
           typography: data.typography || {},
           vector_data: {
             logo_type: c.logo_type,
+            shape_psychology: c.shape_psychology,
             visual_elements: c.visual_elements,
             psychological_impact: c.psychological_impact,
             use_cases: c.use_cases,
@@ -386,7 +387,14 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
               </div>
             )}
 
-            {/* Psychological Impact */}
+            {/* Shape Psychology */}
+            {meta.shape_psychology && (
+              <div className="border-t border-border pt-3">
+                <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-1">Shape Psychology</p>
+                <p className="text-sm text-muted-foreground leading-relaxed">{meta.shape_psychology}</p>
+              </div>
+            )}
+
             {meta.psychological_impact && (
               <div className="border-t border-border pt-3">
                 <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-1">Psychological Impact</p>

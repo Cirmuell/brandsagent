@@ -54,7 +54,17 @@ Competitors: ${brief.competitors || 'Not provided'}
 Tone: ${brief.tone?.join(', ') || 'Not specified'}
 Key Differentiator: ${brief.differentiator || 'Not provided'}
 
-Generate the full brand identity. For colors, DERIVE appropriate hues from the archetype's emotional territory and color psychology — do not use a hardcoded lookup table.`
+Generate the full brand identity. For colors, DERIVE appropriate hues from the archetype's emotional territory and color psychology — do not use a hardcoded lookup table.
+
+NAMING ENGINE — Apply the 7 Essentials (Meaningful, Memorable, Relevant, Sayable, Spellable, Positive, Protectable):
+- Provide 5 name options using these strategies: Lexical (wordplay/portmanteau), Metaphorical (symbolic association), and Invented (coined neologism).
+- For each, score against the 7 Essentials (1-5 scale) and explain the strategy used.
+
+TAGLINE ENGINE — Rule of 3:
+- Provide exactly 3 taglines:
+  1. One SUPERLATIVE tagline (claims best-in-class, e.g., "The Ultimate Driving Machine")
+  2. One IMPERATIVE tagline (commands action, e.g., "Just Do It")
+  3. One VISIONARY tagline (paints a future, e.g., "Think Different")`
 
     const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
@@ -109,9 +119,38 @@ Generate the full brand identity. For colors, DERIVE appropriate hues from the a
                   },
                   required: ['tagline', 'elevator_pitch', 'tone_of_voice'],
                   additionalProperties: false,
-                }
+                },
+                naming_options: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    properties: {
+                      name: { type: 'string', description: 'The proposed brand name' },
+                      strategy: { type: 'string', description: 'Naming strategy used: Lexical, Metaphorical, or Invented' },
+                      rationale: { type: 'string', description: 'Why this name works for the brand' },
+                      score: { type: 'number', description: 'Overall score (1-5) across the 7 Essentials' },
+                    },
+                    required: ['name', 'strategy', 'rationale', 'score'],
+                    additionalProperties: false,
+                  },
+                  description: '5 alternative brand name options scored against the 7 Essentials',
+                },
+                tagline_options: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    properties: {
+                      tagline: { type: 'string', description: 'The tagline text' },
+                      type: { type: 'string', description: 'Type: Superlative, Imperative, or Visionary' },
+                      rationale: { type: 'string', description: 'Why this tagline works for the brand' },
+                    },
+                    required: ['tagline', 'type', 'rationale'],
+                    additionalProperties: false,
+                  },
+                  description: 'Exactly 3 taglines: one Superlative, one Imperative, one Visionary',
+                },
               },
-              required: ['positioning', 'mission', 'vision', 'values', 'archetype', 'visual_direction', 'messaging'],
+              required: ['positioning', 'mission', 'vision', 'values', 'archetype', 'visual_direction', 'messaging', 'naming_options', 'tagline_options'],
               additionalProperties: false,
             }
           }
@@ -145,17 +184,7 @@ Generate the full brand identity. For colors, DERIVE appropriate hues from the a
 
     const brandIdentity = JSON.parse(toolCall.function.arguments)
 
-    if (projectId && projectId !== 'default') {
-      await supabase.from('strategies').upsert({
-        project_id: projectId,
-        vision: brandIdentity.vision,
-        mission: brandIdentity.mission,
-        values: brandIdentity.values,
-        audience: brief.target_audience,
-        archetype_primary: brandIdentity.archetype?.split(' ')[0] || '',
-        updated_at: new Date().toISOString(),
-      })
-    }
+    // Don't auto-save to strategies — let user apply via StrategyDiffDialog
 
     return new Response(JSON.stringify(brandIdentity), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },

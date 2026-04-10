@@ -1,4 +1,4 @@
-import { LayoutDashboard, Target, Settings, PenTool } from "lucide-react";
+import { LayoutDashboard, Target, Settings, PenTool, Monitor } from "lucide-react";
 import type { NavTab } from "@/types";
 import { cn } from "@/lib/utils";
 
@@ -6,6 +6,7 @@ const tabs: { id: NavTab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
   { id: "strategy", label: "Strategy", icon: Target },
   { id: "studio", label: "Studio", icon: PenTool },
+  { id: "uiux", label: "UI/UX", icon: Monitor },
   { id: "settings", label: "Settings", icon: Settings },
 ];
 

@@ -319,6 +319,45 @@ export function BrandBriefForm({ projectId, onGenerated }: BrandBriefFormProps) 
               </CardContent>
             </Card>
           )}
+
+          {/* Naming Engine */}
+          {result.naming_options && result.naming_options.length > 0 && (
+            <Card>
+              <CardHeader><CardTitle className="text-sm font-bold uppercase tracking-widest">Naming Engine — 7 Essentials</CardTitle></CardHeader>
+              <CardContent className="space-y-3">
+                {result.naming_options.map((opt: any, i: number) => (
+                  <div key={i} className="p-3 rounded-md border border-border bg-muted/20 space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-bold">{opt.name}</span>
+                      <div className="flex items-center gap-2">
+                        <Badge variant="outline" className="text-[9px]">{opt.strategy}</Badge>
+                        <Badge variant="default" className="text-[9px]">{opt.score}/5</Badge>
+                      </div>
+                    </div>
+                    <p className="text-xs text-muted-foreground">{opt.rationale}</p>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Tagline Engine — Rule of 3 */}
+          {result.tagline_options && result.tagline_options.length > 0 && (
+            <Card>
+              <CardHeader><CardTitle className="text-sm font-bold uppercase tracking-widest">Tagline Engine — Rule of 3</CardTitle></CardHeader>
+              <CardContent className="space-y-3">
+                {result.tagline_options.map((tl: any, i: number) => (
+                  <div key={i} className="p-3 rounded-md border border-border bg-muted/20 space-y-1">
+                    <div className="flex items-center gap-2">
+                      <Badge variant="outline" className="text-[9px]">{tl.type}</Badge>
+                      <span className="text-sm font-semibold italic">"{tl.tagline}"</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground">{tl.rationale}</p>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          )}
         </div>
       )}
     </div>
