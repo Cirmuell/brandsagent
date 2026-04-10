@@ -97,12 +97,13 @@ export function StrategyDiffDialog({ open, onOpenChange, projectId, aiResult, br
         differentiators: briefData.differentiator || '',
       };
 
-      const update: Record<string, any> = { project_id: projectId, updated_at: new Date().toISOString(), name: briefData.brand_name || null };
+      const newDoc: Record<string, any> = { project_id: projectId, updated_at: new Date().toISOString(), name: briefData.brand_name || null };
       for (const key of selectedFields) {
-        update[key] = valueMap[key];
+        newDoc[key] = valueMap[key];
       }
 
-      const { error } = await supabase.from('strategies').upsert(update);
+      // Always INSERT a new strategy document — never overwrite existing ones
+      const { error } = await supabase.from('strategies').insert(newDoc);
       if (error) throw error;
       toast({ title: 'Strategy Applied', description: `${selectedFields.size} field(s) updated in your Brand Strategy.` });
       onOpenChange(false);

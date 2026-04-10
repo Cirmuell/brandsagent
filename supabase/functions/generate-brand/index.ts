@@ -145,17 +145,7 @@ Generate the full brand identity. For colors, DERIVE appropriate hues from the a
 
     const brandIdentity = JSON.parse(toolCall.function.arguments)
 
-    if (projectId && projectId !== 'default') {
-      await supabase.from('strategies').upsert({
-        project_id: projectId,
-        vision: brandIdentity.vision,
-        mission: brandIdentity.mission,
-        values: brandIdentity.values,
-        audience: brief.target_audience,
-        archetype_primary: brandIdentity.archetype?.split(' ')[0] || '',
-        updated_at: new Date().toISOString(),
-      })
-    }
+    // Don't auto-save to strategies — let user apply via StrategyDiffDialog
 
     return new Response(JSON.stringify(brandIdentity), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
