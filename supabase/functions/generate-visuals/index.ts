@@ -52,8 +52,15 @@ CONCEPT GENERATION RULES:
   2. Monogram/Lettermark (initials-based, e.g., IBM, HBO)
   3. Pictorial Mark (icon/symbol, e.g., Apple, Twitter bird)
   4. Combination Mark (icon + text, e.g., Adidas, Burger King)
-  5. One of: Abstract Mark, Emblem, or Mascot (choose the best fit for this brand)
+   5. One of: Abstract Mark, Emblem, or Mascot (choose the best fit for this brand)
 - Do NOT generate more than one Abstract concept. Variety is essential.
+
+SHAPE PSYCHOLOGY — Apply these rules to visual elements and logo construction:
+- Circles / Curves → Unity, community, harmony. Best for Social archetypes (Everyman, Lover, Jester, Caregiver).
+- Squares / Rectangles → Stability, trust, order. Best for Order archetypes (Ruler, Caregiver, Creator).
+- Triangles / Angular shapes → Power, achievement, direction. Best for Achievement archetypes (Hero, Magician, Explorer, Outlaw).
+- For each concept, explain which primary shapes are used and WHY based on the brand's archetype alignment.
+
 - Each must have a detailed visual description (shapes, composition, negative space, geometric construction)
 - Explain the psychological impact on the target audience
 - Describe specific use cases where this concept excels
@@ -136,10 +143,11 @@ CRITICAL: Colors MUST be derived from first principles using the brand's unique 
                       description: { type: 'string', description: 'Detailed visual description — shapes, composition, negative space, geometric construction, style treatment' },
                       rationale: { type: 'string', description: 'Strategic reasoning: how this concept embodies the brand values, archetype, positioning, and differentiators' },
                       visual_elements: { type: 'string', description: 'Specific design elements used: geometry, line weight, symmetry, golden ratio, negative space techniques, etc.' },
+                      shape_psychology: { type: 'string', description: 'Primary shapes used (circles, squares, triangles) and WHY based on archetype alignment — reference shape psychology principles' },
                       psychological_impact: { type: 'string', description: 'How this design psychologically impacts the target audience — trust, energy, sophistication, etc.' },
                       use_cases: { type: 'string', description: 'Where this concept works best: digital, print, signage, app icon, embroidery, etc.' },
                     },
-                    required: ['title', 'logo_type', 'description', 'rationale', 'visual_elements', 'psychological_impact', 'use_cases'],
+                    required: ['title', 'logo_type', 'description', 'rationale', 'visual_elements', 'shape_psychology', 'psychological_impact', 'use_cases'],
                     additionalProperties: false,
                   },
                   description: 'Exactly 5 distinct logo concept directions',
