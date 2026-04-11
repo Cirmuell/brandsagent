@@ -12,6 +12,7 @@ import { BrandScoreView } from '@/components/dashboard/BrandScoreView';
 import { DesignStudio } from '@/components/studio/DesignStudio';
 import { UIUXGenerator } from '@/components/uiux/UIUXGenerator';
 import { BottomNav } from '@/components/BottomNav';
+import { AIProviderSettings } from '@/components/settings/AIProviderSettings';
 import type { NavTab } from '@/types';
 
 export default function Index() {
@@ -150,12 +151,17 @@ export default function Index() {
         {!showStrategiesList && !showBrandScore && activeTab === 'settings' && (
           <div className="space-y-8">
             <div>
-              <h2 className="text-xl font-black tracking-tight">Training Center</h2>
+              <h2 className="text-xl font-black tracking-tight">Settings</h2>
               <p className="text-xs text-muted-foreground uppercase tracking-[0.2em] mt-1">
-                Feed the AI with brand strategy knowledge
+                Configuration & preferences
               </p>
             </div>
-            <TrainingUpload />
+            <AIProviderSettings />
+            <div className="border-t border-border pt-8">
+              <h3 className="text-base font-bold mb-4">Training Center</h3>
+              <p className="text-xs text-muted-foreground mb-4">Feed the AI with brand strategy knowledge</p>
+              <TrainingUpload />
+            </div>
           </div>
         )}
       </div>
