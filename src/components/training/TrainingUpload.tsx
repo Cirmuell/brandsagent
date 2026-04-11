@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Upload, Loader2, Globe, CheckCircle, BookOpen, Database } from 'lucide-react';
+import { Upload, Loader2, Globe, CheckCircle, BookOpen, Database, Link2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 
 export function TrainingUpload() {
@@ -9,6 +10,8 @@ export function TrainingUpload() {
   const [seeding, setSeeding] = useState(false);
   const [lastTrained, setLastTrained] = useState<string | null>(null);
   const [kbCount, setKbCount] = useState<number>(0);
+  const [urlInput, setUrlInput] = useState('');
+  const [urlLoading, setUrlLoading] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -78,6 +81,45 @@ export function TrainingUpload() {
     }
   };
 
+  const handleUrlSubmit = async () => {
+    const trimmed = urlInput.trim();
+    if (!trimmed) {
+      toast({ title: 'Missing URL', description: 'Please enter a URL.', variant: 'destructive' });
+      return;
+    }
+
+    // Basic URL validation
+    try {
+      new URL(trimmed.startsWith('http') ? trimmed : `https://${trimmed}`);
+    } catch {
+      toast({ title: 'Invalid URL', description: 'Please enter a valid URL.', variant: 'destructive' });
+      return;
+    }
+
+    const finalUrl = trimmed.startsWith('http') ? trimmed : `https://${trimmed}`;
+
+    setUrlLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('embed-url', {
+        body: { url: finalUrl },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+
+      toast({
+        title: 'URL Content Added',
+        description: `Content from ${new URL(finalUrl).hostname} has been analyzed and added to the knowledge base.`,
+      });
+      setUrlInput('');
+      fetchKbCount();
+    } catch (err: any) {
+      console.error(err);
+      toast({ title: 'Error', description: err.message || 'Failed to process URL.', variant: 'destructive' });
+    } finally {
+      setUrlLoading(false);
+    }
+  };
+
   return (
     <div className="space-y-4">
       {/* Knowledge Base Stats */}
@@ -132,6 +174,35 @@ export function TrainingUpload() {
 
         <div className="text-[10px] text-muted-foreground leading-relaxed">
           Covers: Color psychology &amp; theory · Typography systems · Logo design methodology · Brand archetypes · Visual identity systems
+        </div>
+      </div>
+
+      {/* URL Link Import */}
+      <div className="border border-border p-6 space-y-3">
+        <div className="flex items-start gap-3">
+          <div className="w-10 h-10 bg-accent text-accent-foreground flex items-center justify-center shrink-0">
+            <Link2 className="h-5 w-5" />
+          </div>
+          <div>
+            <h3 className="font-bold text-sm">Import from URL</h3>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Add a web page, article, or blog post as a training source. The AI will extract and summarize brand-relevant content.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex gap-2">
+          <Input
+            value={urlInput}
+            onChange={(e) => setUrlInput(e.target.value)}
+            placeholder="https://example.com/brand-guidelines"
+            disabled={urlLoading}
+            onKeyDown={(e) => e.key === 'Enter' && handleUrlSubmit()}
+          />
+          <Button onClick={handleUrlSubmit} disabled={urlLoading} size="sm" className="shrink-0 gap-1.5">
+            {urlLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Link2 className="h-4 w-4" />}
+            {urlLoading ? 'Adding...' : 'Add'}
+          </Button>
         </div>
       </div>
 
