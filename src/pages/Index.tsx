@@ -12,6 +12,7 @@ import { BrandScoreView } from '@/components/dashboard/BrandScoreView';
 import { DesignStudio } from '@/components/studio/DesignStudio';
 import { UIUXGenerator } from '@/components/uiux/UIUXGenerator';
 import { BottomNav } from '@/components/BottomNav';
+import { AIProviderSettings } from '@/components/settings/AIProviderSettings';
 import type { NavTab } from '@/types';
 
 export default function Index() {
