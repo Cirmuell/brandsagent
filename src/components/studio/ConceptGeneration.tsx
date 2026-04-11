@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getCustomProviderParams } from '@/components/settings/AIProviderSettings';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -151,8 +152,9 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
       await delay(1000);
       setPhase('sketching-concepts');
 
+      const customProvider = getCustomProviderParams();
       const { data, error } = await supabase.functions.invoke('generate-visuals', {
-        body: { projectId, strategyId: selectedStrategyId || undefined },
+        body: { projectId, strategyId: selectedStrategyId || undefined, ...(customProvider || {}) },
       });
 
       if (error) throw error;
