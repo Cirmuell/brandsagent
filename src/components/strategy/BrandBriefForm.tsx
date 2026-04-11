@@ -9,6 +9,7 @@ import { Loader2, Sparkles, ArrowDownToLine } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { StrategyDiffDialog } from './StrategyDiffDialog';
+import { getCustomProviderParams } from '@/components/settings/AIProviderSettings';
 
 interface BriefData {
   brand_name: string;
@@ -62,8 +63,9 @@ export function BrandBriefForm({ projectId, onGenerated }: BrandBriefFormProps) 
 
     setGenerating(true);
     try {
+      const customProvider = getCustomProviderParams();
       const { data, error } = await supabase.functions.invoke('generate-brand', {
-        body: { brief, projectId },
+        body: { brief, projectId, ...(customProvider || {}) },
       });
       if (error) throw error;
       setResult(data);
