@@ -10,7 +10,7 @@ serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders })
 
   try {
-    const { brief, projectId } = await req.json()
+    const { brief, projectId, customProvider } = await req.json()
 
     if (!brief?.brand_name || !brief?.industry) {
       return new Response(JSON.stringify({ error: 'Brand name and industry are required' }), {
@@ -18,8 +18,33 @@ serve(async (req) => {
       })
     }
 
-    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY')
-    if (!LOVABLE_API_KEY) throw new Error('LOVABLE_API_KEY is not configured')
+    // Resolve AI provider: custom (user's own key) or Lovable AI default
+    let aiUrl: string
+    let aiHeaders: Record<string, string>
+    let aiModel: string
+
+    if (customProvider?.apiKey && customProvider?.provider && customProvider?.model) {
+      const { provider, apiKey, model } = customProvider
+      aiModel = model
+      if (provider === 'openai') {
+        aiUrl = 'https://api.openai.com/v1/chat/completions'
+        aiHeaders = { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' }
+      } else if (provider === 'google') {
+        aiUrl = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'
+        aiHeaders = { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' }
+      } else if (provider === 'anthropic') {
+        aiUrl = 'https://api.anthropic.com/v1/messages'
+        aiHeaders = { 'x-api-key': apiKey, 'Content-Type': 'application/json', 'anthropic-version': '2023-06-01' }
+      } else {
+        throw new Error(`Unsupported provider: ${provider}`)
+      }
+    } else {
+      const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY')
+      if (!LOVABLE_API_KEY) throw new Error('LOVABLE_API_KEY is not configured')
+      aiUrl = 'https://ai.gateway.lovable.dev/v1/chat/completions'
+      aiHeaders = { 'Authorization': `Bearer ${LOVABLE_API_KEY}`, 'Content-Type': 'application/json' }
+      aiModel = 'google/gemini-2.5-flash'
+    }
 
     const supabase = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
@@ -66,14 +91,11 @@ TAGLINE ENGINE — Rule of 3:
   2. One IMPERATIVE tagline (commands action, e.g., "Just Do It")
   3. One VISIONARY tagline (paints a future, e.g., "Think Different")`
 
-    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+    const response = await fetch(aiUrl, {
       method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
+      headers: aiHeaders,
       body: JSON.stringify({
-        model: 'google/gemini-2.5-flash',
+        model: aiModel,
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt },
