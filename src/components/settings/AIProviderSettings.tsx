@@ -6,12 +6,13 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Eye, EyeOff, Check, Trash2, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, Check, Trash2, ShieldCheck, Wifi, WifiOff, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
 
 const STORAGE_KEY = 'brand_ai_provider_config';
 
-interface ProviderConfig {
+export interface ProviderConfig {
   enabled: boolean;
   provider: string;
   apiKey: string;
@@ -46,12 +47,6 @@ const PROVIDERS: Record<string, { label: string; models: { value: string; label:
   },
 };
 
-const PROVIDER_ENDPOINTS: Record<string, string> = {
-  openai: 'https://api.openai.com/v1/chat/completions',
-  google: 'https://generativelanguage.googleapis.com/v1beta/models',
-  anthropic: 'https://api.anthropic.com/v1/messages',
-};
-
 function getDefaultConfig(): ProviderConfig {
   return { enabled: false, provider: 'openai', apiKey: '', model: '' };
 }
@@ -68,20 +63,32 @@ function saveConfig(config: ProviderConfig) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
 }
 
+/** Returns the custom provider config if enabled, null otherwise */
 export function getAIProviderConfig(): ProviderConfig | null {
   const config = loadConfig();
   if (!config.enabled || !config.apiKey || !config.model) return null;
   return config;
 }
 
-export function getProviderEndpoint(provider: string): string {
-  return PROVIDER_ENDPOINTS[provider] || '';
+/** Returns the custom provider body params to pass to edge functions */
+export function getCustomProviderParams(): Record<string, any> | null {
+  const config = getAIProviderConfig();
+  if (!config) return null;
+  return {
+    customProvider: {
+      provider: config.provider,
+      apiKey: config.apiKey,
+      model: config.model,
+    },
+  };
 }
 
 export function AIProviderSettings() {
   const [config, setConfig] = useState<ProviderConfig>(getDefaultConfig);
   const [showKey, setShowKey] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [testing, setTesting] = useState(false);
+  const [testResult, setTestResult] = useState<'success' | 'fail' | null>(null);
 
   useEffect(() => {
     setConfig(loadConfig());
@@ -100,6 +107,7 @@ export function AIProviderSettings() {
     }
     saveConfig(config);
     setSaved(true);
+    setTestResult(null);
     toast.success(config.enabled ? 'Custom AI provider saved' : 'Using default Lovable AI');
     setTimeout(() => setSaved(false), 2000);
   };
@@ -108,11 +116,40 @@ export function AIProviderSettings() {
     const cleared = getDefaultConfig();
     setConfig(cleared);
     saveConfig(cleared);
+    setTestResult(null);
     toast.success('Custom provider cleared, using Lovable AI');
   };
 
   const handleProviderChange = (provider: string) => {
     setConfig(prev => ({ ...prev, provider, model: '' }));
+    setTestResult(null);
+  };
+
+  const handleTestConnection = async () => {
+    if (!config.apiKey || !config.model) {
+      toast.error('Please enter an API key and select a model first');
+      return;
+    }
+    setTesting(true);
+    setTestResult(null);
+    try {
+      const { data, error } = await supabase.functions.invoke('test-ai-connection', {
+        body: { provider: config.provider, apiKey: config.apiKey, model: config.model },
+      });
+      if (error) throw error;
+      if (data?.success) {
+        setTestResult('success');
+        toast.success('Connection successful! Your API key is valid.');
+      } else {
+        setTestResult('fail');
+        toast.error(data?.error || 'Connection failed. Check your API key.');
+      }
+    } catch (err: any) {
+      setTestResult('fail');
+      toast.error(err.message || 'Connection test failed');
+    } finally {
+      setTesting(false);
+    }
   };
 
   const maskedKey = config.apiKey
@@ -141,7 +178,7 @@ export function AIProviderSettings() {
           </div>
           <Switch
             checked={config.enabled}
-            onCheckedChange={(enabled) => setConfig(prev => ({ ...prev, enabled }))}
+            onCheckedChange={(enabled) => { setConfig(prev => ({ ...prev, enabled })); setTestResult(null); }}
           />
         </div>
 
@@ -169,7 +206,7 @@ export function AIProviderSettings() {
                 <Input
                   type={showKey ? 'text' : 'password'}
                   value={config.apiKey}
-                  onChange={(e) => setConfig(prev => ({ ...prev, apiKey: e.target.value }))}
+                  onChange={(e) => { setConfig(prev => ({ ...prev, apiKey: e.target.value })); setTestResult(null); }}
                   placeholder={`Enter your ${PROVIDERS[config.provider]?.label} API key`}
                   className="pr-10"
                 />
@@ -190,7 +227,7 @@ export function AIProviderSettings() {
             {/* Model */}
             <div className="space-y-2">
               <Label>Model</Label>
-              <Select value={config.model} onValueChange={(model) => setConfig(prev => ({ ...prev, model }))}>
+              <Select value={config.model} onValueChange={(model) => { setConfig(prev => ({ ...prev, model })); setTestResult(null); }}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select a model" />
                 </SelectTrigger>
@@ -204,10 +241,12 @@ export function AIProviderSettings() {
 
             {/* Current status */}
             {config.apiKey && config.model && (
-              <div className="rounded-md bg-muted/50 p-3 text-xs space-y-1">
+              <div className="rounded-md bg-muted/50 p-3 text-xs space-y-2">
                 <div className="flex items-center gap-2">
                   <Badge variant="secondary" className="text-[10px]">{PROVIDERS[config.provider]?.label}</Badge>
                   <Badge variant="outline" className="text-[10px]">{config.model}</Badge>
+                  {testResult === 'success' && <Badge className="text-[10px] bg-green-600">✓ Connected</Badge>}
+                  {testResult === 'fail' && <Badge variant="destructive" className="text-[10px]">✗ Failed</Badge>}
                 </div>
                 <p className="text-muted-foreground">Key: {maskedKey}</p>
               </div>
@@ -216,11 +255,24 @@ export function AIProviderSettings() {
         )}
 
         {/* Actions */}
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
           <Button onClick={handleSave} size="sm" className="gap-1.5">
             {saved ? <Check className="h-3.5 w-3.5" /> : null}
             {saved ? 'Saved' : 'Save'}
           </Button>
+          {config.enabled && config.apiKey && config.model && (
+            <Button onClick={handleTestConnection} size="sm" variant="outline" className="gap-1.5" disabled={testing}>
+              {testing ? (
+                <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Testing...</>
+              ) : testResult === 'success' ? (
+                <><Wifi className="h-3.5 w-3.5" /> Connected</>
+              ) : testResult === 'fail' ? (
+                <><WifiOff className="h-3.5 w-3.5" /> Retry</>
+              ) : (
+                <><Wifi className="h-3.5 w-3.5" /> Test Connection</>
+              )}
+            </Button>
+          )}
           {config.enabled && config.apiKey && (
             <Button onClick={handleClear} size="sm" variant="outline" className="gap-1.5">
               <Trash2 className="h-3.5 w-3.5" /> Clear
