@@ -10,9 +10,35 @@ serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders })
 
   try {
-    const { projectId, strategyId } = await req.json()
-    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY')
-    if (!LOVABLE_API_KEY) throw new Error('LOVABLE_API_KEY is not configured')
+    const { projectId, strategyId, customProvider } = await req.json()
+
+    // Resolve AI provider
+    let aiUrl: string
+    let aiHeaders: Record<string, string>
+    let aiModel: string
+
+    if (customProvider?.apiKey && customProvider?.provider && customProvider?.model) {
+      const { provider, apiKey, model } = customProvider
+      aiModel = model
+      if (provider === 'openai') {
+        aiUrl = 'https://api.openai.com/v1/chat/completions'
+        aiHeaders = { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' }
+      } else if (provider === 'google') {
+        aiUrl = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'
+        aiHeaders = { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' }
+      } else if (provider === 'anthropic') {
+        aiUrl = 'https://api.anthropic.com/v1/messages'
+        aiHeaders = { 'x-api-key': apiKey, 'Content-Type': 'application/json', 'anthropic-version': '2023-06-01' }
+      } else {
+        throw new Error(`Unsupported provider: ${provider}`)
+      }
+    } else {
+      const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY')
+      if (!LOVABLE_API_KEY) throw new Error('LOVABLE_API_KEY is not configured')
+      aiUrl = 'https://ai.gateway.lovable.dev/v1/chat/completions'
+      aiHeaders = { 'Authorization': `Bearer ${LOVABLE_API_KEY}`, 'Content-Type': 'application/json' }
+      aiModel = 'google/gemini-2.5-flash'
+    }
 
     const supabase = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
@@ -113,14 +139,11 @@ Elevator Pitch: ${strategy.elevator_pitch || 'Not defined'}
 
 CRITICAL: Colors MUST be derived from first principles using the brand's unique archetype combination, values, audience, and competitive context. Reference Labrecque & Milne (2012) and Itten (1961) color harmony from the training data. Do NOT use a hardcoded archetype-to-hex lookup table. Do NOT generate random colors.`
 
-    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+    const response = await fetch(aiUrl, {
       method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
+      headers: aiHeaders,
       body: JSON.stringify({
-        model: 'google/gemini-2.5-flash',
+        model: aiModel,
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt },

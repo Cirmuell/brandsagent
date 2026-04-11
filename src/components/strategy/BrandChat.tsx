@@ -5,6 +5,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { supabase } from '@/integrations/supabase/client';
 import { Send, Loader2, Bot, User } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { getCustomProviderParams } from '@/components/settings/AIProviderSettings';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -107,8 +108,9 @@ export function BrandChat({ projectId }: BrandChatProps) {
     setLoading(true);
 
     try {
+      const customProvider = getCustomProviderParams();
       const { data, error } = await supabase.functions.invoke('refine-brand', {
-        body: { projectId, messages: updated },
+        body: { projectId, messages: updated, ...(customProvider || {}) },
       });
 
       if (error) throw error;

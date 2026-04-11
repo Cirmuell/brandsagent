@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Loader2, Sparkles, Copy, Check, Palette, Type } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { getCustomProviderParams } from '@/components/settings/AIProviderSettings';
 
 interface StrategyOption {
   id: string;
@@ -42,8 +43,9 @@ export function UIUXGenerator({ projectId }: { projectId: string }) {
     }
     setGenerating(true);
     try {
+      const customProvider = getCustomProviderParams();
       const { data, error } = await supabase.functions.invoke('generate-ui-config', {
-        body: { strategyId: selectedStrategyId },
+        body: { strategyId: selectedStrategyId, ...(customProvider || {}) },
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
