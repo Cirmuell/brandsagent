@@ -56,8 +56,29 @@ export function useStrategySync(projectId: string) {
     cacheRef.current[projectId] = newData;
     setStatus('saving');
 
-    const { error } = await supabase.from('strategies')
-      .upsert({ ...newData, project_id: projectId, updated_at: new Date().toISOString() });
+    // Check if this strategy already has an id in the database
+    const existingId = (data as any).id;
+
+    let error;
+    if (existingId) {
+      // Update existing strategy document
+      const { error: updateError } = await supabase.from('strategies')
+        .update({ ...updates, updated_at: new Date().toISOString() })
+        .eq('id', existingId);
+      error = updateError;
+    } else {
+      // Insert as a new strategy document
+      const { data: inserted, error: insertError } = await supabase.from('strategies')
+        .insert({ ...newData, project_id: projectId, updated_at: new Date().toISOString() })
+        .select()
+        .single();
+      error = insertError;
+      if (inserted) {
+        const fullData = { ...newData, id: inserted.id };
+        setData(fullData as any);
+        cacheRef.current[projectId] = fullData as any;
+      }
+    }
 
     if (error) {
       setStatus('error');

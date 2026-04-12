@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Upload, Loader2, Globe, CheckCircle, BookOpen, Database, Link2 } from 'lucide-react';
+import { Upload, Loader2, Globe, CheckCircle, BookOpen, Database, Link2, Type } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 
 export function TrainingUpload() {
@@ -12,6 +13,8 @@ export function TrainingUpload() {
   const [kbCount, setKbCount] = useState<number>(0);
   const [urlInput, setUrlInput] = useState('');
   const [urlLoading, setUrlLoading] = useState(false);
+  const [textInput, setTextInput] = useState('');
+  const [textLoading, setTextLoading] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
