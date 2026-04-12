@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { StrategyData } from '../types/brand';
 import { useToast } from '@/hooks/use-toast';
@@ -35,7 +35,7 @@ export function useStrategySync(projectId: string) {
     if (!data) return;
     const newData = { ...data, ...updates };
     setData(newData);
-    cacheRef.current[projectId] = newData;
+    
     setStatus('saving');
 
     // Check if this strategy already has an id in the database
@@ -58,7 +58,7 @@ export function useStrategySync(projectId: string) {
       if (inserted) {
         const fullData = { ...newData, id: inserted.id };
         setData(fullData as any);
-        cacheRef.current[projectId] = fullData as any;
+        
       }
     }
 
