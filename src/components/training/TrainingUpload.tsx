@@ -173,7 +173,8 @@ export function TrainingUpload() {
         )}
 
         <div className="text-[10px] text-muted-foreground leading-relaxed">
-          Covers: Color psychology &amp; theory · Typography systems · Logo design methodology · Brand archetypes · Visual identity systems
+          Covers: Color psychology &amp; theory · Typography systems · Logo design methodology · Brand archetypes · Visual identity systems.
+          <span className="block mt-1 italic">Each refresh replaces old training data with the latest expert corpus — no duplicates.</span>
         </div>
       </div>
 
@@ -212,7 +213,7 @@ export function TrainingUpload() {
           {uploading ? <Loader2 className="animate-spin" /> : <Upload />}
         </div>
         <h3 className="font-bold text-sm">Upload Your Own Assets</h3>
-        <p className="text-xs text-muted-foreground mb-4 mt-1">PDFs, Images, Brand Briefs</p>
+        <p className="text-xs text-muted-foreground mb-4 mt-1">PDFs, Images, Brand Briefs — content is AI-extracted automatically</p>
         <input type="file" onChange={handleFileUpload} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
         <Button variant="outline" size="sm">{uploading ? "Analyzing..." : "Select File"}</Button>
       </div>
