@@ -25,45 +25,70 @@ serve(async (req) => {
     const { error: uploadError } = await supabase.storage.from('training_files').upload(filePath, file)
     if (uploadError) throw new Error(`Storage upload failed: ${uploadError.message}`)
 
+    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY')
+    if (!LOVABLE_API_KEY) throw new Error('LOVABLE_API_KEY is not configured')
+
     let textContent = ''
 
-    if (file.type.startsWith('image/')) {
-      // For images, create a signed URL and use Lovable AI for analysis
-      const { data: { signedUrl } } = await supabase.storage
-        .from('training_files').createSignedUrl(filePath, 300)
+    // Read file as base64 for AI processing
+    const arrayBuffer = await file.arrayBuffer()
+    const uint8Array = new Uint8Array(arrayBuffer)
+    let base64 = ''
+    const chunkSize = 8192
+    for (let i = 0; i < uint8Array.length; i += chunkSize) {
+      const chunk = uint8Array.subarray(i, i + chunkSize)
+      base64 += String.fromCharCode(...chunk)
+    }
+    base64 = btoa(base64)
 
-      const GEMINI_API_KEY = Deno.env.get('GEMINI_API_KEY')
-      if (!GEMINI_API_KEY) throw new Error('GEMINI_API_KEY is not configured')
+    const isImage = file.type.startsWith('image/')
+    const isPdf = file.type === 'application/pdf'
 
-      const aiResponse = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions`,
-        {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${GEMINI_API_KEY}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            model: 'gemini-2.5-flash',
-            messages: [{
-              role: 'user',
-              content: [
-                { type: 'text', text: 'Analyze this image. Describe styles, colors, typography, and any text visible.' },
-                { type: 'image_url', image_url: { url: signedUrl! } }
-              ],
-            }],
-          }),
-        }
-      )
+    if (isImage || isPdf) {
+      const prompt = isPdf
+        ? 'Extract ALL text content from this PDF document verbatim. Include headings, paragraphs, lists, tables, and any other text. Preserve the structure as much as possible using markdown formatting.'
+        : 'Analyze this image thoroughly. Describe all visual elements: styles, colors, typography, layout, any text visible, logos, icons, patterns, and design principles used. Be detailed and specific.'
 
-      if (aiResponse.ok) {
-        const result = await aiResponse.json()
-        textContent = result.choices?.[0]?.message?.content || 'Image uploaded successfully.'
-      } else {
-        textContent = `Image uploaded: ${file.name}`
+      const messages = [{
+        role: 'user',
+        content: [
+          { type: 'text', text: prompt },
+          {
+            type: 'image_url',
+            image_url: {
+              url: `data:${file.type};base64,${base64}`
+            }
+          }
+        ],
+      }]
+
+      const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: 'google/gemini-2.5-flash',
+          messages,
+        }),
+      })
+
+      if (!aiResponse.ok) {
+        const errText = await aiResponse.text()
+        console.error('AI gateway error:', aiResponse.status, errText)
+        throw new Error(`AI extraction failed (${aiResponse.status}): ${errText}`)
+      }
+
+      const result = await aiResponse.json()
+      textContent = result.choices?.[0]?.message?.content || ''
+
+      if (!textContent) {
+        throw new Error('AI returned empty content for the document')
       }
     } else {
-      textContent = await file.text()
+      // For text-based files (txt, md, csv, etc.), read directly
+      textContent = new TextDecoder().decode(uint8Array)
     }
 
     // Sanitize text: remove null bytes and invalid Unicode escape sequences
@@ -72,10 +97,10 @@ serve(async (req) => {
       .replace(/\x00/g, '')
       .replace(/\\u[dD][89a-fA-F][0-9a-fA-F]{2}/g, '')
 
-    // Save to knowledge_base (without embedding for now — embedding can be added later)
+    // Save to knowledge_base
     const { error: insertError } = await supabase.from('knowledge_base').insert({
       content: sanitized,
-      metadata: { filename: file.name, type: file.type },
+      metadata: { filename: file.name, type: file.type, source: 'user_upload' },
       file_path: filePath,
       media_type: file.type,
     })
@@ -87,6 +112,7 @@ serve(async (req) => {
     })
 
   } catch (error) {
+    console.error('embed-doc error:', error)
     return new Response(JSON.stringify({ error: error.message }), {
       status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
     })

@@ -521,12 +521,21 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     )
 
-    const runId = Date.now()
+    // Delete existing expert knowledge entries to prevent duplicates
+    const { error: deleteError } = await supabase
+      .from('knowledge_base')
+      .delete()
+      .eq('metadata->>type', 'expert_knowledge')
+    
+    if (deleteError) {
+      console.error('Failed to delete old expert knowledge:', deleteError)
+      // Continue anyway — insert fresh data
+    }
 
     const rows = BRAND_KNOWLEDGE_CORPUS.map((item, idx) => ({
       content: `# ${item.topic}\n\n${item.content}`,
       metadata: { 
-        source: `seed_${runId}_${idx}`, 
+        source: `seed_${idx}`, 
         topic: item.topic,
         type: 'expert_knowledge'
       },

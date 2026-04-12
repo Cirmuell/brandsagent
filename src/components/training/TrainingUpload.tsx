@@ -160,7 +160,7 @@ export function TrainingUpload() {
           ) : (
             <>
               <Globe className="h-4 w-4" />
-              {lastTrained ? 'Retrain with Brand Design Knowledge' : 'Train with Brand Design Knowledge'}
+              {lastTrained ? 'Refresh Brand Design Knowledge' : 'Train with Brand Design Knowledge'}
             </>
           )}
         </Button>
