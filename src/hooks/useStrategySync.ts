@@ -7,46 +7,28 @@ export function useStrategySync(projectId: string) {
   const [data, setData] = useState<StrategyData | null>(null);
   const [status, setStatus] = useState<'saved' | 'saving' | 'error'>('saved');
   const { toast } = useToast();
-  const cacheRef = useRef<Record<string, StrategyData | null>>({});
 
   useEffect(() => {
-    // Restore from memory cache first for instant tab switching
-    if (cacheRef.current[projectId]) {
-      setData(cacheRef.current[projectId]);
-      return;
-    }
-
-    const load = async () => {
-      const { data: dbData } = await supabase
-        .from('strategies').select('*').eq('project_id', projectId).maybeSingle();
-
-      if (dbData) {
-        const d = dbData as any;
-        setData(d);
-        cacheRef.current[projectId] = d;
-      } else {
-        const empty: StrategyData = {
-          name: '',
-          vision: '',
-          mission: '',
-          values: [],
-          audience: '',
-          archetype_primary: '',
-          archetype_secondary: '',
-          brand_personality: '',
-          tone_of_voice: [],
-          positioning_statement: '',
-          tagline: '',
-          competitors: '',
-          differentiators: '',
-          brand_promise: '',
-          elevator_pitch: '',
-        };
-        setData(empty);
-        cacheRef.current[projectId] = empty;
-      }
+    // Always start with an empty form — strategy tab is a workspace, not a viewer.
+    // Generated strategies are saved to the DB as separate documents.
+    const empty: StrategyData = {
+      name: '',
+      vision: '',
+      mission: '',
+      values: [],
+      audience: '',
+      archetype_primary: '',
+      archetype_secondary: '',
+      brand_personality: '',
+      tone_of_voice: [],
+      positioning_statement: '',
+      tagline: '',
+      competitors: '',
+      differentiators: '',
+      brand_promise: '',
+      elevator_pitch: '',
     };
-    if (projectId) load();
+    setData(empty);
   }, [projectId]);
 
   const save = async (updates: Partial<StrategyData>) => {
