@@ -71,8 +71,10 @@ export function TrainingUpload() {
       if (data?.error) throw new Error(data.error);
 
       toast({
-        title: "Knowledge Base Trained",
-        description: `${data?.count || 5} expert documents refreshed — color theory, typography, logo design, and brand strategy.`,
+        title: "Knowledge Base Updated",
+        description: data?.skipped 
+          ? `${data?.count || 0} new topics added, ${data.skipped} already existed.`
+          : `${data?.count || 0} expert documents added.`,
       });
       setLastTrained(new Date().toLocaleString());
       fetchKbCount();
@@ -177,8 +179,61 @@ export function TrainingUpload() {
 
         <div className="text-[10px] text-muted-foreground leading-relaxed">
           Covers: Color psychology &amp; theory · Typography systems · Logo design methodology · Brand archetypes · Visual identity systems.
-          <span className="block mt-1 italic">Each refresh replaces old training data with the latest expert corpus — no duplicates.</span>
+          <span className="block mt-1 italic">Only adds new topics — existing knowledge is preserved.</span>
         </div>
+      </div>
+
+      {/* Text-based Training */}
+      <div className="border border-border p-6 space-y-3">
+        <div className="flex items-start gap-3">
+          <div className="w-10 h-10 bg-accent text-accent-foreground flex items-center justify-center shrink-0">
+            <Type className="h-5 w-5" />
+          </div>
+          <div>
+            <h3 className="font-bold text-sm">Add Text Knowledge</h3>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Paste any text content — brand guidelines, research notes, articles — to add directly to the AI brain.
+            </p>
+          </div>
+        </div>
+
+        <Textarea
+          value={textInput}
+          onChange={(e) => setTextInput(e.target.value)}
+          placeholder="Paste brand guidelines, research notes, or any text content here..."
+          className="min-h-[120px]"
+          disabled={textLoading}
+        />
+        <Button
+          onClick={async () => {
+            const trimmed = textInput.trim();
+            if (!trimmed) {
+              toast({ title: 'Empty', description: 'Please enter some text content.', variant: 'destructive' });
+              return;
+            }
+            setTextLoading(true);
+            try {
+              const { error } = await supabase.from('knowledge_base').insert({
+                content: trimmed,
+                metadata: { source: `manual_text_${Date.now()}`, type: 'user_training' },
+                media_type: 'text/plain',
+              });
+              if (error) throw error;
+              toast({ title: 'Added', description: 'Text content added to knowledge base.' });
+              setTextInput('');
+              fetchKbCount();
+            } catch (err: any) {
+              toast({ title: 'Error', description: err.message || 'Failed to add text.', variant: 'destructive' });
+            } finally {
+              setTextLoading(false);
+            }
+          }}
+          disabled={textLoading || !textInput.trim()}
+          className="w-full gap-2"
+        >
+          {textLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Type className="h-4 w-4" />}
+          {textLoading ? 'Adding...' : 'Add to Knowledge Base'}
+        </Button>
       </div>
 
       {/* URL Link Import */}
