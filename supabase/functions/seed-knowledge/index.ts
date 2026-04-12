@@ -521,35 +521,49 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     )
 
-    // Delete existing expert knowledge entries to prevent duplicates
-    const { error: deleteError } = await supabase
+    // Check which topics already exist to avoid duplicates
+    const { data: existing } = await supabase
       .from('knowledge_base')
-      .delete()
+      .select('metadata')
       .eq('metadata->>type', 'expert_knowledge')
-    
-    if (deleteError) {
-      console.error('Failed to delete old expert knowledge:', deleteError)
-      // Continue anyway — insert fresh data
+
+    const existingTopics = new Set(
+      (existing || []).map((row: any) => row.metadata?.topic).filter(Boolean)
+    )
+
+    const newRows = BRAND_KNOWLEDGE_CORPUS
+      .filter((item) => !existingTopics.has(item.topic))
+      .map((item, idx) => ({
+        content: `# ${item.topic}\n\n${item.content}`,
+        metadata: { 
+          source: `seed_${Date.now()}_${idx}`, 
+          topic: item.topic,
+          type: 'expert_knowledge'
+        },
+        media_type: 'text/markdown',
+      }))
+
+    if (newRows.length === 0) {
+      return new Response(JSON.stringify({ 
+        success: true, 
+        message: 'All expert knowledge topics already exist. Nothing new to add.',
+        seeded: true,
+        count: 0,
+        skipped: BRAND_KNOWLEDGE_CORPUS.length
+      }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      })
     }
 
-    const rows = BRAND_KNOWLEDGE_CORPUS.map((item, idx) => ({
-      content: `# ${item.topic}\n\n${item.content}`,
-      metadata: { 
-        source: `seed_${idx}`, 
-        topic: item.topic,
-        type: 'expert_knowledge'
-      },
-      media_type: 'text/markdown',
-    }))
-
-    const { error } = await supabase.from('knowledge_base').insert(rows)
+    const { error } = await supabase.from('knowledge_base').insert(newRows)
     if (error) throw new Error(`DB insert failed: ${error.message}`)
 
     return new Response(JSON.stringify({ 
       success: true, 
-      message: `Successfully seeded ${rows.length} brand knowledge documents.`,
+      message: `Added ${newRows.length} new expert knowledge documents. ${BRAND_KNOWLEDGE_CORPUS.length - newRows.length} already existed.`,
       seeded: true,
-      count: rows.length
+      count: newRows.length,
+      skipped: BRAND_KNOWLEDGE_CORPUS.length - newRows.length
     }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }
     })
