@@ -97,8 +97,9 @@ export default function Index() {
         {showStrategiesList && (
           <StrategiesList
             onBack={() => setShowStrategiesList(false)}
-            onNavigateToStrategy={() => {
+            onNavigateToStrategy={(strategyId) => {
               setShowStrategiesList(false);
+              setEditingStrategyId(strategyId ?? null);
               setActiveTab('strategy');
             }}
           />
