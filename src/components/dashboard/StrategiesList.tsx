@@ -181,6 +181,16 @@ export function StrategiesList({ onBack, onNavigateToStrategy }: StrategiesListP
                         variant="ghost"
                         size="sm"
                         className="h-7 px-2 text-muted-foreground hover:text-foreground"
+                        title="Edit in Strategy tab"
+                        onClick={(e) => { e.stopPropagation(); onNavigateToStrategy(s.id); }}
+                      >
+                        <FilePen className="h-3 w-3" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 px-2 text-muted-foreground hover:text-foreground"
+                        title="Rename"
                         onClick={(e) => startEditing(s, e)}
                       >
                         <Pencil className="h-3 w-3" />
