@@ -168,7 +168,7 @@ export default function Index() {
         )}
       </div>
 
-      <BottomNav active={activeTab} onChange={(tab) => { setShowStrategiesList(false); setShowBrandScore(false); setActiveTab(tab); }} />
+      <BottomNav active={activeTab} onChange={(tab) => { setShowStrategiesList(false); setShowBrandScore(false); setEditingStrategyId(null); setActiveTab(tab); }} />
     </div>
   );
 }
