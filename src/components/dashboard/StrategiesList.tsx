@@ -10,7 +10,7 @@ import { useToast } from '@/hooks/use-toast';
 
 interface StrategiesListProps {
   onBack: () => void;
-  onNavigateToStrategy: () => void;
+  onNavigateToStrategy: (strategyId?: string) => void;
 }
 
 interface StrategyRow {
