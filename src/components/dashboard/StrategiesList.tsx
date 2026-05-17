@@ -3,14 +3,14 @@ import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, FileText, ChevronDown, ChevronUp, Trash2, Loader2, Pencil, Check, X } from 'lucide-react';
+import { ArrowLeft, FileText, ChevronDown, ChevronUp, Trash2, Loader2, Pencil, Check, X, FilePen } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { BrandStrategyPDF } from './BrandStrategyPDF';
 import { useToast } from '@/hooks/use-toast';
 
 interface StrategiesListProps {
   onBack: () => void;
-  onNavigateToStrategy: () => void;
+  onNavigateToStrategy: (strategyId?: string) => void;
 }
 
 interface StrategyRow {
@@ -132,7 +132,7 @@ export function StrategiesList({ onBack, onNavigateToStrategy }: StrategiesListP
             <FileText className="h-10 w-10 text-muted-foreground" strokeWidth={1} />
             <p className="text-sm font-bold">No strategies yet</p>
             <p className="text-xs text-muted-foreground">Go to the Strategy tab to create one.</p>
-            <Button size="sm" onClick={onNavigateToStrategy}>Create Strategy</Button>
+            <Button size="sm" onClick={() => onNavigateToStrategy()}>Create Strategy</Button>
           </CardContent>
         </Card>
       ) : (
@@ -181,6 +181,16 @@ export function StrategiesList({ onBack, onNavigateToStrategy }: StrategiesListP
                         variant="ghost"
                         size="sm"
                         className="h-7 px-2 text-muted-foreground hover:text-foreground"
+                        title="Edit in Strategy tab"
+                        onClick={(e) => { e.stopPropagation(); onNavigateToStrategy(s.id); }}
+                      >
+                        <FilePen className="h-3 w-3" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 px-2 text-muted-foreground hover:text-foreground"
+                        title="Rename"
                         onClick={(e) => startEditing(s, e)}
                       >
                         <Pencil className="h-3 w-3" />

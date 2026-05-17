@@ -21,6 +21,7 @@ export default function Index() {
   const [activeTab, setActiveTab] = useState<NavTab>("dashboard");
   const [showStrategiesList, setShowStrategiesList] = useState(false);
   const [showBrandScore, setShowBrandScore] = useState(false);
+  const [editingStrategyId, setEditingStrategyId] = useState<string | null>(null);
   const [stats, setStats] = useState({ docs: 0, score: 0 });
 
   useEffect(() => {
@@ -96,8 +97,9 @@ export default function Index() {
         {showStrategiesList && (
           <StrategiesList
             onBack={() => setShowStrategiesList(false)}
-            onNavigateToStrategy={() => {
+            onNavigateToStrategy={(strategyId) => {
               setShowStrategiesList(false);
+              setEditingStrategyId(strategyId ?? null);
               setActiveTab('strategy');
             }}
           />
@@ -130,7 +132,7 @@ export default function Index() {
                 }
               });
             }} />
-            <TriangleForm projectId={projectId} />
+            <TriangleForm projectId={projectId} loadStrategyId={editingStrategyId} />
             <div className="border-t border-border pt-8">
               <BrandBriefForm projectId={projectId} />
             </div>
@@ -166,7 +168,7 @@ export default function Index() {
         )}
       </div>
 
-      <BottomNav active={activeTab} onChange={(tab) => { setShowStrategiesList(false); setShowBrandScore(false); setActiveTab(tab); }} />
+      <BottomNav active={activeTab} onChange={(tab) => { setShowStrategiesList(false); setShowBrandScore(false); setEditingStrategyId(null); setActiveTab(tab); }} />
     </div>
   );
 }
