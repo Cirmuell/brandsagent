@@ -70,7 +70,37 @@ export function BrandBriefForm({ projectId, onGenerated }: BrandBriefFormProps) 
       if (error) throw error;
       setResult(data);
       onGenerated?.(data);
-      toast({ title: 'Brand Identity Generated', description: 'Review the AI suggestions below.' });
+
+      // Auto-save the generated strategy as a new document in Strategy Documents
+      try {
+        const archetype = data?.archetype?.split(' ')[0] || '';
+        const toneArray = data?.messaging?.tone_of_voice
+          ? data.messaging.tone_of_voice.split(',').map((t: string) => t.trim()).filter(Boolean)
+          : brief.tone || [];
+
+        const newDoc = {
+          project_id: projectId,
+          name: brief.brand_name || null,
+          vision: data?.vision || '',
+          mission: data?.mission || '',
+          values: data?.values || [],
+          audience: brief.target_audience || '',
+          archetype_primary: archetype,
+          positioning_statement: data?.positioning || '',
+          tagline: data?.messaging?.tagline || '',
+          elevator_pitch: data?.messaging?.elevator_pitch || '',
+          tone_of_voice: toneArray,
+          competitors: brief.competitors || '',
+          differentiators: brief.differentiator || '',
+          updated_at: new Date().toISOString(),
+        };
+        const { error: saveErr } = await supabase.from('strategies').insert(newDoc);
+        if (saveErr) throw saveErr;
+        toast({ title: 'Brand Identity Generated', description: 'Saved as a new Strategy Document.' });
+      } catch (saveErr) {
+        console.error('Auto-save failed:', saveErr);
+        toast({ title: 'Brand Identity Generated', description: 'Generated, but auto-save to Strategy Documents failed.' });
+      }
     } catch (err) {
       console.error(err);
       toast({ title: 'Generation Failed', description: 'Could not generate brand identity.', variant: 'destructive' });
