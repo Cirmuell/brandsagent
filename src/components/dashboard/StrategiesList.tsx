@@ -132,7 +132,7 @@ export function StrategiesList({ onBack, onNavigateToStrategy }: StrategiesListP
             <FileText className="h-10 w-10 text-muted-foreground" strokeWidth={1} />
             <p className="text-sm font-bold">No strategies yet</p>
             <p className="text-xs text-muted-foreground">Go to the Strategy tab to create one.</p>
-            <Button size="sm" onClick={onNavigateToStrategy}>Create Strategy</Button>
+            <Button size="sm" onClick={() => onNavigateToStrategy()}>Create Strategy</Button>
           </CardContent>
         </Card>
       ) : (
