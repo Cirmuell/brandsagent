@@ -32,8 +32,8 @@ const TONE_OPTIONS = [
   'Inspirational', 'Witty'
 ];
 
-export function TriangleForm({ projectId }: { projectId: string }) {
-  const { data, save, status } = useStrategySync(projectId);
+export function TriangleForm({ projectId, loadStrategyId }: { projectId: string; loadStrategyId?: string | null }) {
+  const { data, save, status } = useStrategySync(projectId, loadStrategyId);
 
   if (!data) return (
     <div className="flex items-center justify-center py-20">
