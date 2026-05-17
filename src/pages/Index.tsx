@@ -21,6 +21,7 @@ export default function Index() {
   const [activeTab, setActiveTab] = useState<NavTab>("dashboard");
   const [showStrategiesList, setShowStrategiesList] = useState(false);
   const [showBrandScore, setShowBrandScore] = useState(false);
+  const [editingStrategyId, setEditingStrategyId] = useState<string | null>(null);
   const [stats, setStats] = useState({ docs: 0, score: 0 });
 
   useEffect(() => {
