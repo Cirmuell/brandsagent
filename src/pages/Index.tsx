@@ -132,7 +132,7 @@ export default function Index() {
                 }
               });
             }} />
-            <TriangleForm projectId={projectId} />
+            <TriangleForm projectId={projectId} loadStrategyId={editingStrategyId} />
             <div className="border-t border-border pt-8">
               <BrandBriefForm projectId={projectId} />
             </div>
