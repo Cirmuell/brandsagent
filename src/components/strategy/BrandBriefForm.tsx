@@ -45,7 +45,26 @@ export function BrandBriefForm({ projectId, onGenerated }: BrandBriefFormProps) 
   const [generating, setGenerating] = useState(false);
   const [result, setResult] = useState<any>(null);
   const [diffOpen, setDiffOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [savedId, setSavedId] = useState<string | null>(null);
   const { toast } = useToast();
+
+  const handleSaveToDocs = async () => {
+    if (!result) return;
+    setSaving(true);
+    const { id, error } = await insertStrategyDoc(projectId, brief, result);
+    setSaving(false);
+    if (error) {
+      toast({
+        title: 'Save Failed',
+        description: error.message || 'Could not save to Strategy Documents.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    setSavedId(id);
+    toast({ title: 'Saved', description: 'Strategy saved to Strategy Documents.' });
+  };
 
   const toggleTone = (tone: string) => {
     setBrief(prev => ({
