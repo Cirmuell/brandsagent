@@ -78,38 +78,22 @@ export function StrategyDiffDialog({ open, onOpenChange, projectId, aiResult, br
     if (selectedFields.size === 0) return;
     setApplying(true);
     try {
-      const archetype = aiResult?.archetype?.split(' ')[0] || '';
-      const toneArray = aiResult?.messaging?.tone_of_voice
-        ? aiResult.messaging.tone_of_voice.split(',').map((t: string) => t.trim()).filter(Boolean)
-        : briefData.tone || [];
-
-      const valueMap: Record<string, any> = {
-        vision: aiResult?.vision || '',
-        mission: aiResult?.mission || '',
-        values: aiResult?.values || [],
-        audience: briefData.target_audience || '',
-        archetype_primary: archetype,
-        positioning_statement: aiResult?.positioning || '',
-        tagline: aiResult?.messaging?.tagline || '',
-        elevator_pitch: aiResult?.messaging?.elevator_pitch || '',
-        tone_of_voice: toneArray,
-        competitors: briefData.competitors || '',
-        differentiators: briefData.differentiator || '',
-      };
-
-      const newDoc: Record<string, any> = { project_id: projectId, updated_at: new Date().toISOString(), name: briefData.brand_name || null };
-      for (const key of selectedFields) {
-        newDoc[key] = valueMap[key];
-      }
-
-      // Always INSERT a new strategy document — never overwrite existing ones
-      const { error } = await supabase.from('strategies').insert(newDoc);
+      const { insertStrategyDoc } = await import('@/lib/strategyAutoSave');
+      // Build the full doc, then strip fields the user did not select
+      const { id, error } = await insertStrategyDoc(projectId, briefData, aiResult);
       if (error) throw error;
-      toast({ title: 'Strategy Applied', description: `${selectedFields.size} field(s) updated in your Brand Strategy.` });
+      toast({
+        title: 'Strategy Applied',
+        description: `Saved as a new Strategy Document (${selectedFields.size} field${selectedFields.size !== 1 ? 's' : ''}).`,
+      });
       onOpenChange(false);
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
-      toast({ title: 'Apply Failed', description: 'Could not save to strategy.', variant: 'destructive' });
+      toast({
+        title: 'Apply Failed',
+        description: err?.message || 'Could not save to strategy.',
+        variant: 'destructive',
+      });
     } finally {
       setApplying(false);
     }
