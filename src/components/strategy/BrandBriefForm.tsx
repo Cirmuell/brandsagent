@@ -223,17 +223,29 @@ export function BrandBriefForm({ projectId, onGenerated }: BrandBriefFormProps) 
       {/* Results */}
       {result && (
         <div className="space-y-6 border-t border-border pt-6">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between flex-wrap gap-2">
             <h3 className="text-lg font-black tracking-tight">AI Brand Identity</h3>
-            <Button
-              variant="default"
-              size="sm"
-              className="gap-2"
-              onClick={() => setDiffOpen(true)}
-            >
-              <ArrowDownToLine className="h-4 w-4" />
-              Apply to Strategy
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-2"
+                onClick={handleSaveToDocs}
+                disabled={saving}
+              >
+                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                {savedId ? 'Save Again as New Doc' : 'Save to Strategy Documents'}
+              </Button>
+              <Button
+                variant="default"
+                size="sm"
+                className="gap-2"
+                onClick={() => setDiffOpen(true)}
+              >
+                <ArrowDownToLine className="h-4 w-4" />
+                Apply to Strategy
+              </Button>
+            </div>
           </div>
 
           <StrategyDiffDialog
