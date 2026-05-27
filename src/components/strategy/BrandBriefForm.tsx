@@ -85,7 +85,6 @@ export function BrandBriefForm({ projectId, onGenerated }: BrandBriefFormProps) 
           title: 'Brand Identity Generated',
           description: 'Saved as a new Strategy Document.',
         });
-        onGenerated?.({ ...data, _strategyId: newId });
       }
     } catch (err) {
       console.error(err);
