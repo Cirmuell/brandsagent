@@ -1,56 +1,40 @@
+## Problem
 
+The Brand Brief form's "Generate Brand Identity" button is supposed to auto-insert a new row into the `strategies` table (Strategy Documents) right after generation. The code path exists in `src/components/strategy/BrandBriefForm.tsx` (`handleGenerate`), but the `strategies` table is currently empty — confirmed via DB query — so the insert is silently not happening when the user generates.
 
-# Fix Plan: PDF/Image Content Extraction and Seed Deduplication
+Most likely causes:
+1. The insert payload uses ARRAY columns (`values`, `tone_of_voice`) with values that may arrive as strings/undefined from the AI response, causing Postgres to reject the row. The catch block swallows the error and only shows a generic toast.
+2. The auto-save runs only inside the Brand Brief form. If the user generates via another path (image extractor, chat refinement, or simply pastes into the form), no doc is created.
+3. The user has no visible signal of what actually failed.
 
-## Problem Summary
-1. **PDFs**: `file.text()` reads raw binary bytes instead of extracting text content. Result: gibberish in the database.
-2. **Images**: Falls back to direct Gemini API (quota exhausted), stores just "Image uploaded: filename".
-3. **Seed duplication**: Each "Train" click inserts all 11 documents again with a new timestamp, never checking for existing data. You have 446 rows for only 19 unique topics.
+## Fix
 
----
+### 1. Harden the auto-save in `BrandBriefForm.handleGenerate`
+- Normalize array fields before insert:
+  - `values`: coerce to `string[]` (if string, split on commas; if array, keep; else `[]`).
+  - `tone_of_voice`: same coercion; fall back to `brief.tone` only if it is already an array of strings.
+- Ensure `name` always has a value (fallback `'Untitled Strategy'`) so the row is recognisable in the Documents list.
+- Trim all string fields and drop `undefined`s explicitly.
+- Surface the real error in the toast (`saveErr.message`) and log the full Supabase error object so it's visible in console/network when the next attempt happens.
+- After a successful insert, also pass the new doc id back via `onGenerated` so the calling page can optionally navigate to it.
 
-## Plan
+### 2. Re-use the same save helper from `StrategyDiffDialog.handleApply`
+- Extract a small pure helper `buildStrategyDocFromAI(brief, data)` in a shared module (`src/lib/strategyAutoSave.ts`) so:
+  - "Generate" auto-creates the doc.
+  - "Apply to Strategy" (via the diff dialog) — when invoked on a brand-new brief with no `loadStrategyId` — also performs an insert (matches the project memory rule that Apply always creates a distinct record per brand).
+- The helper returns `{ id, error }` and the caller decides toast wording.
 
-### 1. Fix `embed-doc` Edge Function for proper PDF/Image extraction
+### 3. Verify
+- After the change, generate a brand identity once, then run `SELECT id, name, project_id, updated_at FROM strategies ORDER BY updated_at DESC` to confirm a row appears.
+- If the insert still fails, the toast and console will now show the exact column/constraint error so the next fix is targeted.
 
-**PDF handling**: Use Lovable AI gateway (Gemini 2.5 Flash with vision) to extract text from PDFs. Upload the PDF to storage, create a signed URL, then send it to the AI as a document with a prompt like "Extract all text content from this document verbatim." This replaces the broken `file.text()` approach.
+## Files to edit
 
-**Image handling**: Switch from the direct Gemini API (which hits your quota) to the Lovable AI gateway. Send images as base64 inline data for analysis.
+- `src/components/strategy/BrandBriefForm.tsx` — robust payload, real error toast, return new id.
+- `src/components/strategy/StrategyDiffDialog.tsx` — call the same helper for unsaved briefs.
+- `src/lib/strategyAutoSave.ts` — new shared helper (payload builder + insert).
 
-**For both**: The AI will return actual readable content that gets stored in the `content` column.
+## Out of scope
 
-### 2. Fix `seed-knowledge` to prevent duplicates
-
-- Before inserting, delete all existing rows where `metadata->>'type' = 'expert_knowledge'`
-- Then insert the fresh corpus
-- This means "Train" always results in exactly one clean copy of the knowledge base
-- "Retrain" replaces old data with the latest corpus version
-
-### 3. Clean up existing duplicate data
-
-- Run a migration or one-time cleanup to delete duplicate seed entries, keeping only the latest batch
-- Clean up the broken PDF/image entries (raw binary content) so the knowledge base is healthy
-
-### 4. Update `TrainingUpload.tsx`
-
-- Rename the "Train" button behavior to make it clear it replaces (not appends) seed data
-- Add a note that uploaded PDFs and images will be AI-extracted
-
----
-
-## Technical Details
-
-**Edge Function `embed-doc` changes:**
-- For PDFs: Read file as ArrayBuffer, convert to base64, send to Lovable AI gateway (`https://ai.lovable.dev/chat/completions`) with model `google/gemini-2.5-flash` using inline_data with mime_type `application/pdf`
-- For images: Same approach, base64 encode and send via Lovable AI gateway vision endpoint
-- Both use `LOVABLE_API_KEY` (already configured) instead of `GEMINI_API_KEY`
-
-**Edge Function `seed-knowledge` changes:**
-- Add `DELETE FROM knowledge_base WHERE metadata->>'type' = 'expert_knowledge'` before inserting
-- Remove the timestamp from source IDs (use static `seed_0`, `seed_1`, etc.)
-
-**Files to modify:**
-- `supabase/functions/embed-doc/index.ts`
-- `supabase/functions/seed-knowledge/index.ts`
-- `src/components/training/TrainingUpload.tsx` (minor label updates)
-
+- Auto-save from `BrandChat` and `BrandImageExtractor` (user confirmed scope is the Brand Brief flow only).
+- Schema changes to `strategies`.
