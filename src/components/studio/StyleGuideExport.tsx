@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Download, Share2, Loader2 } from 'lucide-react';
+import { Download, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import type { GeneratedVisuals } from './types';
 
@@ -25,32 +25,41 @@ export function StyleGuideExport({ visuals, conceptImages, projectName = 'Brand'
       if (!guide) throw new Error('No content to export');
 
       guide.style.display = 'block';
-      await new Promise(r => setTimeout(r, 200));
+      await new Promise(r => setTimeout(r, 250));
 
-      const canvas = await html2canvas(guide, {
-        scale: 2,
-        useCORS: true,
-        allowTaint: true,
-        backgroundColor: '#ffffff',
-        logging: false,
-      });
-
-      guide.style.display = 'none';
-
-      const imgData = canvas.toDataURL('image/png');
       const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-
       const pageW = pdf.internal.pageSize.getWidth();
       const pageH = pdf.internal.pageSize.getHeight();
-      const imgW = pageW;
-      const imgH = (canvas.height * pageW) / canvas.width;
 
-      let y = 0;
-      while (y < imgH) {
-        if (y > 0) pdf.addPage();
-        pdf.addImage(imgData, 'PNG', 0, -y, imgW, imgH);
-        y += pageH;
+      // Render each .pdf-page section separately for clean breaks
+      const pages = Array.from(guide.querySelectorAll<HTMLElement>('.pdf-page'));
+      for (let i = 0; i < pages.length; i++) {
+        const canvas = await html2canvas(pages[i], {
+          scale: 2,
+          useCORS: true,
+          allowTaint: true,
+          backgroundColor: '#ffffff',
+          logging: false,
+        });
+        const imgData = canvas.toDataURL('image/png');
+        const imgH = (canvas.height * pageW) / canvas.width;
+        if (i > 0) pdf.addPage();
+        // If a single section is taller than a page, slice it
+        if (imgH <= pageH) {
+          pdf.addImage(imgData, 'PNG', 0, 0, pageW, imgH);
+        } else {
+          let y = 0;
+          let first = true;
+          while (y < imgH) {
+            if (!first) pdf.addPage();
+            pdf.addImage(imgData, 'PNG', 0, -y, pageW, imgH);
+            y += pageH;
+            first = false;
+          }
+        }
       }
+
+      guide.style.display = 'none';
 
       pdf.save(`${projectName.replace(/\s+/g, '-').toLowerCase()}-brand-style-guide.pdf`);
       toast({ title: 'Style Guide Exported', description: 'PDF downloaded successfully.' });
@@ -62,6 +71,74 @@ export function StyleGuideExport({ visuals, conceptImages, projectName = 'Brand'
     }
   };
 
+  // Inline styles (PDF must not depend on app theme tokens)
+  const S = {
+    page: {
+      width: '794px',
+      minHeight: '1123px',
+      padding: '64px 72px',
+      boxSizing: 'border-box' as const,
+      backgroundColor: '#ffffff',
+      color: '#0a0a0a',
+      fontFamily: 'Helvetica, Arial, sans-serif',
+      position: 'relative' as const,
+      pageBreakAfter: 'always' as const,
+    },
+    eyebrow: {
+      fontSize: '9px',
+      letterSpacing: '0.28em',
+      textTransform: 'uppercase' as const,
+      color: '#8a8a8a',
+      fontWeight: 700,
+      margin: 0,
+    },
+    sectionLabel: {
+      fontSize: '10px',
+      letterSpacing: '0.32em',
+      textTransform: 'uppercase' as const,
+      color: '#0a0a0a',
+      fontWeight: 800,
+      borderBottom: '2px solid #0a0a0a',
+      paddingBottom: '10px',
+      marginBottom: '28px',
+    },
+    pageFooter: {
+      position: 'absolute' as const,
+      bottom: '32px',
+      left: '72px',
+      right: '72px',
+      display: 'flex',
+      justifyContent: 'space-between',
+      fontSize: '8px',
+      letterSpacing: '0.2em',
+      textTransform: 'uppercase' as const,
+      color: '#bbb',
+    },
+    metaLabel: {
+      fontSize: '8px',
+      letterSpacing: '0.22em',
+      textTransform: 'uppercase' as const,
+      color: '#999',
+      fontWeight: 700,
+      marginBottom: '6px',
+    },
+    metaBody: {
+      fontSize: '11px',
+      lineHeight: 1.6,
+      color: '#2a2a2a',
+      margin: 0,
+    },
+  };
+
+  const Footer = ({ n, total }: { n: number; total: number }) => (
+    <div style={S.pageFooter}>
+      <span>{projectName} — Brand Style Guide</span>
+      <span>{String(n).padStart(2, '0')} / {String(total).padStart(2, '0')}</span>
+    </div>
+  );
+
+  const totalPages = 1 /* cover */ + visuals.concepts.length + 1 /* palette */ + 1 /* type */;
+
   return (
     <>
       <div className="flex gap-2">
@@ -72,84 +149,176 @@ export function StyleGuideExport({ visuals, conceptImages, projectName = 'Brand'
           onClick={handleExportPDF}
           disabled={exporting}
         >
-          {exporting ? (
-            <Loader2 className="h-3 w-3 animate-spin" />
-          ) : (
-            <Download className="h-3 w-3" />
-          )}
+          {exporting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Download className="h-3 w-3" />}
           {exporting ? 'Generating PDF...' : 'Export Style Guide'}
         </Button>
       </div>
 
       {/* Hidden render target for PDF export */}
-      <div ref={guideRef} style={{ display: 'none', width: '794px', fontFamily: 'Arial, sans-serif', backgroundColor: '#fff', color: '#0a0a0a' }}>
-        <div style={{ padding: '60px' }}>
-          {/* Header */}
-          <div style={{ borderBottom: '3px solid #0a0a0a', paddingBottom: '24px', marginBottom: '48px' }}>
-            <p style={{ fontSize: '10px', letterSpacing: '0.2em', textTransform: 'uppercase', color: '#666', margin: '0 0 8px' }}>Brand Identity System</p>
-            <h1 style={{ fontSize: '40px', fontWeight: '900', margin: '0 0 4px', letterSpacing: '-1px' }}>{projectName}</h1>
-            <p style={{ fontSize: '11px', color: '#888', margin: 0 }}>Style Guide — Generated by BrandsAgent</p>
-          </div>
+      <div ref={guideRef} style={{ display: 'none' }}>
+        {/* COVER */}
+        <section className="pdf-page" style={S.page}>
+          <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: '995px' }}>
+            <div>
+              <p style={S.eyebrow}>Brand Identity System</p>
+              <div style={{ height: '2px', backgroundColor: '#0a0a0a', width: '64px', margin: '16px 0 32px' }} />
+            </div>
 
-          {/* Logo Concepts */}
-          <div style={{ marginBottom: '48px' }}>
-            <p style={{ fontSize: '9px', letterSpacing: '0.2em', textTransform: 'uppercase', color: '#999', margin: '0 0 20px', fontWeight: '700' }}>Logo Concepts</p>
-            {visuals.concepts.map((concept, idx) => (
-              <div key={idx} style={{ display: 'flex', gap: '24px', marginBottom: '28px', borderBottom: '1px solid #eee', paddingBottom: '28px' }}>
-                {conceptImages[idx] && (
-                  <div style={{ width: '120px', height: '120px', flexShrink: 0, border: '1px solid #eee', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-                    <img src={conceptImages[idx]} alt={concept.title} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-                  </div>
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+              <h1 style={{
+                fontSize: '72px',
+                fontWeight: 900,
+                margin: 0,
+                letterSpacing: '-2.5px',
+                lineHeight: 0.95,
+              }}>{projectName}</h1>
+              <p style={{
+                fontSize: '18px',
+                color: '#555',
+                margin: '20px 0 0',
+                fontWeight: 300,
+                letterSpacing: '0.02em',
+              }}>Brand Style Guide & Visual Identity System</p>
+            </div>
+
+            <div style={{ borderTop: '1px solid #e5e5e5', paddingTop: '20px', display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '24px' }}>
+              <div>
+                <p style={S.metaLabel}>Document</p>
+                <p style={{ ...S.metaBody, fontWeight: 600 }}>Style Guide v1.0</p>
+              </div>
+              <div>
+                <p style={S.metaLabel}>Issued</p>
+                <p style={{ ...S.metaBody, fontWeight: 600 }}>{new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+              </div>
+              <div>
+                <p style={S.metaLabel}>Prepared by</p>
+                <p style={{ ...S.metaBody, fontWeight: 600 }}>BrandsAgent</p>
+              </div>
+            </div>
+          </div>
+          <Footer n={1} total={totalPages} />
+        </section>
+
+        {/* LOGO CONCEPTS — one page per concept */}
+        {visuals.concepts.map((concept, idx) => (
+          <section key={idx} className="pdf-page" style={S.page}>
+            <div style={S.sectionLabel}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+                <span>Logo Concept — {String(idx + 1).padStart(2, '0')}</span>
+                <span style={{ fontSize: '9px', color: '#999', letterSpacing: '0.2em' }}>{concept.logo_type}</span>
+              </div>
+            </div>
+
+            {/* Hero block: logo + title */}
+            <div style={{ display: 'grid', gridTemplateColumns: '260px 1fr', gap: '36px', marginBottom: '40px', alignItems: 'center' }}>
+              <div style={{
+                width: '260px',
+                height: '260px',
+                border: '1px solid #ececec',
+                backgroundColor: '#fafafa',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                overflow: 'hidden',
+              }}>
+                {conceptImages[idx] ? (
+                  <img src={conceptImages[idx]} alt={concept.title} style={{ width: '88%', height: '88%', objectFit: 'contain' }} />
+                ) : (
+                  <span style={{ fontSize: '10px', color: '#bbb', letterSpacing: '0.2em', textTransform: 'uppercase' }}>No preview</span>
                 )}
-                <div style={{ flex: 1 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
-                    <span style={{ fontSize: '9px', border: '1px solid #ddd', padding: '2px 6px', textTransform: 'uppercase', letterSpacing: '0.1em' }}>{concept.logo_type}</span>
-                    <span style={{ fontSize: '15px', fontWeight: '700' }}>{concept.title}</span>
-                  </div>
-                  <p style={{ fontSize: '11px', color: '#555', margin: '0 0 8px', lineHeight: '1.5' }}>{concept.description}</p>
-                  <p style={{ fontSize: '10px', color: '#888', margin: 0, lineHeight: '1.5', fontStyle: 'italic' }}>{concept.rationale}</p>
-                </div>
+              </div>
+              <div>
+                <p style={{ ...S.eyebrow, marginBottom: '12px' }}>Concept {String(idx + 1).padStart(2, '0')}</p>
+                <h2 style={{
+                  fontSize: '40px',
+                  fontWeight: 800,
+                  margin: '0 0 16px',
+                  letterSpacing: '-1px',
+                  lineHeight: 1.05,
+                }}>{concept.title}</h2>
+                <p style={{ fontSize: '13px', lineHeight: 1.65, color: '#3a3a3a', margin: 0 }}>{concept.description}</p>
+              </div>
+            </div>
+
+            {/* Rationale strip */}
+            <div style={{ backgroundColor: '#0a0a0a', color: '#fff', padding: '20px 24px', marginBottom: '32px' }}>
+              <p style={{ ...S.metaLabel, color: '#888', marginBottom: '8px' }}>Design Rationale</p>
+              <p style={{ fontSize: '12px', lineHeight: 1.65, margin: 0, color: '#f0f0f0', fontStyle: 'italic' }}>{concept.rationale}</p>
+            </div>
+
+            {/* Required trio: Visual Elements / Psychological Impact / Best Use Cases */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '20px' }}>
+              <div style={{ border: '1px solid #ececec', padding: '20px', minHeight: '180px' }}>
+                <p style={S.metaLabel}>Visual Elements</p>
+                <p style={S.metaBody}>
+                  {concept.visual_elements || 'Distinctive marks, proportions, and structural cues that define this concept\u2019s visual signature.'}
+                </p>
+              </div>
+              <div style={{ border: '1px solid #ececec', padding: '20px', minHeight: '180px', backgroundColor: '#fafafa' }}>
+                <p style={S.metaLabel}>Psychological Impact</p>
+                <p style={S.metaBody}>
+                  {concept.psychological_impact || 'The emotional and perceptual response this concept is engineered to evoke in its target audience.'}
+                </p>
+              </div>
+              <div style={{ border: '1px solid #ececec', padding: '20px', minHeight: '180px' }}>
+                <p style={S.metaLabel}>Best Use Cases</p>
+                <p style={S.metaBody}>
+                  {concept.use_cases || 'Contexts, surfaces, and applications where this concept performs strongest across the brand system.'}
+                </p>
+              </div>
+            </div>
+
+            <Footer n={2 + idx} total={totalPages} />
+          </section>
+        ))}
+
+        {/* COLOR PALETTE */}
+        <section className="pdf-page" style={S.page}>
+          <div style={S.sectionLabel}>Color Palette</div>
+          <p style={{ fontSize: '13px', color: '#555', lineHeight: 1.65, marginTop: 0, marginBottom: '36px', maxWidth: '560px' }}>
+            The brand\u2019s color system, calibrated for emotional resonance and structural balance across digital and physical surfaces.
+          </p>
+
+          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(visuals.palette.length, 4)}, 1fr)`, gap: '20px' }}>
+            {visuals.palette.map((color, i) => (
+              <div key={i}>
+                <div style={{ width: '100%', aspectRatio: '1', backgroundColor: color.hex, border: '1px solid #ececec', marginBottom: '14px' }} />
+                <p style={{ fontSize: '13px', fontWeight: 700, margin: '0 0 4px' }}>{color.name}</p>
+                <p style={{ fontSize: '10px', color: '#999', margin: '0 0 10px', textTransform: 'uppercase', letterSpacing: '0.18em' }}>{color.role}</p>
+                <p style={{ fontSize: '10px', fontFamily: 'monospace', margin: 0, color: '#0a0a0a', fontWeight: 700 }}>{color.hex.toUpperCase()}</p>
+                {color.psychology && (
+                  <p style={{ fontSize: '10px', color: '#666', lineHeight: 1.55, marginTop: '10px' }}>{color.psychology}</p>
+                )}
               </div>
             ))}
           </div>
 
-          {/* Color Palette */}
-          <div style={{ marginBottom: '48px' }}>
-            <p style={{ fontSize: '9px', letterSpacing: '0.2em', textTransform: 'uppercase', color: '#999', margin: '0 0 20px', fontWeight: '700' }}>Color Palette</p>
-            <div style={{ display: 'flex', gap: '16px' }}>
-              {visuals.palette.map((color, i) => (
-                <div key={i} style={{ flex: 1 }}>
-                  <div style={{ width: '100%', aspectRatio: '1', backgroundColor: color.hex, border: '1px solid #eee', marginBottom: '8px' }} />
-                  <p style={{ fontSize: '9px', fontWeight: '700', margin: '0 0 2px', fontFamily: 'monospace' }}>{color.hex.toUpperCase()}</p>
-                  <p style={{ fontSize: '10px', margin: '0 0 2px', color: '#333' }}>{color.name}</p>
-                  <p style={{ fontSize: '9px', color: '#999', margin: 0, textTransform: 'uppercase', letterSpacing: '0.1em' }}>{color.role}</p>
-                </div>
-              ))}
-            </div>
+          <Footer n={1 + visuals.concepts.length + 1} total={totalPages} />
+        </section>
+
+        {/* TYPOGRAPHY */}
+        <section className="pdf-page" style={S.page}>
+          <div style={S.sectionLabel}>Typography</div>
+
+          <div style={{ borderBottom: '1px solid #ececec', paddingBottom: '32px', marginBottom: '32px' }}>
+            <p style={S.metaLabel}>Display / Headings</p>
+            <p style={{ fontSize: '64px', fontWeight: 800, margin: '8px 0 4px', letterSpacing: '-1.5px', lineHeight: 1 }}>{visuals.typography.display}</p>
+            <p style={{ fontSize: '11px', color: '#999', margin: 0, letterSpacing: '0.05em' }}>Aa Bb Cc 1 2 3 — used for titles, hero statements, and editorial moments.</p>
           </div>
 
-          {/* Typography */}
-          <div style={{ marginBottom: '48px' }}>
-            <p style={{ fontSize: '9px', letterSpacing: '0.2em', textTransform: 'uppercase', color: '#999', margin: '0 0 20px', fontWeight: '700' }}>Typography</p>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px', marginBottom: '16px' }}>
-              <div style={{ border: '1px solid #eee', padding: '20px' }}>
-                <p style={{ fontSize: '9px', letterSpacing: '0.15em', textTransform: 'uppercase', color: '#999', margin: '0 0 8px' }}>Display / Headings</p>
-                <p style={{ fontSize: '22px', fontWeight: '700', margin: 0 }}>{visuals.typography.display}</p>
-              </div>
-              <div style={{ border: '1px solid #eee', padding: '20px' }}>
-                <p style={{ fontSize: '9px', letterSpacing: '0.15em', textTransform: 'uppercase', color: '#999', margin: '0 0 8px' }}>Body / Reading</p>
-                <p style={{ fontSize: '22px', margin: 0 }}>{visuals.typography.body}</p>
-              </div>
-            </div>
-            <p style={{ fontSize: '11px', color: '#666', lineHeight: '1.6', fontStyle: 'italic', margin: 0 }}>{visuals.typography.rationale}</p>
+          <div style={{ borderBottom: '1px solid #ececec', paddingBottom: '32px', marginBottom: '32px' }}>
+            <p style={S.metaLabel}>Body / Reading</p>
+            <p style={{ fontSize: '36px', fontWeight: 400, margin: '8px 0 4px', letterSpacing: '-0.3px', lineHeight: 1.15 }}>{visuals.typography.body}</p>
+            <p style={{ fontSize: '11px', color: '#999', margin: 0, letterSpacing: '0.05em' }}>Aa Bb Cc 1 2 3 — used for body copy, captions, and long-form reading.</p>
           </div>
 
-          {/* Footer */}
-          <div style={{ borderTop: '1px solid #eee', paddingTop: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <p style={{ fontSize: '9px', color: '#bbb', margin: 0, textTransform: 'uppercase', letterSpacing: '0.1em' }}>Generated by BrandsAgent</p>
-            <p style={{ fontSize: '9px', color: '#bbb', margin: 0 }}>{new Date().toLocaleDateString()}</p>
+          <div>
+            <p style={S.metaLabel}>Rationale</p>
+            <p style={{ fontSize: '12px', lineHeight: 1.7, color: '#333', margin: '8px 0 0', maxWidth: '600px' }}>{visuals.typography.rationale}</p>
           </div>
-        </div>
+
+          <Footer n={totalPages} total={totalPages} />
+        </section>
       </div>
     </>
   );
