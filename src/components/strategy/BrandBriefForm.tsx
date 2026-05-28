@@ -50,11 +50,15 @@ export function BrandBriefForm({ projectId, onGenerated }: BrandBriefFormProps) 
   const { toast } = useToast();
 
   const handleSaveToDocs = async () => {
-    if (!result) return;
+    if (!brief.brand_name) {
+      toast({ title: 'Brand Name Required', description: 'Enter a brand name before saving.', variant: 'destructive' });
+      return;
+    }
     setSaving(true);
-    const { id, error } = await insertStrategyDoc(projectId, brief, result);
+    const { id, error } = await insertStrategyDoc(projectId, brief, result || {});
     setSaving(false);
     if (error) {
+      console.error('[save-strategy] failed', error);
       toast({
         title: 'Save Failed',
         description: error.message || 'Could not save to Strategy Documents.',
@@ -87,27 +91,49 @@ export function BrandBriefForm({ projectId, onGenerated }: BrandBriefFormProps) 
       const { data, error } = await supabase.functions.invoke('generate-brand', {
         body: { brief, projectId, ...(customProvider || {}) },
       });
-      if (error) throw error;
+
+      const fnError = (data && (data as any).error) || null;
+      if (error || fnError) {
+        const msg =
+          (error as any)?.context?.error ||
+          (error as any)?.message ||
+          fnError ||
+          'Unknown error from generate-brand';
+        console.error('[generate-brand] failed', { error, fnError, data });
+        toast({
+          title: 'Generation Failed',
+          description: String(msg),
+          variant: 'destructive',
+        });
+        return;
+      }
+
       setResult(data);
       onGenerated?.(data);
 
       // Auto-save the generated strategy as a new document in Strategy Documents
       const { id: newId, error: saveErr } = await insertStrategyDoc(projectId, brief, data);
       if (saveErr) {
+        console.error('[generate-brand] auto-save failed', saveErr);
         toast({
           title: 'Brand Identity Generated',
           description: `Generated, but auto-save failed: ${saveErr.message || 'unknown error'}`,
           variant: 'destructive',
         });
       } else {
+        setSavedId(newId);
         toast({
           title: 'Brand Identity Generated',
           description: 'Saved as a new Strategy Document.',
         });
       }
-    } catch (err) {
-      console.error(err);
-      toast({ title: 'Generation Failed', description: 'Could not generate brand identity.', variant: 'destructive' });
+    } catch (err: any) {
+      console.error('[generate-brand] threw', err);
+      toast({
+        title: 'Generation Failed',
+        description: err?.message || 'Could not generate brand identity.',
+        variant: 'destructive',
+      });
     } finally {
       setGenerating(false);
     }
@@ -219,6 +245,18 @@ export function BrandBriefForm({ projectId, onGenerated }: BrandBriefFormProps) 
           </>
         )}
       </Button>
+
+      <Button
+        variant="outline"
+        className="w-full gap-2"
+        onClick={handleSaveToDocs}
+        disabled={saving}
+      >
+        {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+        {savedId ? 'Save Again as New Strategy Document' : 'Save Brief to Strategy Documents'}
+      </Button>
+
+
 
       {/* Results */}
       {result && (
