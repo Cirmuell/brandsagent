@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      brand_guides: {
+        Row: {
+          content: Json
+          created_at: string
+          id: string
+          project_id: string | null
+          strategy_id: string | null
+          updated_at: string
+          version: number
+        }
+        Insert: {
+          content?: Json
+          created_at?: string
+          id?: string
+          project_id?: string | null
+          strategy_id?: string | null
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          content?: Json
+          created_at?: string
+          id?: string
+          project_id?: string | null
+          strategy_id?: string | null
+          updated_at?: string
+          version?: number
+        }
+        Relationships: []
+      }
       design_concepts: {
         Row: {
           colors: Json | null
@@ -191,6 +221,39 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      style_guide_samples: {
+        Row: {
+          analysis: Json | null
+          created_at: string
+          file_name: string | null
+          file_path: string
+          file_type: string | null
+          id: string
+          project_id: string | null
+          thumbnail_url: string | null
+        }
+        Insert: {
+          analysis?: Json | null
+          created_at?: string
+          file_name?: string | null
+          file_path: string
+          file_type?: string | null
+          id?: string
+          project_id?: string | null
+          thumbnail_url?: string | null
+        }
+        Update: {
+          analysis?: Json | null
+          created_at?: string
+          file_name?: string | null
+          file_path?: string
+          file_type?: string | null
+          id?: string
+          project_id?: string | null
+          thumbnail_url?: string | null
+        }
+        Relationships: []
       }
     }
     Views: {
