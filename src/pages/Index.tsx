@@ -149,8 +149,11 @@ export default function Index() {
 
         {!showStrategiesList && !showBrandScore && activeTab === 'uiux' && projectId && (
           <UIUXGenerator projectId={projectId} />
+        {!showStrategiesList && !showBrandScore && activeTab === 'guide' && projectId && (
+          <BrandGuide projectId={projectId} />
         )}
 
+        {!showStrategiesList && !showBrandScore && activeTab === 'settings' && (
         {!showStrategiesList && !showBrandScore && activeTab === 'settings' && (
           <div className="space-y-8">
             <div>
