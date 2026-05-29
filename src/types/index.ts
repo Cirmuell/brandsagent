@@ -1,4 +1,4 @@
-export type NavTab = "dashboard" | "strategy" | "studio" | "uiux" | "settings";
+export type NavTab = "dashboard" | "strategy" | "studio" | "uiux" | "guide" | "settings";
 
 export interface BrandProfile {
   id: string;
