@@ -11,6 +11,7 @@ import { StrategiesList } from '@/components/dashboard/StrategiesList';
 import { BrandScoreView } from '@/components/dashboard/BrandScoreView';
 import { DesignStudio } from '@/components/studio/DesignStudio';
 import { UIUXGenerator } from '@/components/uiux/UIUXGenerator';
+import { BrandGuide } from '@/components/guide/BrandGuide';
 import { BottomNav } from '@/components/BottomNav';
 import { AIProviderSettings } from '@/components/settings/AIProviderSettings';
 import type { NavTab } from '@/types';
@@ -148,6 +149,10 @@ export default function Index() {
 
         {!showStrategiesList && !showBrandScore && activeTab === 'uiux' && projectId && (
           <UIUXGenerator projectId={projectId} />
+        )}
+
+        {!showStrategiesList && !showBrandScore && activeTab === 'guide' && projectId && (
+          <BrandGuide projectId={projectId} />
         )}
 
         {!showStrategiesList && !showBrandScore && activeTab === 'settings' && (

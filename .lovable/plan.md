@@ -1,36 +1,71 @@
-## Root cause
+# Brand Style Guide Feature
 
-The `strategies` table stays empty because `generate-brand` itself is failing (credits, rate limit, missing key, or non-JSON output). The current `catch` block in `BrandBriefForm.handleGenerate` swallows the real error behind a generic "Could not generate brand identity." toast, so `insertStrategyDoc` is never reached and the manual "Save to Strategy Documents" button never renders (it lives inside `{result && …}`).
+A new top-level **Guide** tab that compiles strategy + visual identity into a comprehensive, downloadable Brand Style Guide PDF, with a training section for sample guide references (images/PDFs) that influence both layout and content.
 
-A direct insert into `strategies` with the current `project_id` works fine, confirming the DB/RLS/GRANT path is healthy.
+## 1. New tab & navigation
 
-## Fix
+- Add `guide` to `NavTab` in `src/types/index.ts` and to `BottomNav.tsx` (icon: `BookOpen`).
+- Mount `<BrandGuide projectId={projectId} />` in `src/pages/Index.tsx`.
 
-### 1. Surface the real generation error
-In `src/components/strategy/BrandBriefForm.tsx` `handleGenerate`:
-- Read both `error` and any `data?.error` returned by the edge function.
-- Show the actual message in the destructive toast (e.g. "AI credits exhausted…", "Rate limit exceeded…", "LOVABLE_API_KEY is not configured", "AI did not return structured data").
-- `console.error` the full error for debugging.
+## 2. Database
 
-### 2. Save the brief even when AI fails
-- Move the "Save to Strategy Documents" button out of the `{result && …}` block into the main form area, right under "Generate Brand Identity".
-- `handleSaveToDocs` should work with `result || {}` so it always inserts a row built from the brief, optionally enriched with AI data when present.
-- Keep the existing post-generation auto-save (so successful generations still auto-create a doc).
+New migration:
+- `style_guide_samples` table — `id`, `project_id` (nullable, global library), `file_path`, `file_type`, `analysis` (jsonb: layout patterns, sections, color/typography conventions extracted by AI), `thumbnail_url`, `created_at`. GRANTs + permissive RLS (matches existing project pattern).
+- `brand_guides` table — `id`, `project_id`, `strategy_id`, `content` (jsonb: full structured guide), `version`, `created_at`, `updated_at`. GRANTs + permissive RLS.
+- New storage bucket `style_guide_samples` (public read), policies for insert.
 
-### 3. Add a one-line edge-function diagnostic
-- On generate failure, also log the function response status from `supabase.functions.invoke` so the next failure is immediately attributable in the browser console.
+## 3. Training: sample brand guides
 
-### 4. Verify
-After the change, in the preview:
-- Click Generate with a missing/invalid provider → toast shows the real reason; clicking "Save to Strategy Documents" still creates a row.
-- Click Generate with a working provider → row auto-saved, toast confirms.
-- `SELECT id, name, project_id, updated_at FROM strategies ORDER BY updated_at DESC` shows new rows for the current `project_id`.
+In the Guide tab, a "Train with Sample Brand Guides" panel (mirrors `TrainingUpload` styling):
+- Upload PDFs/images → new edge function `analyze-style-guide`:
+  - Stores file in `style_guide_samples` bucket.
+  - Calls Lovable AI (`google/gemini-2.5-pro`, vision) to extract: section structure, layout patterns, typography rules used, color presentation style, spacing/grid notes, do's/don'ts framing.
+  - Saves structured `analysis` jsonb + a chunked text summary into `knowledge_base` tagged `{ source: 'style_guide_sample', sample_id }` so RAG retrieves it during guide generation.
+- List of uploaded samples with thumbnail + delete.
 
-## Files to edit
+## 4. Guide generation
 
-- `src/components/strategy/BrandBriefForm.tsx` — real error toast, move Save button outside results, allow saving brief-only.
+New edge function `generate-brand-guide`:
+- Inputs: `project_id`.
+- Fetches latest `strategies` row + latest `design_concepts` (logos/palette/typography from Design Studio).
+- RAG: embeds query like "comprehensive brand style guide structure best practices" → pulls top-N chunks from `knowledge_base` including `style_guide_sample` entries → uses them as layout/content reference in the system prompt.
+- Lovable AI (`google/gemini-2.5-pro`) returns structured JSON:
+  ```
+  {
+    cover: { brand_name, tagline, version, date },
+    strategy: { mission, vision, values, archetype, positioning, audience, tone_of_voice, brand_personality, brand_promise },
+    visual: { logos[], palette[], typography{display,body,scale}, imagery_style },
+    usage: { logo_clear_space, logo_min_size, logo_dos, logo_donts, color_usage_rules, color_dos_donts, typography_rules },
+    voice: { tagline, elevator_pitch, sample_headlines[], sample_body_copy[], words_to_use[], words_to_avoid[] }
+  }
+  ```
+- Upserts into `brand_guides`.
+
+## 5. UI: `src/components/guide/BrandGuide.tsx`
+
+- "Generate Brand Style Guide" button (disabled if no strategy or no design concepts; show inline link to fix).
+- Renders the generated guide on-screen as scrollable sectioned preview (Swiss style, B&W, no rounded corners) — Cover, Strategy, Logo System, Color Palette, Typography, Usage Guidelines, Voice & Messaging.
+- "Download PDF" button using `jsPDF` + `html2canvas` (same pattern as `StyleGuideExport.tsx`): one section per page, footer pagination, cover page, includes Visual Elements / Psychological Impact / Best Use Cases per logo concept (already in StyleGuideExport — reuse helpers).
+- Sub-components: `GuideCover`, `GuideStrategy`, `GuideVisual`, `GuideUsage`, `GuideVoice`, `SampleTrainer`.
+
+## 6. Files
+
+**New**
+- `src/components/guide/BrandGuide.tsx`
+- `src/components/guide/SampleTrainer.tsx`
+- `src/components/guide/sections/` (Cover, Strategy, Visual, Usage, Voice)
+- `src/components/guide/BrandGuidePDF.tsx` (PDF renderer, shared styles with StyleGuideExport)
+- `supabase/functions/analyze-style-guide/index.ts`
+- `supabase/functions/generate-brand-guide/index.ts`
+- Migration: `style_guide_samples`, `brand_guides`, storage bucket + policies
+
+**Edited**
+- `src/types/index.ts` — add `'guide'` to `NavTab`
+- `src/components/BottomNav.tsx` — add Guide entry
+- `src/pages/Index.tsx` — route `guide` tab
+- `supabase/config.toml` — `verify_jwt = false` for two new functions
 
 ## Out of scope
-
-- Changes to `generate-brand` itself, AI provider config, or the diff dialog flow.
-- Schema changes to `strategies`.
+- Editing the generated guide inline (read-only this iteration; regenerate to change).
+- Versioning UI (schema supports it; only "latest" is shown).
+- Changing existing `StyleGuideExport` in Design Studio.
