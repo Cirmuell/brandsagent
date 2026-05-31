@@ -420,6 +420,14 @@ function ListField({ label, items }: { label: string; items?: string[] }) {
 
 /* ---------- PDF pages (inline styles, A4) ---------- */
 function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
+  const tpl = guide.template || 'editorial';
+  const accent = tpl === 'magazine' ? '#e8472b' : '#0a0a0a';
+  const sectionStyle = tpl === 'minimal'
+    ? { fontSize: '10px', letterSpacing: '0.32em', textTransform: 'uppercase' as const, color: '#0a0a0a', fontWeight: 700, borderBottom: '1px solid #d4d4d4', paddingBottom: '10px', marginBottom: '28px' }
+    : tpl === 'magazine'
+    ? { fontSize: '11px', letterSpacing: '0.34em', textTransform: 'uppercase' as const, color: '#fff', backgroundColor: accent, fontWeight: 900, padding: '12px 16px', marginBottom: '28px' }
+    : { fontSize: '10px', letterSpacing: '0.32em', textTransform: 'uppercase' as const, color: '#0a0a0a', fontWeight: 800, borderBottom: '2px solid #0a0a0a', paddingBottom: '10px', marginBottom: '28px' };
+
   const S = {
     page: {
       width: '794px', minHeight: '1123px', padding: '64px 72px',
@@ -428,10 +436,11 @@ function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
       position: 'relative' as const, pageBreakAfter: 'always' as const,
     },
     eyebrow: { fontSize: '9px', letterSpacing: '0.28em', textTransform: 'uppercase' as const, color: '#8a8a8a', fontWeight: 700, margin: 0 },
-    section: { fontSize: '10px', letterSpacing: '0.32em', textTransform: 'uppercase' as const, color: '#0a0a0a', fontWeight: 800, borderBottom: '2px solid #0a0a0a', paddingBottom: '10px', marginBottom: '28px' },
+    section: sectionStyle,
     label: { fontSize: '8px', letterSpacing: '0.22em', textTransform: 'uppercase' as const, color: '#999', fontWeight: 700, marginBottom: '6px' },
     body: { fontSize: '11px', lineHeight: 1.65, color: '#2a2a2a', margin: 0 },
     footer: { position: 'absolute' as const, bottom: '32px', left: '72px', right: '72px', display: 'flex', justifyContent: 'space-between', fontSize: '8px', letterSpacing: '0.2em', textTransform: 'uppercase' as const, color: '#bbb' },
+    accent,
   };
 
   const pages: React.ReactNode[] = [];
