@@ -474,7 +474,8 @@ function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
       <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: '995px' }}>
         <div>
           <p style={S.eyebrow}>Brand Style Guide</p>
-          <div style={{ height: '2px', backgroundColor: '#0a0a0a', width: '64px', margin: '16px 0 32px' }} />
+          <div style={{ height: tpl === 'magazine' ? '6px' : '2px', backgroundColor: accent, width: tpl === 'magazine' ? '120px' : '64px', margin: '16px 0 32px' }} />
+
         </div>
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
           <h1 style={{ fontSize: '72px', fontWeight: 900, margin: 0, letterSpacing: '-2.5px', lineHeight: 0.95 }}>{brand}</h1>
