@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Download, Loader2, Sparkles, FileText } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { SampleTrainer } from './SampleTrainer';
@@ -9,8 +11,26 @@ interface BrandGuideProps {
   projectId: string;
 }
 
+type TemplateId = 'editorial' | 'minimal' | 'magazine';
+type SectionId = 'strategy' | 'visual' | 'usage' | 'voice';
+
+const SECTIONS: { id: SectionId; label: string; desc: string }[] = [
+  { id: 'strategy', label: 'Brand Strategy', desc: 'Mission, vision, values, archetype, positioning' },
+  { id: 'visual', label: 'Visual Identity', desc: 'Logo, palette, typography, imagery' },
+  { id: 'usage', label: 'Usage Guidelines', desc: 'Clear space, do\u2019s & don\u2019ts, color rules' },
+  { id: 'voice', label: 'Voice & Messaging', desc: 'Tagline, pitch, sample copy, vocabulary' },
+];
+
+const TEMPLATES: { id: TemplateId; label: string; desc: string }[] = [
+  { id: 'editorial', label: 'Editorial Swiss', desc: 'Calm, structured, magazine-grade. Long-form, considered.' },
+  { id: 'minimal', label: 'Modern Minimal', desc: 'Crisp, bullet-led, scannable. Every line earns its place.' },
+  { id: 'magazine', label: 'Bold Magazine', desc: 'Confident, expressive, brand-led storytelling.' },
+];
+
 interface BrandGuideContent {
   cover?: { brand_name?: string; tagline?: string; version?: string; date?: string };
+  template?: TemplateId;
+// ... keep existing code (BrandGuideContent interface body)
   strategy?: {
     mission?: string; vision?: string; values?: string[];
     archetype_primary?: string; archetype_secondary?: string;
@@ -37,41 +57,86 @@ interface BrandGuideContent {
   };
 }
 
+interface BrandOption {
+  project_id: string;
+  brand_name: string;
+}
+
 export function BrandGuide({ projectId }: BrandGuideProps) {
   const [guide, setGuide] = useState<BrandGuideContent | null>(null);
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const [hasStrategy, setHasStrategy] = useState(false);
+  const [brands, setBrands] = useState<BrandOption[]>([]);
+  const [selectedProjectId, setSelectedProjectId] = useState<string>(projectId);
+  const [sections, setSections] = useState<Set<SectionId>>(new Set(['strategy', 'visual', 'usage', 'voice']));
+  const [template, setTemplate] = useState<TemplateId>('editorial');
   const guideRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
+  // Load all available brands (strategies)
   useEffect(() => {
+    (async () => {
+      const { data } = await supabase
+        .from('strategies')
+        .select('project_id, name, projects(name)')
+        .not('project_id', 'is', null);
+      const opts: BrandOption[] = (data || []).map((r: any) => ({
+        project_id: r.project_id,
+        brand_name: r.name || r.projects?.name || 'Untitled Brand',
+      }));
+      setBrands(opts);
+      if (opts.length && !opts.find(o => o.project_id === selectedProjectId)) {
+        setSelectedProjectId(opts[0].project_id);
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Load latest guide for selected brand
+  useEffect(() => {
+    if (!selectedProjectId) return;
     (async () => {
       const { data } = await supabase
         .from('brand_guides')
         .select('content')
-        .eq('project_id', projectId)
+        .eq('project_id', selectedProjectId)
         .order('version', { ascending: false })
         .limit(1)
         .maybeSingle();
-      if (data?.content) setGuide(data.content as BrandGuideContent);
-
-      const { data: s } = await supabase
-        .from('strategies').select('id').eq('project_id', projectId).maybeSingle();
-      setHasStrategy(!!s);
+      setGuide(data?.content ? (data.content as BrandGuideContent) : null);
     })();
-  }, [projectId]);
+  }, [selectedProjectId]);
+
+  const toggleSection = (id: SectionId) => {
+    setSections(prev => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  };
 
   const handleGenerate = async () => {
+    if (!selectedProjectId) {
+      toast({ title: 'Select a brand', description: 'Pick a brand strategy first.', variant: 'destructive' });
+      return;
+    }
+    if (sections.size === 0) {
+      toast({ title: 'Select sections', description: 'Choose at least one section to include.', variant: 'destructive' });
+      return;
+    }
     setLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke('generate-brand-guide', {
-        body: { project_id: projectId },
+        body: {
+          project_id: selectedProjectId,
+          sections: Array.from(sections),
+          template,
+        },
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       setGuide(data.guide.content);
-      toast({ title: 'Brand Guide Generated', description: 'Your comprehensive guide is ready.' });
+      toast({ title: 'Brand Guide Generated', description: 'Your guide is ready.' });
     } catch (e: any) {
       console.error(e);
       toast({ title: 'Generation Failed', description: e.message || 'Unknown error', variant: 'destructive' });
@@ -134,24 +199,82 @@ export function BrandGuide({ projectId }: BrandGuideProps) {
         </p>
       </div>
 
-      <SampleTrainer projectId={projectId} />
+      <SampleTrainer projectId={selectedProjectId || projectId} />
 
-      <div className="border border-border p-6 space-y-4">
+      <div className="border border-border p-6 space-y-6">
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 bg-foreground text-background flex items-center justify-center shrink-0">
             <FileText className="h-5 w-5" />
           </div>
           <div className="flex-1">
-            <h3 className="font-bold text-sm">Generate Comprehensive Brand Guide</h3>
+            <h3 className="font-bold text-sm">Configure & Generate</h3>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Combines your strategy, visual identity, usage rules and voice into one document.
-              {!hasStrategy && ' Create a strategy first.'}
+              Choose the brand, the sections to include, and the output template.
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          <Button onClick={handleGenerate} disabled={loading || !hasStrategy} className="gap-2">
+        {/* Brand selector */}
+        <div className="space-y-2">
+          <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-muted-foreground">1. Brand</p>
+          <Select value={selectedProjectId} onValueChange={setSelectedProjectId}>
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder="Select a brand strategy" />
+            </SelectTrigger>
+            <SelectContent>
+              {brands.length === 0 && <SelectItem value="__none" disabled>No brand strategies found</SelectItem>}
+              {brands.map(b => (
+                <SelectItem key={b.project_id} value={b.project_id}>{b.brand_name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Section selector */}
+        <div className="space-y-2">
+          <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-muted-foreground">2. Sections to Include</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {SECTIONS.map(s => {
+              const checked = sections.has(s.id);
+              return (
+                <label
+                  key={s.id}
+                  className={`flex items-start gap-3 border p-3 cursor-pointer transition-colors ${checked ? 'border-foreground bg-foreground/[0.03]' : 'border-border hover:border-foreground/40'}`}
+                >
+                  <Checkbox checked={checked} onCheckedChange={() => toggleSection(s.id)} className="mt-0.5" />
+                  <div>
+                    <p className="text-xs font-bold">{s.label}</p>
+                    <p className="text-[10px] text-muted-foreground leading-snug mt-0.5">{s.desc}</p>
+                  </div>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Template selector */}
+        <div className="space-y-2">
+          <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-muted-foreground">3. Output Template</p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            {TEMPLATES.map(t => {
+              const active = template === t.id;
+              return (
+                <button
+                  type="button"
+                  key={t.id}
+                  onClick={() => setTemplate(t.id)}
+                  className={`text-left border p-3 transition-colors ${active ? 'border-foreground bg-foreground text-background' : 'border-border hover:border-foreground/40'}`}
+                >
+                  <p className="text-xs font-bold">{t.label}</p>
+                  <p className={`text-[10px] leading-snug mt-0.5 ${active ? 'text-background/80' : 'text-muted-foreground'}`}>{t.desc}</p>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-2 pt-2 border-t border-border">
+          <Button onClick={handleGenerate} disabled={loading || !selectedProjectId} className="gap-2">
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
             {loading ? 'Generating...' : guide ? 'Regenerate Guide' : 'Generate Brand Guide'}
           </Button>
