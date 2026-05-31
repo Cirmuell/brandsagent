@@ -6,11 +6,23 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+const TEMPLATE_GUIDANCE: Record<string, string> = {
+  editorial: 'EDITORIAL SWISS: Calm, structured, magazine-grade. Long-form prose, generous whitespace tone. Use precise, considered language. Section depth over breadth.',
+  minimal: 'MODERN MINIMAL: Crisp, concise, founder-friendly. Short punchy sentences, bullet-led, scannable. Avoid filler — every line earns its place.',
+  magazine: 'BOLD MAGAZINE: Confident, expressive, brand-led storytelling. Strong opening statements per section, evocative phrasing, slightly louder voice.',
+};
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
 
   try {
-    const { project_id } = await req.json();
+    const body = await req.json();
+    const project_id: string | undefined = body.project_id;
+    const sections: string[] = Array.isArray(body.sections) && body.sections.length
+      ? body.sections
+      : ['strategy', 'visual', 'usage', 'voice'];
+    const template: string = body.template && TEMPLATE_GUIDANCE[body.template] ? body.template : 'editorial';
+
     if (!project_id) throw new Error('project_id required');
 
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
@@ -21,84 +33,75 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     );
 
-    // Fetch strategy + design concepts
     const { data: strategy } = await supabase
       .from('strategies').select('*').eq('project_id', project_id).maybeSingle();
-    if (!strategy) throw new Error('No strategy found for this project. Create a strategy first.');
+    if (!strategy) throw new Error('No strategy found for this brand. Create a strategy first.');
 
     const { data: concepts } = await supabase
       .from('design_concepts').select('*').eq('project_id', project_id).order('created_at', { ascending: false });
 
-    // Pull style-guide samples (RAG context)
-    const { data: samples } = await supabase
-      .from('knowledge_base')
-      .select('content')
-      .filter('metadata->>source', 'eq', 'style_guide_sample')
-      .limit(5);
+    // Only include the logo that was uploaded for analysis (has vector_data.analysis).
+    // Fallback: first logo concept with an image_url. Always single logo, never the full list.
+    const allLogos = (concepts || []).filter((c: any) => c.type === 'logo');
+    const analyzedLogo = allLogos.find((c: any) => c.vector_data?.analysis && c.image_url)
+      || allLogos.find((c: any) => c.image_url)
+      || null;
 
-    const sampleContext = (samples || []).map((s, i) => `--- Sample ${i + 1} ---\n${s.content}`).join('\n\n');
+    const logos = analyzedLogo ? [{
+      title: analyzedLogo.title,
+      description: analyzedLogo.description,
+      rationale: analyzedLogo.rationale,
+      image_url: analyzedLogo.image_url,
+      analysis: analyzedLogo.vector_data?.analysis || null,
+    }] : [];
 
-    // Aggregate visual identity from latest concepts
-    const logos = (concepts || []).filter((c: any) => c.type === 'logo').slice(0, 4).map((c: any) => ({
-      title: c.title, description: c.description, rationale: c.rationale, image_url: c.image_url,
-    }));
     const latestWithColors = (concepts || []).find((c: any) => Array.isArray(c.colors) && c.colors.length > 0);
     const latestWithType = (concepts || []).find((c: any) => c.typography && Object.keys(c.typography).length > 0);
     const palette = latestWithColors?.colors || [];
     const typography = latestWithType?.typography || {};
 
-    const systemPrompt = `You are a senior brand strategist + design director creating a comprehensive Brand Style Guide. Output a single JSON object — no prose, no markdown fences.
+    // RAG context from style guide samples
+    const { data: samples } = await supabase
+      .from('knowledge_base')
+      .select('content')
+      .filter('metadata->>source', 'eq', 'style_guide_sample')
+      .limit(5);
+    const sampleContext = (samples || []).map((s, i) => `--- Sample ${i + 1} ---\n${s.content}`).join('\n\n');
 
-GROUND every output in the provided brand strategy. If style-guide samples are provided, mirror their STRUCTURE and DEPTH (sections, tone, level of specificity), not their content.
+    const sectionList = sections.join(', ');
 
-Required JSON shape:
-{
-  "cover": { "brand_name": string, "tagline": string, "version": "1.0", "date": "${new Date().toISOString().slice(0,10)}" },
-  "strategy": {
-    "mission": string, "vision": string, "values": string[], "archetype_primary": string, "archetype_secondary": string,
-    "positioning_statement": string, "audience": string, "tone_of_voice": string[],
-    "brand_personality": string, "brand_promise": string
-  },
-  "visual": {
-    "logo_overview": string,
-    "logos": [{ "title": string, "description": string, "rationale": string, "image_url": string|null }],
-    "palette": [{ "name": string, "hex": string, "role": string, "psychology": string }],
-    "typography": { "display": string, "body": string, "scale": string, "rationale": string },
-    "imagery_style": string
-  },
-  "usage": {
-    "logo_clear_space": string,
-    "logo_min_size": string,
-    "logo_dos": string[],
-    "logo_donts": string[],
-    "color_usage_rules": string,
-    "color_dos": string[],
-    "color_donts": string[],
-    "typography_rules": string
-  },
-  "voice": {
-    "tagline": string,
-    "elevator_pitch": string,
-    "sample_headlines": string[],
-    "sample_body_copy": string[],
-    "words_to_use": string[],
-    "words_to_avoid": string[]
-  }
-}
+    const systemPrompt = `You are a senior brand strategist + design director creating a comprehensive Brand Style Guide.
+Output ONE JSON object — no prose, no markdown fences.
 
-Be specific, premium, and editorial. 4-6 items in any list. No filler.`;
+TEMPLATE STYLE: ${TEMPLATE_GUIDANCE[template]}
+
+INCLUDE ONLY THESE SECTIONS: ${sectionList}. Omit every other top-level section entirely (do not emit empty objects).
+
+ALWAYS include "cover" with brand_name, tagline, version "1.0", date "${new Date().toISOString().slice(0,10)}", template "${template}".
+
+Possible section shapes (only emit the ones requested):
+"strategy": { mission, vision, values[], archetype_primary, archetype_secondary, positioning_statement, audience, tone_of_voice[], brand_personality, brand_promise }
+"visual":   { logo_overview, logos[{title,description,rationale,image_url}], palette[{name,hex,role,psychology}], typography{display,body,scale,rationale}, imagery_style }
+"usage":    { logo_clear_space, logo_min_size, logo_dos[], logo_donts[], color_usage_rules, color_dos[], color_donts[], typography_rules }
+"voice":    { tagline, elevator_pitch, sample_headlines[], sample_body_copy[], words_to_use[], words_to_avoid[] }
+
+Rules:
+- GROUND every line in the provided brand strategy + visual identity.
+- "visual.logos" must contain exactly ONE entry — the provided uploaded/analyzed logo. Do NOT invent additional logos.
+- Lists: 4–6 items. No filler.
+- If style-guide samples are provided, mirror their structure/depth — not their content.`;
 
     const userPrompt = `BRAND STRATEGY:
 ${JSON.stringify(strategy, null, 2)}
 
-VISUAL IDENTITY (from Design Studio):
-Logos: ${JSON.stringify(logos, null, 2)}
+VISUAL IDENTITY (Design Studio):
+Primary Logo (analyzed/uploaded): ${JSON.stringify(logos[0] || null, null, 2)}
 Palette: ${JSON.stringify(palette, null, 2)}
 Typography: ${JSON.stringify(typography, null, 2)}
 
 ${sampleContext ? `STYLE GUIDE REFERENCE SAMPLES (mirror structure & depth, not content):\n${sampleContext}\n` : ''}
 
-Generate the complete Brand Style Guide JSON now.`;
+Generate the Brand Style Guide JSON now. Sections requested: ${sectionList}. Template: ${template}.`;
 
     const aiRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
@@ -128,25 +131,36 @@ Generate the complete Brand Style Guide JSON now.`;
       throw new Error('AI returned invalid JSON');
     }
 
-    // Backfill logo image_url with actual concept urls
-    if (content.visual?.logos && Array.isArray(content.visual.logos)) {
-      content.visual.logos = content.visual.logos.map((l: any, i: number) => ({
-        ...l, image_url: l.image_url || logos[i]?.image_url || null,
-      }));
+    // Enforce single logo + correct image_url
+    if (content.visual) {
+      if (logos[0]) {
+        const aiLogo = Array.isArray(content.visual.logos) ? content.visual.logos[0] : null;
+        content.visual.logos = [{
+          title: aiLogo?.title || logos[0].title,
+          description: aiLogo?.description || logos[0].description,
+          rationale: aiLogo?.rationale || logos[0].rationale,
+          image_url: logos[0].image_url,
+        }];
+      } else {
+        content.visual.logos = [];
+      }
     }
 
-    // Get existing latest for versioning
+    // Enforce only requested sections
+    const allowed = new Set(['cover', 'template', ...sections]);
+    for (const k of Object.keys(content)) {
+      if (!allowed.has(k)) delete content[k];
+    }
+    content.template = template;
+
     const { data: existing } = await supabase
       .from('brand_guides').select('id, version').eq('project_id', project_id)
       .order('version', { ascending: false }).limit(1).maybeSingle();
-
     const nextVersion = (existing?.version || 0) + 1;
 
     const { data: guide, error: insErr } = await supabase
       .from('brand_guides')
-      .insert({
-        project_id, strategy_id: strategy.id, content, version: nextVersion,
-      })
+      .insert({ project_id, strategy_id: strategy.id, content, version: nextVersion })
       .select().single();
     if (insErr) throw new Error(`DB insert failed: ${insErr.message}`);
 
