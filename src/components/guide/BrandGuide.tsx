@@ -62,16 +62,42 @@ interface BrandOption {
   brand_name: string;
 }
 
+const STORAGE_KEY = 'brand-guide-config';
+
+interface SavedConfig {
+  projectId: string;
+  sections: SectionId[];
+  template: TemplateId;
+}
+
+function loadConfig(): SavedConfig | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
+}
+function saveConfig(c: SavedConfig) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(c)); } catch {}
+}
+
 export function BrandGuide({ projectId }: BrandGuideProps) {
+  const initial = loadConfig();
   const [guide, setGuide] = useState<BrandGuideContent | null>(null);
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [brands, setBrands] = useState<BrandOption[]>([]);
-  const [selectedProjectId, setSelectedProjectId] = useState<string>(projectId);
-  const [sections, setSections] = useState<Set<SectionId>>(new Set(['strategy', 'visual', 'usage', 'voice']));
-  const [template, setTemplate] = useState<TemplateId>('editorial');
+  const [selectedProjectId, setSelectedProjectId] = useState<string>(initial?.projectId || projectId);
+  const [sections, setSections] = useState<Set<SectionId>>(
+    new Set(initial?.sections?.length ? initial.sections : ['strategy', 'visual', 'usage', 'voice'])
+  );
+  const [template, setTemplate] = useState<TemplateId>(initial?.template || 'editorial');
   const guideRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
+
+  // Persist selections whenever they change
+  useEffect(() => {
+    saveConfig({ projectId: selectedProjectId, sections: Array.from(sections), template });
+  }, [selectedProjectId, sections, template]);
 
   // Load all available brands (strategies)
   useEffect(() => {
@@ -106,6 +132,7 @@ export function BrandGuide({ projectId }: BrandGuideProps) {
       setGuide(data?.content ? (data.content as BrandGuideContent) : null);
     })();
   }, [selectedProjectId]);
+
 
   const toggleSection = (id: SectionId) => {
     setSections(prev => {
