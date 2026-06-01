@@ -434,6 +434,9 @@ function GuidePreview({ guide }: { guide: BrandGuideContent }) {
       )}
     </div>
   );
+}
+
+
 
 /* ---------- Live template preview (mini A4 mock) ---------- */
 function TemplatePreview({
