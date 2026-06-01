@@ -29,35 +29,8 @@ const TEMPLATES: { id: TemplateId; label: string; desc: string }[] = [
   { id: 'magazine', label: 'Bold Magazine', desc: 'Confident, expressive, brand-led storytelling.' },
 ];
 
-interface BrandGuideContent {
-  cover?: { brand_name?: string; tagline?: string; version?: string; date?: string };
-  template?: TemplateId;
-// ... keep existing code (BrandGuideContent interface body)
-  strategy?: {
-    mission?: string; vision?: string; values?: string[];
-    archetype_primary?: string; archetype_secondary?: string;
-    positioning_statement?: string; audience?: string;
-    tone_of_voice?: string[]; brand_personality?: string; brand_promise?: string;
-  };
-  visual?: {
-    logo_overview?: string;
-    logos?: { title?: string; description?: string; rationale?: string; image_url?: string | null }[];
-    palette?: { name?: string; hex?: string; role?: string; psychology?: string }[];
-    typography?: { display?: string; body?: string; scale?: string; rationale?: string };
-    imagery_style?: string;
-  };
-  usage?: {
-    logo_clear_space?: string; logo_min_size?: string;
-    logo_dos?: string[]; logo_donts?: string[];
-    color_usage_rules?: string; color_dos?: string[]; color_donts?: string[];
-    typography_rules?: string;
-  };
-  voice?: {
-    tagline?: string; elevator_pitch?: string;
-    sample_headlines?: string[]; sample_body_copy?: string[];
-    words_to_use?: string[]; words_to_avoid?: string[];
-  };
-}
+// BrandGuideContent type is imported from BrandGuidePDF.tsx
+
 
 interface BrandOption {
   project_id: string;
