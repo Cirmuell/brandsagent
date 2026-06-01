@@ -192,11 +192,13 @@ Generate the Brand Style Guide JSON now. Sections requested: ${sectionList}. Tem
     }
 
     // Enforce only requested sections
-    const allowed = new Set(['cover', 'template', ...sections]);
+    const allowed = new Set(['cover', 'template', 'style_dna', ...sections]);
     for (const k of Object.keys(content)) {
       if (!allowed.has(k)) delete content[k];
     }
     content.template = template;
+    if (style_dna) content.style_dna = style_dna;
+
 
     const { data: existing } = await supabase
       .from('brand_guides').select('id, version').eq('project_id', project_id)
