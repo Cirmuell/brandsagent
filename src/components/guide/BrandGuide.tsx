@@ -433,27 +433,6 @@ function TemplatePreview({
 }
 
 
-function Field({ label, v }: { label: string; v?: string }) {
-  if (!v) return null;
-  return (
-    <div>
-      <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-muted-foreground">{label}</p>
-      <p className="text-sm leading-relaxed mt-0.5">{v}</p>
-    </div>
-  );
-}
-
-function ListField({ label, items }: { label: string; items?: string[] }) {
-  if (!items || items.length === 0) return null;
-  return (
-    <div>
-      <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-muted-foreground mb-1">{label}</p>
-      <ul className="text-sm space-y-0.5">
-        {items.map((it, i) => <li key={i} className="leading-relaxed">— {it}</li>)}
-      </ul>
-    </div>
-  );
-}
 
 /* ---------- Scaled on-screen preview using the actual PDF renderer ---------- */
 function GeneratedGuidePreview({ guide }: { guide: BrandGuideContent }) {
