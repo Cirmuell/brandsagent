@@ -60,15 +60,50 @@ serve(async (req) => {
     const palette = latestWithColors?.colors || [];
     const typography = latestWithType?.typography || {};
 
-    // RAG context from style guide samples
-    const { data: samples } = await supabase
-      .from('knowledge_base')
-      .select('content')
-      .filter('metadata->>source', 'eq', 'style_guide_sample')
-      .limit(5);
-    const sampleContext = (samples || []).map((s, i) => `--- Sample ${i + 1} ---\n${s.content}`).join('\n\n');
+    // Pull structured sample analyses (project-scoped first, then global)
+    const { data: scopedSamples } = await supabase
+      .from('style_guide_samples')
+      .select('analysis, file_name')
+      .eq('project_id', project_id)
+      .order('created_at', { ascending: false })
+      .limit(3);
+    let sampleRows = scopedSamples || [];
+    if (sampleRows.length < 3) {
+      const { data: globalSamples } = await supabase
+        .from('style_guide_samples')
+        .select('analysis, file_name')
+        .is('project_id', null)
+        .order('created_at', { ascending: false })
+        .limit(3 - sampleRows.length);
+      sampleRows = [...sampleRows, ...(globalSamples || [])];
+    }
+
+    // Build style_dna — aggregated, structured DNA from sample analyses
+    const pick = (k: string) => sampleRows.map((s: any) => s.analysis?.[k]).filter(Boolean);
+    const joined = (k: string) => pick(k).join(' · ').slice(0, 600);
+    const style_dna = sampleRows.length ? {
+      sources: sampleRows.length,
+      visual_style: pick('visual_style')[0] || '',
+      layout_patterns: joined('layout_patterns'),
+      typography_style: joined('typography_style'),
+      color_presentation: joined('color_presentation'),
+      logo_usage_rules: joined('logo_usage_rules'),
+      sections_seen: Array.from(new Set(sampleRows.flatMap((s: any) => s.analysis?.sections || []))).slice(0, 16),
+      summaries: pick('summary').slice(0, 3),
+    } : null;
+
+    const sampleContext = style_dna ? `STYLE DNA (learned from ${style_dna.sources} uploaded sample(s)):
+Overall Visual Style: ${style_dna.visual_style}
+Layout Patterns: ${style_dna.layout_patterns}
+Typography Approach: ${style_dna.typography_style}
+Color Presentation: ${style_dna.color_presentation}
+Logo Usage Conventions: ${style_dna.logo_usage_rules}
+Sections Frequently Used: ${style_dna.sections_seen.join(', ')}
+Sample Summaries:
+${style_dna.summaries.map((s: string, i: number) => `(${i + 1}) ${s}`).join('\n')}` : '';
 
     const sectionList = sections.join(', ');
+
 
     const systemPrompt = `You are a senior brand strategist + design director creating a comprehensive Brand Style Guide.
 Output ONE JSON object — no prose, no markdown fences.
@@ -89,7 +124,17 @@ Rules:
 - GROUND every line in the provided brand strategy + visual identity.
 - "visual.logos" must contain exactly ONE entry — the provided uploaded/analyzed logo. Do NOT invent additional logos.
 - Lists: 4–6 items. No filler.
-- If style-guide samples are provided, mirror their structure/depth — not their content.`;
+- Write like a published brand guideline (Spotify, Notion, Mailchimp, Linear). Avoid generic filler. Use confident, specific copy. Each strategy field should be 1–3 polished sentences, not a paragraph dump.
+- For "usage.logo_clear_space": describe in measured terms ("a margin equal to the height of the wordmark's cap-height on all sides").
+- For "usage.logo_min_size": give a concrete pixel/mm number.
+- For palette: provide 4–6 colors; for each, set role to one of Primary / Secondary / Accent / Neutral / Background, and give a 1-sentence psychology note.
+- For typography: name a real, widely-available typeface (e.g. "Inter", "Playfair Display", "Archivo Black"). Provide a 1-sentence rationale.
+${style_dna ? `
+STYLE DNA — the user uploaded reference brand guides. Mirror their STRUCTURE, DEPTH, and TONE (not their content):
+- Visual style to emulate: ${style_dna.visual_style}
+- Sections those guides emphasize: ${style_dna.sections_seen.join(', ')}
+- Their layout/typography/color presentation conventions are described in the user message — let them shape your level of detail.` : ''}`;
+
 
     const userPrompt = `BRAND STRATEGY:
 ${JSON.stringify(strategy, null, 2)}
@@ -147,11 +192,13 @@ Generate the Brand Style Guide JSON now. Sections requested: ${sectionList}. Tem
     }
 
     // Enforce only requested sections
-    const allowed = new Set(['cover', 'template', ...sections]);
+    const allowed = new Set(['cover', 'template', 'style_dna', ...sections]);
     for (const k of Object.keys(content)) {
       if (!allowed.has(k)) delete content[k];
     }
     content.template = template;
+    if (style_dna) content.style_dna = style_dna;
+
 
     const { data: existing } = await supabase
       .from('brand_guides').select('id, version').eq('project_id', project_id)
