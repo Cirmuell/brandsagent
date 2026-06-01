@@ -555,214 +555,26 @@ function ListField({ label, items }: { label: string; items?: string[] }) {
   );
 }
 
-/* ---------- PDF pages (inline styles, A4) ---------- */
-function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
-  const tpl = guide.template || 'editorial';
-  const accent = tpl === 'magazine' ? '#e8472b' : '#0a0a0a';
-  const sectionStyle = tpl === 'minimal'
-    ? { fontSize: '10px', letterSpacing: '0.32em', textTransform: 'uppercase' as const, color: '#0a0a0a', fontWeight: 700, borderBottom: '1px solid #d4d4d4', paddingBottom: '10px', marginBottom: '28px' }
-    : tpl === 'magazine'
-    ? { fontSize: '11px', letterSpacing: '0.34em', textTransform: 'uppercase' as const, color: '#fff', backgroundColor: accent, fontWeight: 900, padding: '12px 16px', marginBottom: '28px' }
-    : { fontSize: '10px', letterSpacing: '0.32em', textTransform: 'uppercase' as const, color: '#0a0a0a', fontWeight: 800, borderBottom: '2px solid #0a0a0a', paddingBottom: '10px', marginBottom: '28px' };
-
-  const S = {
-    page: {
-      width: '794px', minHeight: '1123px', padding: '64px 72px',
-      boxSizing: 'border-box' as const, backgroundColor: '#ffffff',
-      color: '#0a0a0a', fontFamily: 'Helvetica, Arial, sans-serif',
-      position: 'relative' as const, pageBreakAfter: 'always' as const,
-    },
-    eyebrow: { fontSize: '9px', letterSpacing: '0.28em', textTransform: 'uppercase' as const, color: '#8a8a8a', fontWeight: 700, margin: 0 },
-    section: sectionStyle,
-    label: { fontSize: '8px', letterSpacing: '0.22em', textTransform: 'uppercase' as const, color: '#999', fontWeight: 700, marginBottom: '6px' },
-    body: { fontSize: '11px', lineHeight: 1.65, color: '#2a2a2a', margin: 0 },
-    footer: { position: 'absolute' as const, bottom: '32px', left: '72px', right: '72px', display: 'flex', justifyContent: 'space-between', fontSize: '8px', letterSpacing: '0.2em', textTransform: 'uppercase' as const, color: '#bbb' },
-    accent,
-  };
-
-  const pages: React.ReactNode[] = [];
-  const brand = guide.cover?.brand_name || 'Brand';
-
-  const Footer = ({ n }: { n: number }) => (
-    <div style={S.footer}><span>{brand} — Brand Style Guide</span><span>{String(n).padStart(2, '0')}</span></div>
-  );
-
-  const Row = ({ label, v }: { label: string; v?: string }) => v ? (
-    <div style={{ marginBottom: '18px' }}>
-      <p style={S.label}>{label}</p>
-      <p style={S.body}>{v}</p>
-    </div>
-  ) : null;
-
-  const List = ({ label, items }: { label: string; items?: string[] }) => items && items.length ? (
-    <div style={{ marginBottom: '18px' }}>
-      <p style={S.label}>{label}</p>
-      <ul style={{ margin: 0, padding: 0, listStyle: 'none' }}>
-        {items.map((it, i) => <li key={i} style={{ ...S.body, marginBottom: '4px' }}>— {it}</li>)}
-      </ul>
-    </div>
-  ) : null;
-
-  let p = 1;
-
-  // COVER
-  pages.push(
-    <section key="cover" className="pdf-page" style={S.page}>
-      <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: '995px' }}>
-        <div>
-          <p style={S.eyebrow}>Brand Style Guide</p>
-          <div style={{ height: tpl === 'magazine' ? '6px' : '2px', backgroundColor: accent, width: tpl === 'magazine' ? '120px' : '64px', margin: '16px 0 32px' }} />
-
-        </div>
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-          <h1 style={{ fontSize: '72px', fontWeight: 900, margin: 0, letterSpacing: '-2.5px', lineHeight: 0.95 }}>{brand}</h1>
-          {guide.cover?.tagline && <p style={{ fontSize: '18px', color: '#555', margin: '20px 0 0', fontWeight: 300 }}>{guide.cover.tagline}</p>}
-        </div>
-        <div style={{ borderTop: '1px solid #e5e5e5', paddingTop: '20px', display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '24px' }}>
-          <div><p style={S.label}>Document</p><p style={{ ...S.body, fontWeight: 600 }}>Brand Guide v{guide.cover?.version || '1.0'}</p></div>
-          <div><p style={S.label}>Issued</p><p style={{ ...S.body, fontWeight: 600 }}>{guide.cover?.date || new Date().toISOString().slice(0, 10)}</p></div>
-          <div><p style={S.label}>Prepared by</p><p style={{ ...S.body, fontWeight: 600 }}>BrandsAgent</p></div>
+/* ---------- Scaled on-screen preview using the actual PDF renderer ---------- */
+function GeneratedGuidePreview({ guide }: { guide: BrandGuideContent }) {
+  const dna = guide.style_dna;
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-muted-foreground">Generated Guide</p>
+        <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+          <Wand2 className="h-3 w-3" />
+          {dna?.sources
+            ? <span>Learning from {dna.sources} sample{dna.sources > 1 ? 's' : ''}{dna.visual_style ? ` · ${dna.visual_style.slice(0, 60)}` : ''}</span>
+            : <span>No samples — using default modern guideline patterns</span>}
         </div>
       </div>
-      <Footer n={p++} />
-    </section>
+      <div className="border border-border bg-muted/30 p-4 overflow-x-auto">
+        <div className="flex gap-4 min-w-min" style={{ transform: 'scale(0.32)', transformOrigin: 'top left' }}>
+          <GuidePdfPages guide={guide} />
+        </div>
+      </div>
+    </div>
   );
-
-  // STRATEGY
-  if (guide.strategy) {
-    const s = guide.strategy;
-    pages.push(
-      <section key="strategy" className="pdf-page" style={S.page}>
-        <div style={S.section}>Brand Strategy</div>
-        <Row label="Mission" v={s.mission} />
-        <Row label="Vision" v={s.vision} />
-        <Row label="Positioning Statement" v={s.positioning_statement} />
-        <Row label="Target Audience" v={s.audience} />
-        <Row label="Brand Promise" v={s.brand_promise} />
-        <Row label="Brand Personality" v={s.brand_personality} />
-        <List label="Core Values" items={s.values} />
-        <List label="Tone of Voice" items={s.tone_of_voice} />
-        <Row label="Archetype" v={[s.archetype_primary, s.archetype_secondary].filter(Boolean).join(' / ')} />
-        <Footer n={p++} />
-      </section>
-    );
-  }
-
-  // LOGOS
-  if (guide.visual?.logos?.length) {
-    guide.visual.logos.forEach((logo, i) => {
-      pages.push(
-        <section key={`logo-${i}`} className="pdf-page" style={S.page}>
-          <div style={S.section}>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span>Logo System — {String(i + 1).padStart(2, '0')}</span>
-            </div>
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '260px 1fr', gap: '36px', alignItems: 'center', marginBottom: '32px' }}>
-            <div style={{ width: '260px', height: '260px', border: '1px solid #ececec', backgroundColor: '#fafafa', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              {logo.image_url ? <img src={logo.image_url} alt={logo.title} crossOrigin="anonymous" style={{ width: '88%', height: '88%', objectFit: 'contain' }} /> : <span style={{ fontSize: '10px', color: '#bbb' }}>No preview</span>}
-            </div>
-            <div>
-              <p style={S.eyebrow}>Logo {String(i + 1).padStart(2, '0')}</p>
-              <h2 style={{ fontSize: '36px', fontWeight: 800, margin: '8px 0 12px', letterSpacing: '-1px', lineHeight: 1.05 }}>{logo.title}</h2>
-              <p style={{ fontSize: '12px', lineHeight: 1.6, color: '#3a3a3a', margin: 0 }}>{logo.description}</p>
-            </div>
-          </div>
-          {logo.rationale && (
-            <div style={{ backgroundColor: '#0a0a0a', color: '#fff', padding: '20px 24px' }}>
-              <p style={{ ...S.label, color: '#888' }}>Design Rationale</p>
-              <p style={{ fontSize: '12px', lineHeight: 1.65, margin: 0, color: '#f0f0f0', fontStyle: 'italic' }}>{logo.rationale}</p>
-            </div>
-          )}
-          <Footer n={p++} />
-        </section>
-      );
-    });
-  }
-
-  // PALETTE
-  if (guide.visual?.palette?.length) {
-    pages.push(
-      <section key="palette" className="pdf-page" style={S.page}>
-        <div style={S.section}>Color Palette</div>
-        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(guide.visual.palette.length, 4)}, 1fr)`, gap: '20px' }}>
-          {guide.visual.palette.map((c, i) => (
-            <div key={i}>
-              <div style={{ width: '100%', aspectRatio: '1', backgroundColor: c.hex, border: '1px solid #ececec', marginBottom: '14px' }} />
-              <p style={{ fontSize: '13px', fontWeight: 700, margin: '0 0 4px' }}>{c.name}</p>
-              <p style={{ fontSize: '10px', color: '#999', margin: '0 0 8px', textTransform: 'uppercase', letterSpacing: '0.18em' }}>{c.role}</p>
-              <p style={{ fontSize: '10px', fontFamily: 'monospace', margin: 0, fontWeight: 700 }}>{c.hex?.toUpperCase()}</p>
-              {c.psychology && <p style={{ fontSize: '10px', color: '#666', lineHeight: 1.55, marginTop: '8px' }}>{c.psychology}</p>}
-            </div>
-          ))}
-        </div>
-        <Footer n={p++} />
-      </section>
-    );
-  }
-
-  // TYPOGRAPHY
-  if (guide.visual?.typography) {
-    const t = guide.visual.typography;
-    pages.push(
-      <section key="type" className="pdf-page" style={S.page}>
-        <div style={S.section}>Typography</div>
-        <div style={{ borderBottom: '1px solid #ececec', paddingBottom: '28px', marginBottom: '28px' }}>
-          <p style={S.label}>Display / Headings</p>
-          <p style={{ fontSize: '56px', fontWeight: 800, margin: '8px 0 4px', letterSpacing: '-1.5px', lineHeight: 1 }}>{t.display}</p>
-        </div>
-        <div style={{ borderBottom: '1px solid #ececec', paddingBottom: '28px', marginBottom: '28px' }}>
-          <p style={S.label}>Body / Reading</p>
-          <p style={{ fontSize: '32px', fontWeight: 400, margin: '8px 0 4px', letterSpacing: '-0.3px', lineHeight: 1.15 }}>{t.body}</p>
-        </div>
-        {t.scale && <Row label="Scale" v={t.scale} />}
-        {t.rationale && <Row label="Rationale" v={t.rationale} />}
-        <Footer n={p++} />
-      </section>
-    );
-  }
-
-  // USAGE
-  if (guide.usage) {
-    const u = guide.usage;
-    pages.push(
-      <section key="usage" className="pdf-page" style={S.page}>
-        <div style={S.section}>Usage Guidelines</div>
-        <Row label="Logo Clear Space" v={u.logo_clear_space} />
-        <Row label="Logo Minimum Size" v={u.logo_min_size} />
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '20px' }}>
-          <div style={{ border: '1px solid #ececec', padding: '16px' }}><List label="Logo Do's" items={u.logo_dos} /></div>
-          <div style={{ border: '1px solid #ececec', padding: '16px', backgroundColor: '#fafafa' }}><List label="Logo Don'ts" items={u.logo_donts} /></div>
-        </div>
-        <Row label="Color Usage Rules" v={u.color_usage_rules} />
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '20px' }}>
-          <div style={{ border: '1px solid #ececec', padding: '16px' }}><List label="Color Do's" items={u.color_dos} /></div>
-          <div style={{ border: '1px solid #ececec', padding: '16px', backgroundColor: '#fafafa' }}><List label="Color Don'ts" items={u.color_donts} /></div>
-        </div>
-        <Row label="Typography Rules" v={u.typography_rules} />
-        <Footer n={p++} />
-      </section>
-    );
-  }
-
-  // VOICE
-  if (guide.voice) {
-    const v = guide.voice;
-    pages.push(
-      <section key="voice" className="pdf-page" style={S.page}>
-        <div style={S.section}>Voice & Messaging</div>
-        <Row label="Tagline" v={v.tagline} />
-        <Row label="Elevator Pitch" v={v.elevator_pitch} />
-        <List label="Sample Headlines" items={v.sample_headlines} />
-        <List label="Sample Body Copy" items={v.sample_body_copy} />
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginTop: '20px' }}>
-          <div style={{ border: '1px solid #ececec', padding: '16px' }}><List label="Words to Use" items={v.words_to_use} /></div>
-          <div style={{ border: '1px solid #ececec', padding: '16px', backgroundColor: '#fafafa' }}><List label="Words to Avoid" items={v.words_to_avoid} /></div>
-        </div>
-        <Footer n={p++} />
-      </section>
-    );
-  }
-
-  return <>{pages}</>;
 }
+
