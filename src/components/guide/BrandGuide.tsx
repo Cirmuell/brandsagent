@@ -302,10 +302,11 @@ export function BrandGuide({ projectId }: BrandGuideProps) {
         </div>
       </div>
 
-      {guide && <GuidePreview guide={guide} />}
+      {guide && <GeneratedGuidePreview guide={guide} />}
 
       {/* Hidden PDF render target */}
       {guide && <div ref={guideRef} style={{ display: 'none' }}><GuidePdfPages guide={guide} /></div>}
+
     </div>
   );
 }
