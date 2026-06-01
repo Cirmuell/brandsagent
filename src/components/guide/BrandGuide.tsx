@@ -300,6 +300,19 @@ export function BrandGuide({ projectId }: BrandGuideProps) {
           </div>
         </div>
 
+        {/* Live template preview */}
+        <div className="space-y-2">
+          <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-muted-foreground">
+            Live Preview · {TEMPLATES.find(t => t.id === template)?.label}
+          </p>
+          <TemplatePreview
+            template={template}
+            brandName={brands.find(b => b.project_id === selectedProjectId)?.brand_name || 'Your Brand'}
+            sections={sections}
+          />
+        </div>
+
+
         <div className="flex flex-wrap gap-2 pt-2 border-t border-border">
           <Button onClick={handleGenerate} disabled={loading || !selectedProjectId} className="gap-2">
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
