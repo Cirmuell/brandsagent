@@ -124,7 +124,17 @@ Rules:
 - GROUND every line in the provided brand strategy + visual identity.
 - "visual.logos" must contain exactly ONE entry — the provided uploaded/analyzed logo. Do NOT invent additional logos.
 - Lists: 4–6 items. No filler.
-- If style-guide samples are provided, mirror their structure/depth — not their content.`;
+- Write like a published brand guideline (Spotify, Notion, Mailchimp, Linear). Avoid generic filler. Use confident, specific copy. Each strategy field should be 1–3 polished sentences, not a paragraph dump.
+- For "usage.logo_clear_space": describe in measured terms ("a margin equal to the height of the wordmark's cap-height on all sides").
+- For "usage.logo_min_size": give a concrete pixel/mm number.
+- For palette: provide 4–6 colors; for each, set role to one of Primary / Secondary / Accent / Neutral / Background, and give a 1-sentence psychology note.
+- For typography: name a real, widely-available typeface (e.g. "Inter", "Playfair Display", "Archivo Black"). Provide a 1-sentence rationale.
+${style_dna ? `
+STYLE DNA — the user uploaded reference brand guides. Mirror their STRUCTURE, DEPTH, and TONE (not their content):
+- Visual style to emulate: ${style_dna.visual_style}
+- Sections those guides emphasize: ${style_dna.sections_seen.join(', ')}
+- Their layout/typography/color presentation conventions are described in the user message — let them shape your level of detail.` : ''}`;
+
 
     const userPrompt = `BRAND STRATEGY:
 ${JSON.stringify(strategy, null, 2)}
