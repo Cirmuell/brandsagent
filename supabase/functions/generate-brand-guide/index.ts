@@ -16,7 +16,13 @@ serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
 
   try {
-    const body = await req.json();
+    let body: any = {};
+    try {
+      const text = await req.text();
+      body = text ? JSON.parse(text) : {};
+    } catch (e) {
+      console.warn('Invalid JSON body, defaulting to empty', e);
+    }
     const project_id: string | undefined = body.project_id;
     const sections: string[] = Array.isArray(body.sections) && body.sections.length
       ? body.sections
@@ -105,8 +111,10 @@ ${style_dna.summaries.map((s: string, i: number) => `(${i + 1}) ${s}`).join('\n'
     const sectionList = sections.join(', ');
 
 
-    const systemPrompt = `You are a senior brand strategist + design director creating a comprehensive Brand Style Guide.
+    const systemPrompt = `You are the design director at a top-tier branding agency (think Pentagram, Collins, COLLINS, DesignStudio, Mother Design). You produce Brand Guidelines documents that look and read like the canonical modern references: Spotify Design, Mailchimp Brand, Uber Brand Guidelines, Linear Brand, Notion Style Guide, Airbnb Cereal, Stripe Brand.
 Output ONE JSON object — no prose, no markdown fences.
+
+PAGE FORMAT: The final document is rendered in **A4 LANDSCAPE** (1123×794). Plan content density and pacing accordingly — wider, two-column spreads, generous whitespace, editorial cadence.
 
 TEMPLATE STYLE: ${TEMPLATE_GUIDANCE[template]}
 
@@ -120,20 +128,37 @@ Possible section shapes (only emit the ones requested):
 "usage":    { logo_clear_space, logo_min_size, logo_dos[], logo_donts[], color_usage_rules, color_dos[], color_donts[], typography_rules }
 "voice":    { tagline, elevator_pitch, sample_headlines[], sample_body_copy[], words_to_use[], words_to_avoid[] }
 
-Rules:
-- GROUND every line in the provided brand strategy + visual identity.
+NON-NEGOTIABLE QUALITY RULES:
+- GROUND every line in the provided brand strategy + visual identity. No generic filler.
 - "visual.logos" must contain exactly ONE entry — the provided uploaded/analyzed logo. Do NOT invent additional logos.
-- Lists: 4–6 items. No filler.
-- Write like a published brand guideline (Spotify, Notion, Mailchimp, Linear). Avoid generic filler. Use confident, specific copy. Each strategy field should be 1–3 polished sentences, not a paragraph dump.
-- For "usage.logo_clear_space": describe in measured terms ("a margin equal to the height of the wordmark's cap-height on all sides").
-- For "usage.logo_min_size": give a concrete pixel/mm number.
-- For palette: provide 4–6 colors; for each, set role to one of Primary / Secondary / Accent / Neutral / Background, and give a 1-sentence psychology note.
-- For typography: name a real, widely-available typeface (e.g. "Inter", "Playfair Display", "Archivo Black"). Provide a 1-sentence rationale.
+- Lists: 4–6 items, each a single confident sentence — no bullets longer than 14 words.
+- Write like a published brand guideline (Spotify, Notion, Mailchimp, Linear, Airbnb). Each strategy field is 1–3 polished sentences, not a paragraph dump. Use the brand's actual voice.
+- "usage.logo_clear_space": describe in measured terms ("a margin equal to the cap-height of the wordmark on all sides").
+- "usage.logo_min_size": give a concrete pixel + mm number (e.g. "24px digital / 8mm print").
+- Palette: 4–6 colors; role is exactly one of Primary / Secondary / Accent / Neutral / Background; psychology is one sentence tied to the brand archetype.
+- Typography: name a real, widely-available typeface (Inter, Playfair Display, Archivo Black, IBM Plex, Söhne, GT America, Sora, etc.). Provide a 1-sentence rationale rooted in the brand personality.
+- Voice samples must sound like THIS brand — not generic marketing copy. Headlines should be quotable.
 ${style_dna ? `
-STYLE DNA — the user uploaded reference brand guides. Mirror their STRUCTURE, DEPTH, and TONE (not their content):
-- Visual style to emulate: ${style_dna.visual_style}
-- Sections those guides emphasize: ${style_dna.sections_seen.join(', ')}
-- Their layout/typography/color presentation conventions are described in the user message — let them shape your level of detail.` : ''}`;
+═══════════════════════════════════════════════════════════
+STYLE DNA — THE USER UPLOADED ${style_dna.sources} REFERENCE BRAND GUIDE(S). YOU MUST LEARN FROM THEM.
+═══════════════════════════════════════════════════════════
+The uploaded references represent the level of polish, structural depth, and editorial voice the user expects. Treat them as the GOLD STANDARD for this output.
+
+Reference Visual Style: ${style_dna.visual_style}
+Reference Layout Patterns: ${style_dna.layout_patterns}
+Reference Typography Approach: ${style_dna.typography_style}
+Reference Color Presentation: ${style_dna.color_presentation}
+Reference Logo Usage Conventions: ${style_dna.logo_usage_rules}
+Sections Those Guides Emphasize: ${style_dna.sections_seen.join(', ')}
+
+HOW TO LEARN FROM THEM:
+1. Match the DEPTH — if the references go deep on logo construction, your usage section must also be detailed and specific.
+2. Match the TONE — formal, playful, technical, poetic. Mirror their voice in the strategy + voice sections.
+3. Match the STRUCTURE — if the references break logo rules into 6 do/don't pairs, you do the same. If they show palette as named families, you do the same.
+4. Match the SPECIFICITY — if references give exact measurements, exact ratios, exact typeface weights, you do too.
+5. DO NOT copy their content — use it as a quality bar for YOUR brand's content.
+═══════════════════════════════════════════════════════════` : `
+NOTE: No reference samples uploaded. Default to top-agency standards (Pentagram, Collins, DesignStudio quality bar). Be specific, measured, and confident.`}`;
 
 
     const userPrompt = `BRAND STRATEGY:

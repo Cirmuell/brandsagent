@@ -177,9 +177,9 @@ function tplConfig(tpl: TemplateId, brandTypography?: { display?: string; body?:
   };
 }
 
-/* ---------------- page primitive ---------------- */
-const A4_W = 794;
-const A4_H = 1123;
+/* ---------------- page primitive (LANDSCAPE A4) ---------------- */
+const A4_W = 1123; // landscape width
+const A4_H = 794;  // landscape height
 
 function PageShell({
   children, bg, ink, num, brand, fullBleed = false,
@@ -192,19 +192,19 @@ function PageShell({
         backgroundColor: bg, color: ink,
         position: 'relative', overflow: 'hidden',
         pageBreakAfter: 'always',
-        padding: fullBleed ? 0 : '64px 72px',
+        padding: fullBleed ? 0 : '56px 88px',
         boxSizing: 'border-box',
       }}
     >
       {children}
       <div style={{
-        position: 'absolute', bottom: '28px', left: fullBleed ? '48px' : '72px',
-        right: fullBleed ? '48px' : '72px',
+        position: 'absolute', bottom: '24px', left: fullBleed ? '56px' : '88px',
+        right: fullBleed ? '56px' : '88px',
         display: 'flex', justifyContent: 'space-between',
-        fontSize: '9px', letterSpacing: '0.22em', textTransform: 'uppercase',
+        fontSize: '9px', letterSpacing: '0.24em', textTransform: 'uppercase',
         color: ink, opacity: 0.45,
       }}>
-        <span>{brand} · Brand Guide</span>
+        <span>{brand} · Brand Guidelines</span>
         <span>{num}</span>
       </div>
     </section>
@@ -402,31 +402,28 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
   /* ============ LOGO ============ */
   const logo = guide.visual?.logos?.[0];
   if (logo) {
-    // Logo hero
+    // Logo hero — landscape side-by-side
     pages.push(
       <PageShell key="logo-hero" bg={cfg.pageBg} ink={cfg.inkOnPage} num={pn()} brand={brand}>
         <div style={cfg.sectionHeader('Logo', accent)}>02 — Logo System</div>
-        <div style={{
-          backgroundColor: palette.light !== cfg.pageBg ? palette.light : '#f4f2ee',
-          height: '420px', display: 'flex', alignItems: 'center', justifyContent: 'center',
-          marginBottom: '36px',
-        }}>
-          {logo.image_url ? (
-            <img src={logo.image_url} alt={logo.title} crossOrigin="anonymous" style={{ maxWidth: '60%', maxHeight: '70%', objectFit: 'contain' }} />
-          ) : (
-            <span style={{ fontSize: '12px', color: '#bbb' }}>No logo uploaded</span>
-          )}
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '200px 1fr', gap: '40px' }}>
-          <div>
-            <p style={labelStyle}>Mark</p>
-            <p style={{ fontFamily: cfg.displayFont, fontSize: '24px', fontWeight: cfg.displayWeight === 900 ? 700 : cfg.displayWeight, margin: '8px 0 0', letterSpacing: '-0.02em', lineHeight: 1.1 }}>{logo.title}</p>
+        <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '48px', alignItems: 'stretch', height: 'calc(100% - 120px)' }}>
+          <div style={{
+            backgroundColor: palette.light !== cfg.pageBg ? palette.light : '#f4f2ee',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+          }}>
+            {logo.image_url ? (
+              <img src={logo.image_url} alt={logo.title} crossOrigin="anonymous" style={{ maxWidth: '70%', maxHeight: '70%', objectFit: 'contain' }} />
+            ) : (
+              <span style={{ fontSize: '12px', color: '#bbb' }}>No logo uploaded</span>
+            )}
           </div>
-          <div>
+          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+            <p style={labelStyle}>Primary Mark</p>
+            <p style={{ fontFamily: cfg.displayFont, fontSize: '32px', fontWeight: cfg.displayWeight === 900 ? 700 : cfg.displayWeight, margin: '8px 0 24px', letterSpacing: '-0.02em', lineHeight: 1.05 }}>{logo.title}</p>
             <p style={labelStyle}>About</p>
             <p style={{ ...bodyStyle, marginTop: '8px' }}>{logo.description}</p>
             {logo.rationale && (
-              <p style={{ ...bodyStyle, marginTop: '16px', paddingLeft: '16px', borderLeft: `2px solid ${accent}`, fontStyle: 'italic' }}>{logo.rationale}</p>
+              <p style={{ ...bodyStyle, marginTop: '20px', paddingLeft: '16px', borderLeft: `2px solid ${accent}`, fontStyle: 'italic' }}>{logo.rationale}</p>
             )}
           </div>
         </div>
@@ -597,66 +594,73 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
   /* ============ TYPOGRAPHY ============ */
   if (guide.visual?.typography) {
     const t = guide.visual.typography;
-    // Display specimen
+    // Display specimen — landscape: Aa giant on left, scale + sample on right
     pages.push(
       <PageShell key="type-display" bg={cfg.pageBg} ink={cfg.inkOnPage} num={pn()} brand={brand}>
         <div style={cfg.sectionHeader('Typography', accent)}>04 — Typography</div>
-        <div style={{ display: 'grid', gridTemplateColumns: '180px 1fr', gap: '40px', marginBottom: '40px' }}>
-          <p style={labelStyle}>Display</p>
-          <p style={{ fontFamily: cfg.displayFont, fontSize: '20px', margin: 0, fontWeight: cfg.displayWeight === 900 ? 700 : cfg.displayWeight }}>{t.display || 'Display Typeface'}</p>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '56px', alignItems: 'center', height: 'calc(100% - 120px)' }}>
+          <div>
+            <p style={labelStyle}>Display Typeface</p>
+            <p style={{ fontFamily: cfg.displayFont, fontSize: '22px', margin: '6px 0 12px', fontWeight: cfg.displayWeight === 900 ? 700 : cfg.displayWeight }}>{t.display || 'Display Typeface'}</p>
+            <p style={{
+              fontFamily: cfg.displayFont, fontSize: '320px', fontWeight: cfg.displayWeight,
+              letterSpacing: cfg.letterTight, lineHeight: 0.85, margin: 0,
+              color: accent,
+            }}>Aa</p>
+          </div>
+          <div>
+            <p style={{ fontFamily: cfg.displayFont, fontSize: '56px', fontWeight: cfg.displayWeight, margin: 0, letterSpacing: cfg.letterTight, lineHeight: 1 }}>
+              The quick brown fox<br />jumps over<br />the lazy dog.
+            </p>
+            <p style={{ fontFamily: cfg.labelFont, fontSize: '11px', margin: '32px 0 0', letterSpacing: '0.18em', color: '#888' }}>
+              ABCDEFGHIJKLMNOPQRSTUVWXYZ<br />abcdefghijklmnopqrstuvwxyz<br />0123456789 — &amp; ? !
+            </p>
+          </div>
         </div>
-        <p style={{
-          fontFamily: cfg.displayFont, fontSize: '280px', fontWeight: cfg.displayWeight,
-          letterSpacing: cfg.letterTight, lineHeight: 0.85, margin: 0,
-          color: accent,
-        }}>Aa</p>
-        <p style={{ fontFamily: cfg.displayFont, fontSize: '48px', fontWeight: cfg.displayWeight, margin: '32px 0 0', letterSpacing: cfg.letterTight, lineHeight: 1 }}>
-          The quick brown fox<br />jumps over the lazy dog.
-        </p>
-        <p style={{ fontFamily: cfg.labelFont, fontSize: '10px', margin: '24px 0 0', letterSpacing: '0.15em', color: '#888' }}>
-          ABCDEFGHIJKLMNOPQRSTUVWXYZ &nbsp; 0123456789
-        </p>
       </PageShell>
     );
 
-    // Body + scale
+    // Body + scale — landscape: body essay left, scale ladder right
     pages.push(
       <PageShell key="type-body" bg={cfg.pageBg} ink={cfg.inkOnPage} num={pn()} brand={brand}>
-        <div style={cfg.sectionHeader('Body & Scale', accent)}>Body Type & Scale</div>
-        <div style={{ display: 'grid', gridTemplateColumns: '180px 1fr', gap: '40px', marginBottom: '24px' }}>
-          <p style={labelStyle}>Body</p>
-          <p style={{ fontFamily: cfg.bodyFont, fontSize: '20px', margin: 0, fontWeight: 400 }}>{t.body || 'Body Typeface'}</p>
-        </div>
-        <p style={{
-          fontFamily: cfg.bodyFont, fontSize: '16px', lineHeight: 1.65, color: '#2a2a2a',
-          margin: '0 0 40px', maxWidth: '560px',
-        }}>
-          Typography sets the tone before a single word is read. Pair the display face for impact —
-          headlines, hero moments, product names — with the body face for the long-form reading that
-          carries the brand's substance forward.
-        </p>
-        <p style={labelStyle}>Type Scale</p>
-        <div style={{ marginTop: '12px' }}>
-          {[
-            { label: 'Display', size: 56, weight: cfg.displayWeight, font: cfg.displayFont },
-            { label: 'H1', size: 36, weight: 700, font: cfg.displayFont },
-            { label: 'H2', size: 24, weight: 600, font: cfg.displayFont },
-            { label: 'H3', size: 18, weight: 600, font: cfg.bodyFont },
-            { label: 'Body', size: 14, weight: 400, font: cfg.bodyFont },
-            { label: 'Caption', size: 11, weight: 400, font: cfg.bodyFont },
-          ].map((row, i) => (
-            <div key={i} style={{ display: 'grid', gridTemplateColumns: '80px 80px 1fr', alignItems: 'baseline', padding: '12px 0', borderBottom: '1px solid #00000010' }}>
-              <p style={{ fontFamily: cfg.labelFont, fontSize: '10px', color: '#999', margin: 0, letterSpacing: '0.15em', textTransform: 'uppercase' }}>{row.label}</p>
-              <p style={{ fontFamily: cfg.labelFont, fontSize: '10px', color: '#999', margin: 0 }}>{row.size}px</p>
-              <p style={{ fontFamily: row.font, fontSize: `${row.size}px`, fontWeight: row.weight, margin: 0, letterSpacing: cfg.letterTight, lineHeight: 1.1 }}>
-                {brand}
-              </p>
+        <div style={cfg.sectionHeader('Body & Scale', accent)}>Body Type & Hierarchy</div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.2fr', gap: '56px', height: 'calc(100% - 120px)' }}>
+          <div>
+            <p style={labelStyle}>Body Typeface</p>
+            <p style={{ fontFamily: cfg.bodyFont, fontSize: '22px', margin: '6px 0 24px', fontWeight: 400 }}>{t.body || 'Body Typeface'}</p>
+            <p style={{
+              fontFamily: cfg.bodyFont, fontSize: '14px', lineHeight: 1.65, color: '#2a2a2a', margin: 0,
+            }}>
+              Typography sets the tone before a single word is read. Pair the display face for impact —
+              headlines, hero moments, product names — with the body face for the long-form reading
+              that carries the brand's substance forward.
+            </p>
+            {t.rationale && (
+              <p style={{ ...bodyStyle, marginTop: '24px', fontSize: '11px', fontStyle: 'italic', color: '#666' }}>{t.rationale}</p>
+            )}
+          </div>
+          <div>
+            <p style={labelStyle}>Type Scale</p>
+            <div style={{ marginTop: '12px' }}>
+              {[
+                { label: 'Display', size: 56, weight: cfg.displayWeight, font: cfg.displayFont },
+                { label: 'H1', size: 40, weight: 700, font: cfg.displayFont },
+                { label: 'H2', size: 28, weight: 600, font: cfg.displayFont },
+                { label: 'H3', size: 20, weight: 600, font: cfg.bodyFont },
+                { label: 'Body', size: 14, weight: 400, font: cfg.bodyFont },
+                { label: 'Caption', size: 11, weight: 400, font: cfg.bodyFont },
+              ].map((row, i) => (
+                <div key={i} style={{ display: 'grid', gridTemplateColumns: '70px 60px 1fr', alignItems: 'baseline', padding: '10px 0', borderBottom: '1px solid #00000010' }}>
+                  <p style={{ fontFamily: cfg.labelFont, fontSize: '10px', color: '#999', margin: 0, letterSpacing: '0.15em', textTransform: 'uppercase' }}>{row.label}</p>
+                  <p style={{ fontFamily: cfg.labelFont, fontSize: '10px', color: '#999', margin: 0 }}>{row.size}px</p>
+                  <p style={{ fontFamily: row.font, fontSize: `${row.size}px`, fontWeight: row.weight, margin: 0, letterSpacing: cfg.letterTight, lineHeight: 1.05 }}>
+                    {brand}
+                  </p>
+                </div>
+              ))}
             </div>
-          ))}
+          </div>
         </div>
-        {t.rationale && (
-          <p style={{ ...bodyStyle, marginTop: '24px', fontSize: '11px', fontStyle: 'italic', color: '#666' }}>{t.rationale}</p>
-        )}
       </PageShell>
     );
   }

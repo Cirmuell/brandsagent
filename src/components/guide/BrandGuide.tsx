@@ -157,7 +157,7 @@ export function BrandGuide({ projectId }: BrandGuideProps) {
       el.style.display = 'block';
       await new Promise(r => setTimeout(r, 300));
 
-      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
       const pageW = pdf.internal.pageSize.getWidth();
       const pageH = pdf.internal.pageSize.getHeight();
       const pages = Array.from(el.querySelectorAll<HTMLElement>('.pdf-page'));
@@ -327,12 +327,12 @@ function TemplatePreview({
       ? { fontSize: '7px', letterSpacing: '0.32em', textTransform: 'uppercase', color: '#fff', backgroundColor: accent, fontWeight: 900, padding: '5px 8px', marginBottom: '10px' }
       : { fontSize: '7px', letterSpacing: '0.3em', textTransform: 'uppercase', color: '#0a0a0a', fontWeight: 800, borderBottom: '1.5px solid #0a0a0a', paddingBottom: '4px', marginBottom: '10px' };
 
-  // mini A4 page (210x297 mm @ ~0.6 → 126x178)
+  // mini A4 landscape page (297x210 → ~240x170)
   const Page: React.FC<{ children: React.ReactNode }> = ({ children }) => (
     <div style={{
-      width: '170px', height: '240px', backgroundColor: '#fff',
+      width: '240px', height: '170px', backgroundColor: '#fff',
       boxShadow: '0 1px 0 rgba(0,0,0,0.08), 0 8px 24px -8px rgba(0,0,0,0.18)',
-      padding: '14px 16px', boxSizing: 'border-box', overflow: 'hidden',
+      padding: '12px 16px', boxSizing: 'border-box', overflow: 'hidden',
       fontFamily: 'Helvetica, Arial, sans-serif', color: '#0a0a0a',
       position: 'relative', flexShrink: 0,
     }}>{children}</div>
@@ -448,8 +448,8 @@ function GeneratedGuidePreview({ guide }: { guide: BrandGuideContent }) {
             : <span>No samples — using default modern guideline patterns</span>}
         </div>
       </div>
-      <div className="border border-border bg-muted/30 p-4 overflow-x-auto">
-        <div className="flex gap-4 min-w-min" style={{ transform: 'scale(0.32)', transformOrigin: 'top left' }}>
+      <div className="border border-border bg-muted/30 p-4 overflow-x-auto" style={{ height: '300px' }}>
+        <div className="flex gap-4" style={{ transform: 'scale(0.32)', transformOrigin: 'top left', width: 'max-content' }}>
           <GuidePdfPages guide={guide} />
         </div>
       </div>
