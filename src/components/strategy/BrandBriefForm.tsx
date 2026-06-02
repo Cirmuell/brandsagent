@@ -111,7 +111,8 @@ export function BrandBriefForm({ projectId, onGenerated }: BrandBriefFormProps) 
       setResult(data);
       onGenerated?.(data);
 
-      // Auto-save the generated strategy as a new document in Strategy Documents
+      // Auto-save the generated strategy as a NEW document in Strategy Documents.
+      // Every Generate click intentionally creates a distinct row — never overwrites.
       const { id: newId, error: saveErr } = await insertStrategyDoc(projectId, brief, data);
       if (saveErr) {
         console.error('[generate-brand] auto-save failed', saveErr);
