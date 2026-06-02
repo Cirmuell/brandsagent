@@ -84,5 +84,9 @@ export function useStrategySync(projectId: string, loadStrategyId?: string | nul
     }
   };
 
-  return { data, save, status };
+  // Clears the in-memory row id so the next save() inserts a brand-new strategy
+  // doc instead of updating the current one.
+  const reset = () => setData({ ...EMPTY });
+
+  return { data, save, status, reset };
 }
