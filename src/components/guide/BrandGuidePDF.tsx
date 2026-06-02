@@ -177,9 +177,9 @@ function tplConfig(tpl: TemplateId, brandTypography?: { display?: string; body?:
   };
 }
 
-/* ---------------- page primitive ---------------- */
-const A4_W = 794;
-const A4_H = 1123;
+/* ---------------- page primitive (LANDSCAPE A4) ---------------- */
+const A4_W = 1123; // landscape width
+const A4_H = 794;  // landscape height
 
 function PageShell({
   children, bg, ink, num, brand, fullBleed = false,
@@ -192,19 +192,19 @@ function PageShell({
         backgroundColor: bg, color: ink,
         position: 'relative', overflow: 'hidden',
         pageBreakAfter: 'always',
-        padding: fullBleed ? 0 : '64px 72px',
+        padding: fullBleed ? 0 : '56px 88px',
         boxSizing: 'border-box',
       }}
     >
       {children}
       <div style={{
-        position: 'absolute', bottom: '28px', left: fullBleed ? '48px' : '72px',
-        right: fullBleed ? '48px' : '72px',
+        position: 'absolute', bottom: '24px', left: fullBleed ? '56px' : '88px',
+        right: fullBleed ? '56px' : '88px',
         display: 'flex', justifyContent: 'space-between',
-        fontSize: '9px', letterSpacing: '0.22em', textTransform: 'uppercase',
+        fontSize: '9px', letterSpacing: '0.24em', textTransform: 'uppercase',
         color: ink, opacity: 0.45,
       }}>
-        <span>{brand} · Brand Guide</span>
+        <span>{brand} · Brand Guidelines</span>
         <span>{num}</span>
       </div>
     </section>
