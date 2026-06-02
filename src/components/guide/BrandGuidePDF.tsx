@@ -402,31 +402,28 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
   /* ============ LOGO ============ */
   const logo = guide.visual?.logos?.[0];
   if (logo) {
-    // Logo hero
+    // Logo hero — landscape side-by-side
     pages.push(
       <PageShell key="logo-hero" bg={cfg.pageBg} ink={cfg.inkOnPage} num={pn()} brand={brand}>
         <div style={cfg.sectionHeader('Logo', accent)}>02 — Logo System</div>
-        <div style={{
-          backgroundColor: palette.light !== cfg.pageBg ? palette.light : '#f4f2ee',
-          height: '420px', display: 'flex', alignItems: 'center', justifyContent: 'center',
-          marginBottom: '36px',
-        }}>
-          {logo.image_url ? (
-            <img src={logo.image_url} alt={logo.title} crossOrigin="anonymous" style={{ maxWidth: '60%', maxHeight: '70%', objectFit: 'contain' }} />
-          ) : (
-            <span style={{ fontSize: '12px', color: '#bbb' }}>No logo uploaded</span>
-          )}
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '200px 1fr', gap: '40px' }}>
-          <div>
-            <p style={labelStyle}>Mark</p>
-            <p style={{ fontFamily: cfg.displayFont, fontSize: '24px', fontWeight: cfg.displayWeight === 900 ? 700 : cfg.displayWeight, margin: '8px 0 0', letterSpacing: '-0.02em', lineHeight: 1.1 }}>{logo.title}</p>
+        <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '48px', alignItems: 'stretch', height: 'calc(100% - 120px)' }}>
+          <div style={{
+            backgroundColor: palette.light !== cfg.pageBg ? palette.light : '#f4f2ee',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+          }}>
+            {logo.image_url ? (
+              <img src={logo.image_url} alt={logo.title} crossOrigin="anonymous" style={{ maxWidth: '70%', maxHeight: '70%', objectFit: 'contain' }} />
+            ) : (
+              <span style={{ fontSize: '12px', color: '#bbb' }}>No logo uploaded</span>
+            )}
           </div>
-          <div>
+          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+            <p style={labelStyle}>Primary Mark</p>
+            <p style={{ fontFamily: cfg.displayFont, fontSize: '32px', fontWeight: cfg.displayWeight === 900 ? 700 : cfg.displayWeight, margin: '8px 0 24px', letterSpacing: '-0.02em', lineHeight: 1.05 }}>{logo.title}</p>
             <p style={labelStyle}>About</p>
             <p style={{ ...bodyStyle, marginTop: '8px' }}>{logo.description}</p>
             {logo.rationale && (
-              <p style={{ ...bodyStyle, marginTop: '16px', paddingLeft: '16px', borderLeft: `2px solid ${accent}`, fontStyle: 'italic' }}>{logo.rationale}</p>
+              <p style={{ ...bodyStyle, marginTop: '20px', paddingLeft: '16px', borderLeft: `2px solid ${accent}`, fontStyle: 'italic' }}>{logo.rationale}</p>
             )}
           </div>
         </div>
