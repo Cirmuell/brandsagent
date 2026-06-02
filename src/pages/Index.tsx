@@ -122,16 +122,27 @@ export default function Index() {
 
         {!showStrategiesList && !showBrandScore && activeTab === 'strategy' && projectId && (
           <div className="space-y-10">
-            <BrandImageExtractor onApply={(fields) => {
-              // Apply extracted fields via strategy sync - trigger save through TriangleForm's hook
-              // For now we save directly
-              supabase.from('strategies').select('id').eq('project_id', projectId).maybeSingle().then(({ data }) => {
-                if (data) {
-                  supabase.from('strategies').update(fields).eq('id', data.id).then(() => {
-                    window.location.reload();
-                  });
-                }
-              });
+            <BrandImageExtractor onApply={async (fields: any) => {
+              // Always create a NEW Strategy Document — never overwrite an existing one.
+              const { insertStrategyDoc } = await import('@/lib/strategyAutoSave');
+              const { id, error } = await insertStrategyDoc(
+                projectId,
+                {
+                  brand_name: fields?.name,
+                  target_audience: fields?.audience,
+                  competitors: fields?.competitors,
+                  differentiator: fields?.differentiators,
+                  tone: fields?.tone_of_voice,
+                },
+                {},
+                fields,
+              );
+              if (error) {
+                console.error('[extract-brand] save failed', error);
+                return;
+              }
+              setEditingStrategyId(id);
+              setStats((s) => ({ ...s, docs: s.docs + 1 }));
             }} />
             <TriangleForm projectId={projectId} loadStrategyId={editingStrategyId} />
             <div className="border-t border-border pt-8">
