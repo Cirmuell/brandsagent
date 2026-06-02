@@ -157,7 +157,7 @@ export function BrandGuide({ projectId }: BrandGuideProps) {
       el.style.display = 'block';
       await new Promise(r => setTimeout(r, 300));
 
-      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
       const pageW = pdf.internal.pageSize.getWidth();
       const pageH = pdf.internal.pageSize.getHeight();
       const pages = Array.from(el.querySelectorAll<HTMLElement>('.pdf-page'));
