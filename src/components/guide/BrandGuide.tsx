@@ -448,8 +448,8 @@ function GeneratedGuidePreview({ guide }: { guide: BrandGuideContent }) {
             : <span>No samples — using default modern guideline patterns</span>}
         </div>
       </div>
-      <div className="border border-border bg-muted/30 p-4 overflow-x-auto">
-        <div className="flex gap-4 min-w-min" style={{ transform: 'scale(0.32)', transformOrigin: 'top left' }}>
+      <div className="border border-border bg-muted/30 p-4 overflow-x-auto" style={{ height: '300px' }}>
+        <div className="flex gap-4" style={{ transform: 'scale(0.32)', transformOrigin: 'top left', width: 'max-content' }}>
           <GuidePdfPages guide={guide} />
         </div>
       </div>
