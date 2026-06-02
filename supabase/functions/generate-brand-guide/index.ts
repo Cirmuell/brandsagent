@@ -16,7 +16,13 @@ serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
 
   try {
-    const body = await req.json();
+    let body: any = {};
+    try {
+      const text = await req.text();
+      body = text ? JSON.parse(text) : {};
+    } catch (e) {
+      console.warn('Invalid JSON body, defaulting to empty', e);
+    }
     const project_id: string | undefined = body.project_id;
     const sections: string[] = Array.isArray(body.sections) && body.sections.length
       ? body.sections
