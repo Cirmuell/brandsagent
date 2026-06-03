@@ -299,8 +299,14 @@ export function BrandGuide({ projectId }: BrandGuideProps) {
         <div className="flex flex-wrap gap-2 pt-2 border-t border-border">
           <Button onClick={handleGenerate} disabled={loading || !selectedProjectId} className="gap-2">
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-            {loading ? 'Generating...' : guide ? 'Regenerate Guide' : 'Generate Brand Guide'}
+            {loading ? 'Generating...' : 'Generate Brand Guide'}
           </Button>
+          {guide && !loading && (
+            <Button onClick={handleGenerate} variant="secondary" className="gap-2">
+              <Wand2 className="h-4 w-4" />
+              Regenerate
+            </Button>
+          )}
           {guide && (
             <Button onClick={handleExport} disabled={exporting} variant="outline" className="gap-2">
               {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
