@@ -41,6 +41,7 @@ export interface BrandGuideContent {
   };
   voice?: {
     tagline?: string; elevator_pitch?: string;
+    voice_principles?: { name?: string; description?: string }[];
     sample_headlines?: string[]; sample_body_copy?: string[];
     words_to_use?: string[]; words_to_avoid?: string[];
   };
@@ -737,6 +738,19 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
     pages.push(
       <PageShell key="voice-samples" bg={cfg.pageBg} ink={cfg.inkOnPage} num={pn()} brand={brand}>
         <div style={cfg.sectionHeader('Voice in Action', accent)}>Sample Copy & Vocabulary</div>
+        {v.voice_principles?.length ? (
+          <div style={{ marginBottom: '28px' }}>
+            <p style={labelStyle}>Voice Principles</p>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px', marginTop: '12px' }}>
+              {v.voice_principles.slice(0, 5).map((p, i) => (
+                <div key={i} style={{ padding: '14px', borderTop: `2px solid ${accent}`, backgroundColor: `${accent}06` }}>
+                  <p style={{ fontFamily: cfg.displayFont, fontSize: '15px', fontWeight: cfg.displayWeight === 900 ? 700 : cfg.displayWeight, margin: 0, letterSpacing: '-0.01em' }}>{p.name}</p>
+                  <p style={{ ...bodyStyle, fontSize: '11px', marginTop: '6px' }}>{p.description}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
         {v.sample_headlines?.length ? (
           <div style={{ marginBottom: '32px' }}>
             <p style={labelStyle}>Sample Headlines</p>

@@ -74,17 +74,25 @@ export function BrandGuide({ projectId }: BrandGuideProps) {
     saveConfig({ projectId: selectedProjectId, sections: Array.from(sections), template });
   }, [selectedProjectId, sections, template]);
 
-  // Load all available brands (strategies)
+  // Load all available brands (strategies) — one entry per brand (project)
   useEffect(() => {
     (async () => {
       const { data } = await supabase
         .from('strategies')
-        .select('project_id, name, projects(name)')
-        .not('project_id', 'is', null);
-      const opts: BrandOption[] = (data || []).map((r: any) => ({
-        project_id: r.project_id,
-        brand_name: r.name || r.projects?.name || 'Untitled Brand',
-      }));
+        .select('project_id, name, updated_at, projects(name)')
+        .not('project_id', 'is', null)
+        .order('updated_at', { ascending: false });
+      // Dedupe by project_id — keep most recently updated strategy per brand
+      const seen = new Set<string>();
+      const opts: BrandOption[] = [];
+      for (const r of (data || []) as any[]) {
+        if (seen.has(r.project_id)) continue;
+        seen.add(r.project_id);
+        opts.push({
+          project_id: r.project_id,
+          brand_name: r.name || r.projects?.name || 'Untitled Brand',
+        });
+      }
       setBrands(opts);
       if (opts.length && !opts.find(o => o.project_id === selectedProjectId)) {
         setSelectedProjectId(opts[0].project_id);
@@ -291,8 +299,14 @@ export function BrandGuide({ projectId }: BrandGuideProps) {
         <div className="flex flex-wrap gap-2 pt-2 border-t border-border">
           <Button onClick={handleGenerate} disabled={loading || !selectedProjectId} className="gap-2">
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-            {loading ? 'Generating...' : guide ? 'Regenerate Guide' : 'Generate Brand Guide'}
+            {loading ? 'Generating...' : 'Generate Brand Guide'}
           </Button>
+          {guide && !loading && (
+            <Button onClick={handleGenerate} variant="secondary" className="gap-2">
+              <Wand2 className="h-4 w-4" />
+              Regenerate
+            </Button>
+          )}
           {guide && (
             <Button onClick={handleExport} disabled={exporting} variant="outline" className="gap-2">
               {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}

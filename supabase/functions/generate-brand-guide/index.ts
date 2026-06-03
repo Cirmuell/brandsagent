@@ -39,8 +39,12 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     );
 
-    const { data: strategy } = await supabase
-      .from('strategies').select('*').eq('project_id', project_id).maybeSingle();
+    // A project may have multiple strategy docs — always use the most recently updated one.
+    // Never merge strategies across the same brand; one brand = one source of truth.
+    const { data: strategies } = await supabase
+      .from('strategies').select('*').eq('project_id', project_id)
+      .order('updated_at', { ascending: false }).limit(1);
+    const strategy = strategies?.[0];
     if (!strategy) throw new Error('No strategy found for this brand. Create a strategy first.');
 
     const { data: concepts } = await supabase
@@ -126,7 +130,7 @@ Possible section shapes (only emit the ones requested):
 "strategy": { mission, vision, values[], archetype_primary, archetype_secondary, positioning_statement, audience, tone_of_voice[], brand_personality, brand_promise }
 "visual":   { logo_overview, logos[{title,description,rationale,image_url}], palette[{name,hex,role,psychology}], typography{display,body,scale,rationale}, imagery_style }
 "usage":    { logo_clear_space, logo_min_size, logo_dos[], logo_donts[], color_usage_rules, color_dos[], color_donts[], typography_rules }
-"voice":    { tagline, elevator_pitch, sample_headlines[], sample_body_copy[], words_to_use[], words_to_avoid[] }
+"voice":    { tagline, elevator_pitch, voice_principles[{name,description}], sample_headlines[], sample_body_copy[], words_to_use[], words_to_avoid[] }
 
 NON-NEGOTIABLE QUALITY RULES:
 - GROUND every line in the provided brand strategy + visual identity. No generic filler.
@@ -135,8 +139,12 @@ NON-NEGOTIABLE QUALITY RULES:
 - Write like a published brand guideline (Spotify, Notion, Mailchimp, Linear, Airbnb). Each strategy field is 1–3 polished sentences, not a paragraph dump. Use the brand's actual voice.
 - "usage.logo_clear_space": describe in measured terms ("a margin equal to the cap-height of the wordmark on all sides").
 - "usage.logo_min_size": give a concrete pixel + mm number (e.g. "24px digital / 8mm print").
+- "usage.logo_dos" and "usage.logo_donts": ALWAYS provide 5–6 specific items each (never empty).
+- "usage.color_usage_rules": 2–3 sentences explaining proportion + hierarchy. "usage.color_dos" and "usage.color_donts": 4–5 items each.
+- "usage.typography_rules": describe pairing, hierarchy, weight usage in 2–3 sentences.
 - Palette: 4–6 colors; role is exactly one of Primary / Secondary / Accent / Neutral / Background; psychology is one sentence tied to the brand archetype.
-- Typography: name a real, widely-available typeface (Inter, Playfair Display, Archivo Black, IBM Plex, Söhne, GT America, Sora, etc.). Provide a 1-sentence rationale rooted in the brand personality.
+- Typography: name a real, widely-available typeface (Inter, Playfair Display, Archivo Black, IBM Plex, Söhne, GT America, Sora, etc.). "scale" must list named steps with sizes (e.g. "Display 72/80, H1 48/56, H2 32/40, H3 24/32, Body 16/24, Caption 12/18"). Provide a 1-sentence rationale rooted in the brand personality.
+- "voice.voice_principles": 3–5 named principles ({name, description}) — e.g. "Direct, not blunt" with a sentence on how to apply it.
 - Voice samples must sound like THIS brand — not generic marketing copy. Headlines should be quotable.
 ${style_dna ? `
 ═══════════════════════════════════════════════════════════
