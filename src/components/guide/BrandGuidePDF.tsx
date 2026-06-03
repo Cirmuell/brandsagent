@@ -41,6 +41,7 @@ export interface BrandGuideContent {
   };
   voice?: {
     tagline?: string; elevator_pitch?: string;
+    voice_principles?: { name?: string; description?: string }[];
     sample_headlines?: string[]; sample_body_copy?: string[];
     words_to_use?: string[]; words_to_avoid?: string[];
   };
