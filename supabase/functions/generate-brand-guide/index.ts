@@ -39,8 +39,12 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     );
 
-    const { data: strategy } = await supabase
-      .from('strategies').select('*').eq('project_id', project_id).maybeSingle();
+    // A project may have multiple strategy docs — always use the most recently updated one.
+    // Never merge strategies across the same brand; one brand = one source of truth.
+    const { data: strategies } = await supabase
+      .from('strategies').select('*').eq('project_id', project_id)
+      .order('updated_at', { ascending: false }).limit(1);
+    const strategy = strategies?.[0];
     if (!strategy) throw new Error('No strategy found for this brand. Create a strategy first.');
 
     const { data: concepts } = await supabase
