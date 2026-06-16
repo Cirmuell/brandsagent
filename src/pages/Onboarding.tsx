@@ -66,7 +66,13 @@ export default function Onboarding() {
         .from('organizations')
         .insert({ id: newOrgId, name: workspaceName.trim() });
 
-      if (orgErr) throw orgErr;
+      if (orgErr) {
+        // 23505 is the PostgreSQL error code for unique violation
+        if (orgErr.code === '23505') {
+          throw new Error('This Workspace / Agency Name is already taken. Please choose another one.');
+        }
+        throw orgErr;
+      }
 
       // 3. Add user as Owner
       const { error: memErr } = await supabase
