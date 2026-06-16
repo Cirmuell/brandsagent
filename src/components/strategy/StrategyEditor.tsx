@@ -1,10 +1,15 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useStrategySync } from '@/hooks/useStrategySync';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
+import { Sparkles, Loader2 } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
+import { getCustomProviderParams } from '@/components/settings/AIProviderSettings';
 
 const ARCHETYPES = [
   'Innocent', 'Sage', 'Explorer', 'Outlaw', 'Magician', 'Hero',
@@ -32,8 +37,11 @@ const TONE_OPTIONS = [
   'Inspirational', 'Witty'
 ];
 
-export function TriangleForm({ projectId, loadStrategyId }: { projectId: string; loadStrategyId?: string | null }) {
+export function StrategyEditor({ projectId, loadStrategyId }: { projectId: string; loadStrategyId?: string | null }) {
   const { data, save, status } = useStrategySync(projectId, loadStrategyId);
+  const [generating, setGenerating] = useState(false);
+  const [aiSuggestions, setAiSuggestions] = useState<any>(null);
+  const { toast } = useToast();
 
   if (!data) return (
     <div className="flex items-center justify-center py-20">
@@ -47,28 +55,90 @@ export function TriangleForm({ projectId, loadStrategyId }: { projectId: string;
   };
 
   const handleValueRemove = (value: string) => {
-    save({ values: (data.values || []).filter(v => v !== value) });
+    save({ values: (data.values || []).filter((v: string) => v !== value) });
   };
 
   const handleToneToggle = (tone: string) => {
     const current = data.tone_of_voice || [];
     if (current.includes(tone)) {
-      save({ tone_of_voice: current.filter(t => t !== tone) });
+      save({ tone_of_voice: current.filter((t: string) => t !== tone) });
     } else {
       save({ tone_of_voice: [...current, tone] });
     }
   };
 
+  const handleGenerate = async () => {
+    if (!data.name || (!data.audience && !data.elevator_pitch)) {
+      toast({ 
+        title: 'Missing Context', 
+        description: 'Provide a Brand Name and at least some Target Audience or Elevator Pitch so the AI has context.', 
+        variant: 'destructive' 
+      });
+      return;
+    }
+
+    setGenerating(true);
+    try {
+      const customProvider = getCustomProviderParams();
+      // Map current strategy data to the "brief" format expected by the edge function
+      const brief = {
+        brand_name: data.name,
+        industry: data.competitors || 'General Industry', 
+        description: data.elevator_pitch || data.mission || '',
+        target_audience: data.audience || '',
+        competitors: data.competitors || '',
+        tone: data.tone_of_voice || [],
+        differentiator: data.differentiators || ''
+      };
+
+      const { data: resultData, error } = await supabase.functions.invoke('generate-brand', {
+        body: { brief, projectId, ...(customProvider || {}) },
+      });
+
+      const fnError = (resultData && (resultData as any).error) || null;
+      if (error || fnError) {
+        throw new Error(fnError || error?.message || 'Unknown error');
+      }
+
+      // Auto-save the generated text into the active Strategy Document (only if empty)
+      const newStrategyData: any = {};
+      if (resultData.mission && !data.mission) newStrategyData.mission = resultData.mission;
+      if (resultData.vision && !data.vision) newStrategyData.vision = resultData.vision;
+      if (resultData.positioning && !data.positioning_statement) newStrategyData.positioning_statement = resultData.positioning;
+      if (resultData.values && (!data.values || data.values.length === 0)) newStrategyData.values = resultData.values;
+      if (resultData.archetype && !data.archetype_primary) newStrategyData.archetype_primary = resultData.archetype;
+      
+      if (Object.keys(newStrategyData).length > 0) {
+        save(newStrategyData);
+      }
+
+      setAiSuggestions(resultData);
+      toast({ title: 'Strategy Generated ✨', description: 'Your empty strategy fields have been auto-filled!' });
+
+    } catch (err: any) {
+      console.error(err);
+      toast({ title: 'Generation Failed', description: err.message, variant: 'destructive' });
+    } finally {
+      setGenerating(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-black tracking-tight">Brand Strategy</h2>
+          <h2 className="text-xl font-black tracking-tight">Brand Strategy Editor</h2>
           <p className="text-xs text-muted-foreground uppercase tracking-[0.2em] mt-1">Define the strategic core</p>
         </div>
-        <span className="text-[10px] font-bold uppercase tracking-widest bg-muted text-muted-foreground px-2 py-1">
-          {status}
-        </span>
+        <div className="flex items-center gap-3">
+          <span className="text-[10px] font-bold uppercase tracking-widest bg-muted text-muted-foreground px-2 py-1 rounded">
+            {status}
+          </span>
+          <Button onClick={handleGenerate} disabled={generating} size="sm" className="gap-2 shadow-lg shadow-primary/20">
+            {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+            Auto-Complete with AI
+          </Button>
+        </div>
       </div>
 
       {/* Brand Name */}
@@ -81,6 +151,44 @@ export function TriangleForm({ projectId, loadStrategyId }: { projectId: string;
             placeholder="Enter your brand name..."
           />
           <p className="text-[10px] text-muted-foreground mt-1">This name is used to identify this strategy.</p>
+        </CardContent>
+      </Card>
+
+      {/* Audience */}
+      <Card>
+        <CardHeader><CardTitle className="text-sm font-bold uppercase tracking-widest">Target Audience</CardTitle></CardHeader>
+        <CardContent>
+          <Textarea
+            value={data.audience || ''}
+            onChange={(e) => save({ audience: e.target.value })}
+            placeholder="Who is your ideal customer? Demographics, psychographics, pain points..."
+            className="min-h-[80px]"
+          />
+        </CardContent>
+      </Card>
+
+      {/* Competitive Landscape */}
+      <Card>
+        <CardHeader><CardTitle className="text-sm font-bold uppercase tracking-widest">Competitive Landscape</CardTitle></CardHeader>
+        <CardContent className="space-y-4">
+          <div>
+            <Label className="text-xs text-muted-foreground">Key Competitors</Label>
+            <Textarea
+              value={data.competitors || ''}
+              onChange={(e) => save({ competitors: e.target.value })}
+              placeholder="List main competitors and what they're known for..."
+              className="min-h-[60px]"
+            />
+          </div>
+          <div>
+            <Label className="text-xs text-muted-foreground">Key Differentiators</Label>
+            <Textarea
+              value={data.differentiators || ''}
+              onChange={(e) => save({ differentiators: e.target.value })}
+              placeholder="What makes your brand uniquely different from competitors?"
+              className="min-h-[60px]"
+            />
+          </div>
         </CardContent>
       </Card>
 
@@ -161,50 +269,12 @@ export function TriangleForm({ projectId, loadStrategyId }: { projectId: string;
         </CardContent>
       </Card>
 
-      {/* Audience */}
-      <Card>
-        <CardHeader><CardTitle className="text-sm font-bold uppercase tracking-widest">Target Audience</CardTitle></CardHeader>
-        <CardContent>
-          <Textarea
-            value={data.audience || ''}
-            onChange={(e) => save({ audience: e.target.value })}
-            placeholder="Who is your ideal customer? Demographics, psychographics, pain points..."
-            className="min-h-[80px]"
-          />
-        </CardContent>
-      </Card>
-
-      {/* Competitive Landscape */}
-      <Card>
-        <CardHeader><CardTitle className="text-sm font-bold uppercase tracking-widest">Competitive Landscape</CardTitle></CardHeader>
-        <CardContent className="space-y-4">
-          <div>
-            <Label className="text-xs text-muted-foreground">Key Competitors</Label>
-            <Textarea
-              value={data.competitors || ''}
-              onChange={(e) => save({ competitors: e.target.value })}
-              placeholder="List main competitors and what they're known for..."
-              className="min-h-[60px]"
-            />
-          </div>
-          <div>
-            <Label className="text-xs text-muted-foreground">Key Differentiators</Label>
-            <Textarea
-              value={data.differentiators || ''}
-              onChange={(e) => save({ differentiators: e.target.value })}
-              placeholder="What makes your brand uniquely different from competitors?"
-              className="min-h-[60px]"
-            />
-          </div>
-        </CardContent>
-      </Card>
-
       {/* Brand Values */}
       <Card>
         <CardHeader><CardTitle className="text-sm font-bold uppercase tracking-widest">Brand Values</CardTitle></CardHeader>
         <CardContent className="space-y-3">
           <div className="flex flex-wrap gap-2">
-            {(data.values || []).map((v) => (
+            {(data.values || []).map((v: string) => (
               <Badge
                 key={v}
                 variant="default"
@@ -238,7 +308,7 @@ export function TriangleForm({ projectId, loadStrategyId }: { projectId: string;
             <Textarea
               value={data.brand_personality || ''}
               onChange={(e) => save({ brand_personality: e.target.value })}
-              placeholder="If your brand were a person, how would you describe their personality? (e.g., confident but approachable, innovative yet grounded)"
+              placeholder="If your brand were a person, how would you describe their personality?"
               className="min-h-[60px]"
             />
           </div>
@@ -306,6 +376,59 @@ export function TriangleForm({ projectId, loadStrategyId }: { projectId: string;
           </div>
         </CardContent>
       </Card>
+
+      {/* AI Suggestions (Only appears after clicking the magic button) */}
+      {aiSuggestions && (
+        <div className="space-y-6 pt-10 border-t border-border animate-fade-in-up">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-5 w-5 text-primary" />
+            <h3 className="text-lg font-black tracking-tight">AI Ideation Engine</h3>
+          </div>
+          
+          {/* Tagline Engine */}
+          {aiSuggestions.tagline_options && aiSuggestions.tagline_options.length > 0 && (
+            <Card>
+              <CardHeader><CardTitle className="text-sm font-bold uppercase tracking-widest">Alternative Taglines</CardTitle></CardHeader>
+              <CardContent className="space-y-3">
+                {aiSuggestions.tagline_options.map((tl: any, i: number) => (
+                  <div key={i} className="p-3 rounded-md border border-border bg-muted/20 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <Badge variant="outline" className="text-[9px]">{tl.type}</Badge>
+                        <span className="text-sm font-semibold italic">"{tl.tagline}"</span>
+                      </div>
+                      <Button variant="secondary" size="sm" onClick={() => save({ tagline: tl.tagline })}>Use Tagline</Button>
+                    </div>
+                    <p className="text-xs text-muted-foreground">{tl.rationale}</p>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Naming Engine */}
+          {aiSuggestions.naming_options && aiSuggestions.naming_options.length > 0 && (
+            <Card>
+              <CardHeader><CardTitle className="text-sm font-bold uppercase tracking-widest">Naming Engine</CardTitle></CardHeader>
+              <CardContent className="space-y-3">
+                {aiSuggestions.naming_options.map((opt: any, i: number) => (
+                  <div key={i} className="p-3 rounded-md border border-border bg-muted/20 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <span className="text-sm font-bold">{opt.name}</span>
+                        <Badge variant="outline" className="text-[9px]">{opt.strategy}</Badge>
+                        <Badge variant="default" className="text-[9px]">{opt.score}/5</Badge>
+                      </div>
+                      <Button variant="secondary" size="sm" onClick={() => save({ name: opt.name })}>Use Name</Button>
+                    </div>
+                    <p className="text-xs text-muted-foreground">{opt.rationale}</p>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      )}
     </div>
   );
 }

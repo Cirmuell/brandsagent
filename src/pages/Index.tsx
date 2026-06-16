@@ -3,9 +3,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { Loader2, LogOut, ShieldAlert } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { TriangleForm } from '@/components/strategy/TriangleForm';
+import { StrategyEditor } from '@/components/strategy/StrategyEditor';
 import { BrandChat } from '@/components/strategy/BrandChat';
-import { BrandBriefForm } from '@/components/strategy/BrandBriefForm';
 import { BrandImageExtractor } from '@/components/strategy/BrandImageExtractor';
 import { TrainingUpload } from '@/components/training/TrainingUpload';
 import { Dashboard } from '@/components/dashboard/Dashboard';
@@ -184,12 +183,9 @@ export default function Index() {
               }} />
             </div>
             <div className="animate-fade-in-up animate-stagger-2 opacity-0" style={{ animationFillMode: 'forwards' }}>
-              <TriangleForm projectId={projectId} loadStrategyId={editingStrategyId} />
+              <StrategyEditor projectId={projectId} loadStrategyId={editingStrategyId} />
             </div>
             <div className="border-t border-border pt-8 animate-fade-in-up animate-stagger-3 opacity-0" style={{ animationFillMode: 'forwards' }}>
-              <BrandBriefForm projectId={projectId} />
-            </div>
-            <div className="border-t border-border pt-8 animate-fade-in-up animate-stagger-4 opacity-0" style={{ animationFillMode: 'forwards' }}>
               <BrandChat projectId={projectId} />
             </div>
           </div>
