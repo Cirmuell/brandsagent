@@ -50,11 +50,14 @@ export function useStrategySync(projectId: string, loadStrategyId?: string | nul
     return () => { cancelled = true; };
   }, [projectId, loadStrategyId]);
 
-  const save = async (updates: Partial<StrategyData>) => {
+  const updateField = (updates: Partial<StrategyData>) => {
     if (!data) return;
-    const newData = { ...data, ...updates };
-    setData(newData);
+    setData({ ...data, ...updates });
+    setStatus('unsaved' as any);
+  };
 
+  const saveToDb = async () => {
+    if (!data) return;
     setStatus('saving');
 
     const existingId = (data as any).id;
@@ -62,17 +65,17 @@ export function useStrategySync(projectId: string, loadStrategyId?: string | nul
     let error;
     if (existingId) {
       const { error: updateError } = await supabase.from('strategies')
-        .update({ ...updates, updated_at: new Date().toISOString() })
+        .update({ ...data, updated_at: new Date().toISOString() })
         .eq('id', existingId);
       error = updateError;
     } else {
       const { data: inserted, error: insertError } = await supabase.from('strategies')
-        .insert({ ...newData, project_id: projectId, updated_at: new Date().toISOString() })
+        .insert({ ...data, project_id: projectId, updated_at: new Date().toISOString() })
         .select()
         .single();
       error = insertError;
       if (inserted) {
-        setData({ ...newData, id: inserted.id } as any);
+        setData({ ...data, id: inserted.id } as any);
       }
     }
 
@@ -88,5 +91,5 @@ export function useStrategySync(projectId: string, loadStrategyId?: string | nul
   // doc instead of updating the current one.
   const reset = () => setData({ ...EMPTY });
 
-  return { data, save, status, reset };
+  return { data, updateField, saveToDb, status, reset };
 }
