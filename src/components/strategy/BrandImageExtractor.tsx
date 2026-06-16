@@ -50,8 +50,10 @@ export function BrandImageExtractor({ onApply }: BrandImageExtractorProps) {
     setExtracting(true);
     setPreviewSrc(null);
     try {
+      const { getCustomProviderParams } = await import('@/components/settings/AIProviderSettings');
+      const customConfig = getCustomProviderParams() || {};
       const { data, error } = await supabase.functions.invoke('extract-brand-from-url', {
-        body: { websiteUrl: websiteUrl.trim() },
+        body: { websiteUrl: websiteUrl.trim(), ...customConfig },
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
@@ -73,8 +75,10 @@ export function BrandImageExtractor({ onApply }: BrandImageExtractorProps) {
       const base64 = dataUrl.split(',')[1];
       const mimeType = file.type || 'image/png';
       try {
+        const { getCustomProviderParams } = await import('@/components/settings/AIProviderSettings');
+        const customConfig = getCustomProviderParams() || {};
         const { data, error } = await supabase.functions.invoke('extract-brand-from-image', {
-          body: { imageBase64: base64, mimeType },
+          body: { imageBase64: base64, mimeType, ...customConfig },
         });
         if (error) throw error;
         if (data?.error) throw new Error(data.error);

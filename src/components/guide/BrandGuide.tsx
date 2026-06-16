@@ -172,18 +172,22 @@ export function BrandGuide({ projectId }: BrandGuideProps) {
 
       for (let i = 0; i < pages.length; i++) {
         const canvas = await html2canvas(pages[i], {
-          scale: 2, useCORS: true, allowTaint: true, backgroundColor: '#ffffff', logging: false,
+          scale: 3, // Increased scale for sharper text
+          useCORS: true, 
+          allowTaint: true, 
+          backgroundColor: '#ffffff', 
+          logging: false,
         });
-        const imgData = canvas.toDataURL('image/png');
+        const imgData = canvas.toDataURL('image/jpeg', 0.95);
         const imgH = (canvas.height * pageW) / canvas.width;
         if (i > 0) pdf.addPage();
         if (imgH <= pageH) {
-          pdf.addImage(imgData, 'PNG', 0, 0, pageW, imgH);
+          pdf.addImage(imgData, 'JPEG', 0, 0, pageW, imgH);
         } else {
           let y = 0; let first = true;
           while (y < imgH) {
             if (!first) pdf.addPage();
-            pdf.addImage(imgData, 'PNG', 0, -y, pageW, imgH);
+            pdf.addImage(imgData, 'JPEG', 0, -y, pageW, imgH);
             y += pageH; first = false;
           }
         }

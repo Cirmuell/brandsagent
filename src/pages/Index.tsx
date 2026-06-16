@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { Loader2 } from 'lucide-react';
+import { Loader2, LogOut, ShieldAlert } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
 import { TriangleForm } from '@/components/strategy/TriangleForm';
 import { BrandChat } from '@/components/strategy/BrandChat';
 import { BrandBriefForm } from '@/components/strategy/BrandBriefForm';
@@ -12,6 +14,8 @@ import { BrandScoreView } from '@/components/dashboard/BrandScoreView';
 import { DesignStudio } from '@/components/studio/DesignStudio';
 import { UIUXGenerator } from '@/components/uiux/UIUXGenerator';
 import { BrandGuide } from '@/components/guide/BrandGuide';
+import { ContentGenerator } from '@/components/content/ContentGenerator';
+import { TeamSettings } from '@/components/settings/TeamSettings';
 import { BottomNav } from '@/components/BottomNav';
 import { AIProviderSettings } from '@/components/settings/AIProviderSettings';
 import type { NavTab } from '@/types';
@@ -24,12 +28,25 @@ export default function Index() {
   const [showBrandScore, setShowBrandScore] = useState(false);
   const [editingStrategyId, setEditingStrategyId] = useState<string | null>(null);
   const [stats, setStats] = useState({ docs: 0, score: 0 });
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const navigate = useNavigate();
 
   useEffect(() => {
     const initProject = async () => {
       try {
         const { data: { user } } = await supabase.auth.getUser();
         const userId = user?.id;
+        setUserEmail(user?.email || null);
+
+        if (userId) {
+          const { data: profile, error: profileErr } = await supabase.from('profiles').select('is_admin').eq('id', userId).maybeSingle();
+          if (profileErr) console.error("Profile fetch error:", profileErr);
+          
+          if (profile?.is_admin || user?.email === 'sundaemore@gmail.com') {
+            setIsAdmin(true);
+          }
+        }
 
         const { data: existing } = await supabase
           .from('projects')
@@ -96,89 +113,129 @@ export default function Index() {
     <div className="min-h-screen bg-background">
       <div className="mx-auto max-w-3xl px-4 sm:px-6 pb-24 pt-8 sm:pt-12">
         {showStrategiesList && (
-          <StrategiesList
-            onBack={() => setShowStrategiesList(false)}
-            onNavigateToStrategy={(strategyId) => {
-              setShowStrategiesList(false);
-              setEditingStrategyId(strategyId ?? null);
-              setActiveTab('strategy');
-            }}
-          />
+          <div className="animate-fade-in-up opacity-0" style={{ animationFillMode: 'forwards' }}>
+            <StrategiesList
+              onBack={() => setShowStrategiesList(false)}
+              onNavigateToStrategy={(strategyId) => {
+                setShowStrategiesList(false);
+                setEditingStrategyId(strategyId ?? null);
+                setActiveTab('strategy');
+              }}
+            />
+          </div>
         )}
 
         {showBrandScore && (
-          <BrandScoreView
-            onBack={() => setShowBrandScore(false)}
-            onNavigateToStrategy={() => {
-              setShowBrandScore(false);
-              setActiveTab('strategy');
-            }}
-          />
+          <div className="animate-fade-in-up opacity-0" style={{ animationFillMode: 'forwards' }}>
+            <BrandScoreView
+              onBack={() => setShowBrandScore(false)}
+              onNavigateToStrategy={() => {
+                setShowBrandScore(false);
+                setActiveTab('strategy');
+              }}
+            />
+          </div>
         )}
 
         {!showStrategiesList && !showBrandScore && activeTab === 'dashboard' && (
-          <Dashboard onNavigate={handleNavigate} stats={stats} />
+          <div className="animate-fade-in-up opacity-0" style={{ animationFillMode: 'forwards' }}>
+            <Dashboard onNavigate={handleNavigate} stats={stats} />
+          </div>
         )}
 
         {!showStrategiesList && !showBrandScore && activeTab === 'strategy' && projectId && (
-          <div className="space-y-10">
-            <BrandImageExtractor onApply={async (fields: any) => {
-              // Always create a NEW Strategy Document — never overwrite an existing one.
-              const { insertStrategyDoc } = await import('@/lib/strategyAutoSave');
-              const { id, error } = await insertStrategyDoc(
-                projectId,
-                {
-                  brand_name: fields?.name,
-                  target_audience: fields?.audience,
-                  competitors: fields?.competitors,
-                  differentiator: fields?.differentiators,
-                  tone: fields?.tone_of_voice,
-                },
-                {},
-                fields,
-              );
-              if (error) {
-                console.error('[extract-brand] save failed', error);
-                return;
-              }
-              setEditingStrategyId(id);
-              setStats((s) => ({ ...s, docs: s.docs + 1 }));
-            }} />
-            <TriangleForm projectId={projectId} loadStrategyId={editingStrategyId} />
-            <div className="border-t border-border pt-8">
+          <div className="space-y-10 animate-fade-in-up opacity-0" style={{ animationFillMode: 'forwards' }}>
+            <div className="animate-fade-in-up animate-stagger-1 opacity-0" style={{ animationFillMode: 'forwards' }}>
+              <BrandImageExtractor onApply={async (fields: any) => {
+                // Always create a NEW Strategy Document — never overwrite an existing one.
+                const { insertStrategyDoc } = await import('@/lib/strategyAutoSave');
+                const { id, error } = await insertStrategyDoc(
+                  projectId,
+                  {
+                    brand_name: fields?.name,
+                    target_audience: fields?.audience,
+                    competitors: fields?.competitors,
+                    differentiator: fields?.differentiators,
+                    tone: fields?.tone_of_voice,
+                  },
+                  {},
+                  fields,
+                );
+                if (error) {
+                  console.error('[extract-brand] save failed', error);
+                  return;
+                }
+                setEditingStrategyId(id);
+                setStats((s) => ({ ...s, docs: s.docs + 1 }));
+              }} />
+            </div>
+            <div className="animate-fade-in-up animate-stagger-2 opacity-0" style={{ animationFillMode: 'forwards' }}>
+              <TriangleForm projectId={projectId} loadStrategyId={editingStrategyId} />
+            </div>
+            <div className="border-t border-border pt-8 animate-fade-in-up animate-stagger-3 opacity-0" style={{ animationFillMode: 'forwards' }}>
               <BrandBriefForm projectId={projectId} />
             </div>
-            <div className="border-t border-border pt-8">
+            <div className="border-t border-border pt-8 animate-fade-in-up animate-stagger-4 opacity-0" style={{ animationFillMode: 'forwards' }}>
               <BrandChat projectId={projectId} />
             </div>
           </div>
         )}
 
         {!showStrategiesList && !showBrandScore && activeTab === 'studio' && projectId && (
-          <DesignStudio projectId={projectId} />
+          <div className="animate-fade-in-up opacity-0" style={{ animationFillMode: 'forwards' }}>
+            <DesignStudio projectId={projectId} />
+          </div>
         )}
 
         {!showStrategiesList && !showBrandScore && activeTab === 'uiux' && projectId && (
-          <UIUXGenerator projectId={projectId} />
+          <div className="animate-fade-in-up opacity-0" style={{ animationFillMode: 'forwards' }}>
+            <UIUXGenerator projectId={projectId} />
+          </div>
         )}
 
         {!showStrategiesList && !showBrandScore && activeTab === 'guide' && projectId && (
-          <BrandGuide projectId={projectId} />
+          <div className="animate-fade-in-up opacity-0" style={{ animationFillMode: 'forwards' }}>
+            <BrandGuide projectId={projectId} />
+          </div>
+        )}
+
+        {!showStrategiesList && !showBrandScore && activeTab === 'content' && projectId && (
+          <div className="animate-fade-in-up opacity-0" style={{ animationFillMode: 'forwards' }}>
+            <ContentGenerator projectId={projectId} />
+          </div>
         )}
 
         {!showStrategiesList && !showBrandScore && activeTab === 'settings' && (
-          <div className="space-y-8">
+          <div className="space-y-8 animate-fade-in-up opacity-0" style={{ animationFillMode: 'forwards' }}>
             <div>
-              <h2 className="text-xl font-black tracking-tight">Settings</h2>
+              <h2 className="text-xl font-black tracking-tight">Profile & Team</h2>
               <p className="text-xs text-muted-foreground uppercase tracking-[0.2em] mt-1">
-                Configuration & preferences
+                Manage your account and collaboration
               </p>
             </div>
-            <AIProviderSettings />
-            <div className="border-t border-border pt-8">
-              <h3 className="text-base font-bold mb-4">Training Center</h3>
-              <p className="text-xs text-muted-foreground mb-4">Feed the AI with brand strategy knowledge</p>
-              <TrainingUpload />
+
+            <div className="flex items-center justify-between p-4 border border-border rounded-lg bg-muted/20 animate-fade-in-up animate-stagger-1 opacity-0" style={{ animationFillMode: 'forwards' }}>
+              <div>
+                <p className="text-sm font-bold">Logged in as</p>
+                <p className="text-xs text-muted-foreground">{userEmail}</p>
+              </div>
+              <div className="flex gap-2">
+                {isAdmin && (
+                  <Button variant="outline" size="sm" onClick={() => navigate('/admin')}>
+                    <ShieldAlert className="h-4 w-4 mr-2" /> Admin Dashboard
+                  </Button>
+                )}
+                <Button variant="destructive" size="sm" onClick={async () => {
+                  await supabase.auth.signOut();
+                  navigate('/auth');
+                }}>
+                  <LogOut className="h-4 w-4 mr-2" /> Sign Out
+                </Button>
+              </div>
+            </div>
+
+            <div className="animate-fade-in-up animate-stagger-2 opacity-0" style={{ animationFillMode: 'forwards' }}>
+              <TeamSettings />
             </div>
           </div>
         )}

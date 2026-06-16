@@ -92,6 +92,26 @@
   }
 
   body {
-    @apply bg-background text-foreground font-sans antialiased;
+    @apply bg-background text-foreground font-sans antialiased min-h-screen relative overflow-x-hidden;
+    background-image: 
+      radial-gradient(at 0% 0%, hsla(var(--primary)/0.05) 0px, transparent 50%),
+      radial-gradient(at 100% 100%, hsla(var(--primary)/0.05) 0px, transparent 50%);
+    background-attachment: fixed;
   }
+}
+
+@layer utilities {
+  .glass {
+    @apply bg-background/60 backdrop-blur-md border border-white/10 shadow-sm dark:bg-black/40 dark:border-white/5;
+  }
+  
+  .glass-card {
+    @apply bg-card/80 backdrop-blur-md border border-border shadow-sm;
+  }
+
+  .animate-stagger-1 { animation-delay: 100ms; }
+  .animate-stagger-2 { animation-delay: 200ms; }
+  .animate-stagger-3 { animation-delay: 300ms; }
+  .animate-stagger-4 { animation-delay: 400ms; }
+  .animate-stagger-5 { animation-delay: 500ms; }
 }

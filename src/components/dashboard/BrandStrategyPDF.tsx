@@ -63,76 +63,79 @@ export function BrandStrategyPDF({ strategyId, strategyName }: BrandStrategyPDFP
       const sectionHTML = sections
         .filter(s => s.content)
         .map(s => `
-          <div style="margin-bottom:20px;">
-            <p style="font-size:9px;letter-spacing:0.2em;text-transform:uppercase;color:#999;font-weight:700;margin:0 0 6px;">${s.title}</p>
-            <p style="font-size:12px;line-height:1.7;margin:0;color:#222;">${s.content}</p>
+          <div style="margin-bottom:24px; page-break-inside: avoid;">
+            <p style="font-size:10px;letter-spacing:0.15em;text-transform:uppercase;color:#888;font-weight:700;margin:0 0 6px;">${s.title}</p>
+            <p style="font-size:13px;line-height:1.6;margin:0;color:#1a1a1a;">${s.content}</p>
           </div>
         `).join('');
 
       const valuesHTML = values.length > 0 ? `
-        <div style="margin-bottom:20px;">
-          <p style="font-size:9px;letter-spacing:0.2em;text-transform:uppercase;color:#999;font-weight:700;margin:0 0 8px;">Brand Values</p>
-          <div style="display:flex;flex-wrap:wrap;gap:6px;">
-            ${values.map((v: string) => `<span style="font-size:10px;border:1px solid #ddd;padding:3px 10px;border-radius:2px;">${v}</span>`).join('')}
+        <div style="margin-bottom:24px; page-break-inside: avoid;">
+          <p style="font-size:10px;letter-spacing:0.15em;text-transform:uppercase;color:#888;font-weight:700;margin:0 0 10px;">Brand Values</p>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            ${values.map((v: string) => `<span style="font-size:11px;border:1px solid #e5e5e5;background:#fafafa;padding:6px 12px;border-radius:4px;color:#1a1a1a;">${v}</span>`).join('')}
           </div>
         </div>
       ` : '';
 
       const tonesHTML = tones.length > 0 ? `
-        <div style="margin-bottom:20px;">
-          <p style="font-size:9px;letter-spacing:0.2em;text-transform:uppercase;color:#999;font-weight:700;margin:0 0 8px;">Tone of Voice</p>
-          <div style="display:flex;flex-wrap:wrap;gap:6px;">
-            ${tones.map((t: string) => `<span style="font-size:10px;border:1px solid #ddd;padding:3px 10px;border-radius:2px;">${t}</span>`).join('')}
+        <div style="margin-bottom:24px; page-break-inside: avoid;">
+          <p style="font-size:10px;letter-spacing:0.15em;text-transform:uppercase;color:#888;font-weight:700;margin:0 0 10px;">Tone of Voice</p>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            ${tones.map((t: string) => `<span style="font-size:11px;border:1px solid #e5e5e5;background:#fafafa;padding:6px 12px;border-radius:4px;color:#1a1a1a;">${t}</span>`).join('')}
           </div>
         </div>
       ` : '';
 
       const archetypesHTML = (strategy.archetype_primary || strategy.archetype_secondary) ? `
-        <div style="margin-bottom:20px;">
-          <p style="font-size:9px;letter-spacing:0.2em;text-transform:uppercase;color:#999;font-weight:700;margin:0 0 8px;">Brand Archetypes</p>
-          <div style="display:flex;gap:8px;">
-            ${strategy.archetype_primary ? `<span style="font-size:11px;font-weight:700;border:1px solid #333;padding:4px 12px;">${strategy.archetype_primary}</span>` : ''}
-            ${strategy.archetype_secondary ? `<span style="font-size:11px;border:1px solid #ddd;padding:4px 12px;">${strategy.archetype_secondary}</span>` : ''}
+        <div style="margin-bottom:24px; page-break-inside: avoid;">
+          <p style="font-size:10px;letter-spacing:0.15em;text-transform:uppercase;color:#888;font-weight:700;margin:0 0 10px;">Brand Archetypes</p>
+          <div style="display:flex;gap:10px;">
+            ${strategy.archetype_primary ? `<span style="font-size:12px;font-weight:700;background:#1a1a1a;color:#fff;padding:6px 14px;border-radius:4px;">${strategy.archetype_primary}</span>` : ''}
+            ${strategy.archetype_secondary ? `<span style="font-size:12px;border:1px solid #e5e5e5;background:#fff;color:#1a1a1a;padding:6px 14px;border-radius:4px;">${strategy.archetype_secondary}</span>` : ''}
           </div>
         </div>
       ` : '';
 
       // Build concepts HTML
       const conceptsHTML = concepts.length > 0 ? `
-        <div style="border-top:2px solid #eee;margin-top:32px;padding-top:24px;">
-          <p style="font-size:9px;letter-spacing:0.2em;text-transform:uppercase;color:#999;font-weight:700;margin:0 0 20px;">Visual Identity — Logo Concepts</p>
+        <div style="border-top:1px solid #eaeaea;margin-top:40px;padding-top:32px; page-break-inside: avoid;">
+          <p style="font-size:10px;letter-spacing:0.15em;text-transform:uppercase;color:#888;font-weight:700;margin:0 0 24px;">Visual Identity — Design Concepts</p>
           ${concepts.map(c => {
             const meta = c.vector_data || {};
             const colors = Array.isArray(c.colors) ? c.colors : [];
             const typo = c.typography || {};
             return `
-              <div style="margin-bottom:24px;border-bottom:1px solid #eee;padding-bottom:24px;">
-                <div style="display:flex;gap:16px;align-items:flex-start;">
-                  ${c.image_url ? `<img src="${c.image_url}" style="width:100px;height:100px;object-fit:contain;border:1px solid #eee;" />` : ''}
+              <div style="margin-bottom:32px;background:#fafafa;border:1px solid #eaeaea;border-radius:8px;padding:24px; page-break-inside: avoid;">
+                <div style="display:flex;gap:20px;align-items:flex-start;">
+                  ${c.image_url ? `<img src="${c.image_url}" style="width:120px;height:120px;object-fit:contain;background:#fff;border:1px solid #eaeaea;border-radius:6px;padding:8px;" />` : ''}
                   <div style="flex:1;">
-                    <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
-                      ${meta.logo_type ? `<span style="font-size:8px;border:1px solid #ddd;padding:2px 6px;text-transform:uppercase;letter-spacing:0.1em;">${meta.logo_type}</span>` : ''}
-                      <span style="font-size:14px;font-weight:700;">${c.title || 'Untitled'}</span>
+                    <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+                      ${meta.logo_type ? `<span style="font-size:9px;border:1px solid #ddd;padding:3px 8px;border-radius:4px;text-transform:uppercase;letter-spacing:0.1em;background:#fff;">${meta.logo_type}</span>` : ''}
+                      <span style="font-size:16px;font-weight:800;color:#1a1a1a;">${c.title || 'Untitled Concept'}</span>
                     </div>
-                    <p style="font-size:11px;color:#555;margin:0 0 6px;line-height:1.5;">${c.description || ''}</p>
-                    <p style="font-size:10px;color:#888;margin:0;line-height:1.5;font-style:italic;">${c.rationale || ''}</p>
-                    ${meta.visual_elements ? `<p style="font-size:10px;color:#666;margin:6px 0 0;"><strong>Visual Elements:</strong> ${meta.visual_elements}</p>` : ''}
-                    ${meta.psychological_impact ? `<p style="font-size:10px;color:#666;margin:4px 0 0;"><strong>Impact:</strong> ${meta.psychological_impact}</p>` : ''}
-                    ${meta.use_cases ? `<p style="font-size:10px;color:#666;margin:4px 0 0;"><strong>Use Cases:</strong> ${meta.use_cases}</p>` : ''}
+                    <p style="font-size:12px;color:#444;margin:0 0 8px;line-height:1.6;">${c.description || ''}</p>
+                    <p style="font-size:11px;color:#777;margin:0;line-height:1.5;font-style:italic;">${c.rationale || ''}</p>
                   </div>
                 </div>
                 ${colors.length > 0 ? `
-                  <div style="margin-top:12px;display:flex;gap:8px;">
-                    ${colors.map((cl: any) => `
-                      <div style="text-align:center;">
-                        <div style="width:36px;height:36px;background:${cl.hex};border:1px solid #eee;margin-bottom:4px;"></div>
-                        <span style="font-size:7px;font-family:monospace;color:#999;">${cl.hex}</span>
-                      </div>
-                    `).join('')}
+                  <div style="margin-top:20px;display:flex;gap:12px;align-items:center;">
+                    <p style="font-size:10px;font-weight:700;color:#888;margin:0;min-width:70px;">PALETTE</p>
+                    <div style="display:flex;gap:10px;">
+                      ${colors.map((cl: any) => `
+                        <div style="text-align:center;">
+                          <div style="width:40px;height:40px;background:${cl.hex};border:1px solid rgba(0,0,0,0.05);border-radius:4px;margin-bottom:6px;box-shadow:0 2px 4px rgba(0,0,0,0.05);"></div>
+                          <span style="font-size:8px;font-family:monospace;color:#666;">${cl.hex}</span>
+                        </div>
+                      `).join('')}
+                    </div>
                   </div>
                 ` : ''}
                 ${typo.display ? `
-                  <p style="font-size:9px;color:#888;margin:8px 0 0;"><strong>Typography:</strong> ${typo.display} / ${typo.body || ''}</p>
+                  <div style="margin-top:16px;display:flex;gap:12px;align-items:center;">
+                    <p style="font-size:10px;font-weight:700;color:#888;margin:0;min-width:70px;">TYPOGRAPHY</p>
+                    <p style="font-size:11px;color:#333;margin:0;"><strong>${typo.display}</strong> (Display) / <strong>${typo.body || 'System Default'}</strong> (Body)</p>
+                  </div>
                 ` : ''}
               </div>
             `;
@@ -141,20 +144,22 @@ export function BrandStrategyPDF({ strategyId, strategyName }: BrandStrategyPDFP
       ` : '';
 
       guide.innerHTML = `
-        <div style="padding:60px;font-family:Arial,Helvetica,sans-serif;color:#0a0a0a;background:#fff;">
-          <div style="border-bottom:3px solid #0a0a0a;padding-bottom:24px;margin-bottom:40px;">
-            <p style="font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:#666;margin:0 0 8px;">Brand Strategy Document</p>
-            <h1 style="font-size:36px;font-weight:900;margin:0 0 4px;letter-spacing:-1px;">${name}</h1>
-            <p style="font-size:11px;color:#888;margin:0;">Complete Brand Strategy — Generated by BrandsAgent</p>
+        <div style="padding:80px;font-family:'Inter',Arial,Helvetica,sans-serif;color:#1a1a1a;background:#ffffff;line-height:1.5;">
+          <div style="border-bottom:4px solid #1a1a1a;padding-bottom:32px;margin-bottom:48px;">
+            <p style="font-size:11px;letter-spacing:0.25em;text-transform:uppercase;color:#888;margin:0 0 12px;font-weight:700;">Brand Strategy Document</p>
+            <h1 style="font-size:48px;font-weight:900;margin:0 0 8px;letter-spacing:-1.5px;color:#111;">${name}</h1>
+            <p style="font-size:13px;color:#666;margin:0;">Generated by Brandsagent — A comprehensive guide to your brand's core identity.</p>
           </div>
-          ${archetypesHTML}
-          ${sectionHTML}
-          ${valuesHTML}
-          ${tonesHTML}
+          <div style="display:grid;gap:32px;">
+            ${archetypesHTML}
+            ${sectionHTML}
+            ${valuesHTML}
+            ${tonesHTML}
+          </div>
           ${conceptsHTML}
-          <div style="border-top:1px solid #eee;padding-top:20px;margin-top:32px;display:flex;justify-content:space-between;">
-            <p style="font-size:9px;color:#bbb;margin:0;text-transform:uppercase;letter-spacing:0.1em;">Generated by BrandsAgent</p>
-            <p style="font-size:9px;color:#bbb;margin:0;">${new Date().toLocaleDateString()}</p>
+          <div style="border-top:1px solid #eaeaea;padding-top:24px;margin-top:48px;display:flex;justify-content:space-between;">
+            <p style="font-size:10px;color:#aaa;margin:0;text-transform:uppercase;letter-spacing:0.15em;font-weight:700;">CONFIDENTIAL</p>
+            <p style="font-size:10px;color:#aaa;margin:0;font-weight:600;">${new Date().toLocaleDateString()}</p>
           </div>
         </div>
       `;
@@ -166,7 +171,7 @@ export function BrandStrategyPDF({ strategyId, strategyName }: BrandStrategyPDFP
       const { default: jsPDF } = await import('jspdf');
 
       const canvas = await html2canvas(guide, {
-        scale: 2,
+        scale: 3, // Increased scale for sharper text
         useCORS: true,
         allowTaint: true,
         backgroundColor: '#ffffff',
@@ -175,7 +180,7 @@ export function BrandStrategyPDF({ strategyId, strategyName }: BrandStrategyPDFP
 
       guide.style.display = 'none';
 
-      const imgData = canvas.toDataURL('image/png');
+      const imgData = canvas.toDataURL('image/jpeg', 0.95);
       const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
       const pageW = pdf.internal.pageSize.getWidth();
       const pageH = pdf.internal.pageSize.getHeight();
@@ -185,7 +190,7 @@ export function BrandStrategyPDF({ strategyId, strategyName }: BrandStrategyPDFP
       let y = 0;
       while (y < imgH) {
         if (y > 0) pdf.addPage();
-        pdf.addImage(imgData, 'PNG', 0, -y, imgW, imgH);
+        pdf.addImage(imgData, 'JPEG', 0, -y, imgW, imgH);
         y += pageH;
       }
 
