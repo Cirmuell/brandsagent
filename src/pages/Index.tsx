@@ -49,12 +49,26 @@ export default function Index() {
           }
         }
 
-        const { data: existing } = await supabase
-          .from('projects')
-          .select('id')
-          .order('created_at', { ascending: false })
-          .limit(1)
-          .maybeSingle();
+        let existing = null;
+        if (userId) {
+          const { data } = await supabase
+            .from('projects')
+            .select('id')
+            .eq('user_id', userId)
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .maybeSingle();
+          existing = data;
+        } else {
+          // Fallback if no user is logged in (though RLS might block this anyway)
+          const { data } = await supabase
+            .from('projects')
+            .select('id')
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .maybeSingle();
+          existing = data;
+        }
 
         if (existing) {
           setProjectId(existing.id);
