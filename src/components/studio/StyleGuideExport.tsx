@@ -157,42 +157,43 @@ export function StyleGuideExport({ visuals, conceptImages, projectName = 'Brand'
       {/* Hidden render target for PDF export */}
       <div ref={guideRef} style={{ display: 'none' }}>
         {/* COVER */}
-        <section className="pdf-page" style={S.page}>
+        <section className="pdf-page" style={{...S.page, backgroundColor: '#0a0a0a', color: '#ffffff'}}>
           <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: '995px' }}>
             <div>
-              <p style={S.eyebrow}>Brand Identity System</p>
-              <div style={{ height: '2px', backgroundColor: '#0a0a0a', width: '64px', margin: '16px 0 32px' }} />
+              <p style={{...S.eyebrow, color: '#666'}}>Brand Identity System</p>
+              <div style={{ height: '2px', backgroundColor: '#ffffff', width: '64px', margin: '16px 0 32px' }} />
             </div>
 
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
               <h1 style={{
-                fontSize: '72px',
+                fontSize: '84px',
                 fontWeight: 900,
                 margin: 0,
-                letterSpacing: '-2.5px',
+                letterSpacing: '-3px',
                 lineHeight: 0.95,
+                color: '#ffffff'
               }}>{projectName}</h1>
               <p style={{
-                fontSize: '18px',
-                color: '#555',
-                margin: '20px 0 0',
+                fontSize: '20px',
+                color: '#999',
+                margin: '24px 0 0',
                 fontWeight: 300,
                 letterSpacing: '0.02em',
               }}>Brand Style Guide & Visual Identity System</p>
             </div>
 
-            <div style={{ borderTop: '1px solid #e5e5e5', paddingTop: '20px', display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '24px' }}>
+            <div style={{ borderTop: '1px solid #333', paddingTop: '24px', display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '24px' }}>
               <div>
-                <p style={S.metaLabel}>Document</p>
-                <p style={{ ...S.metaBody, fontWeight: 600 }}>Style Guide v1.0</p>
+                <p style={{...S.metaLabel, color: '#666'}}>Document</p>
+                <p style={{ ...S.metaBody, fontWeight: 600, color: '#eee' }}>Style Guide v1.0</p>
               </div>
               <div>
-                <p style={S.metaLabel}>Issued</p>
-                <p style={{ ...S.metaBody, fontWeight: 600 }}>{new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+                <p style={{...S.metaLabel, color: '#666'}}>Issued</p>
+                <p style={{ ...S.metaBody, fontWeight: 600, color: '#eee' }}>{new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
               </div>
               <div>
-                <p style={S.metaLabel}>Prepared by</p>
-                <p style={{ ...S.metaBody, fontWeight: 600 }}>BrandsAgent</p>
+                <p style={{...S.metaLabel, color: '#666'}}>Prepared by</p>
+                <p style={{ ...S.metaBody, fontWeight: 600, color: '#eee' }}>BrandsAgent</p>
               </div>
             </div>
           </div>
@@ -255,9 +256,12 @@ export function StyleGuideExport({ visuals, conceptImages, projectName = 'Brand'
                 </p>
               </div>
               <div style={{ border: '1px solid #ececec', padding: '20px', minHeight: '180px', backgroundColor: '#fafafa' }}>
-                <p style={S.metaLabel}>Psychological Impact</p>
-                <p style={S.metaBody}>
-                  {concept.psychological_impact || 'The emotional and perceptual response this concept is engineered to evoke in its target audience.'}
+                <p style={S.metaLabel}>Color & Typography</p>
+                <p style={{...S.metaBody, fontSize: '10px', marginBottom: '8px'}}>
+                  <strong style={{display: 'block', color: '#666'}}>Color App:</strong> {concept.color_application || 'Default application.'}
+                </p>
+                <p style={{...S.metaBody, fontSize: '10px'}}>
+                  <strong style={{display: 'block', color: '#666'}}>Type Treatment:</strong> {concept.typography_treatment || 'Standard spacing.'}
                 </p>
               </div>
               <div style={{ border: '1px solid #ececec', padding: '20px', minHeight: '180px' }}>
@@ -285,9 +289,11 @@ export function StyleGuideExport({ visuals, conceptImages, projectName = 'Brand'
                 <div style={{ width: '100%', aspectRatio: '1', backgroundColor: color.hex, border: '1px solid #ececec', marginBottom: '14px' }} />
                 <p style={{ fontSize: '13px', fontWeight: 700, margin: '0 0 4px' }}>{color.name}</p>
                 <p style={{ fontSize: '10px', color: '#999', margin: '0 0 10px', textTransform: 'uppercase', letterSpacing: '0.18em' }}>{color.role}</p>
-                <p style={{ fontSize: '10px', fontFamily: 'monospace', margin: 0, color: '#0a0a0a', fontWeight: 700 }}>{color.hex.toUpperCase()}</p>
+                <p style={{ fontSize: '10px', fontFamily: 'monospace', margin: '0 0 2px', color: '#0a0a0a', fontWeight: 700 }}>HEX: {color.hex.toUpperCase()}</p>
+                {color.rgb && <p style={{ fontSize: '9px', fontFamily: 'monospace', margin: '0 0 2px', color: '#666' }}>RGB: {color.rgb}</p>}
+                {color.cmyk && <p style={{ fontSize: '9px', fontFamily: 'monospace', margin: '0 0 10px', color: '#666' }}>CMYK: {color.cmyk}</p>}
                 {color.psychology && (
-                  <p style={{ fontSize: '10px', color: '#666', lineHeight: 1.55, marginTop: '10px' }}>{color.psychology}</p>
+                  <p style={{ fontSize: '10px', color: '#666', lineHeight: 1.55, marginTop: '10px', borderTop: '1px solid #eee', paddingTop: '8px' }}>{color.psychology}</p>
                 )}
               </div>
             ))}
@@ -302,15 +308,25 @@ export function StyleGuideExport({ visuals, conceptImages, projectName = 'Brand'
 
           <div style={{ borderBottom: '1px solid #ececec', paddingBottom: '32px', marginBottom: '32px' }}>
             <p style={S.metaLabel}>Display / Headings</p>
-            <p style={{ fontSize: '64px', fontWeight: 800, margin: '8px 0 4px', letterSpacing: '-1.5px', lineHeight: 1 }}>{visuals.typography.display}</p>
-            <p style={{ fontSize: '11px', color: '#999', margin: 0, letterSpacing: '0.05em' }}>Aa Bb Cc 1 2 3 — used for titles, hero statements, and editorial moments.</p>
+            <p style={{ fontSize: '64px', fontWeight: visuals.typography.display_weight ? parseInt(visuals.typography.display_weight) || 800 : 800, margin: '8px 0 4px', letterSpacing: '-1.5px', lineHeight: 1, fontFamily: `"${visuals.typography.display}", sans-serif` }}>{visuals.typography.display}</p>
+            <p style={{ fontSize: '11px', color: '#999', margin: 0, letterSpacing: '0.05em' }}>Weight: {visuals.typography.display_weight || 'Bold'} • Tracking: {visuals.typography.tracking || 'Tight'}</p>
           </div>
 
           <div style={{ borderBottom: '1px solid #ececec', paddingBottom: '32px', marginBottom: '32px' }}>
             <p style={S.metaLabel}>Body / Reading</p>
-            <p style={{ fontSize: '36px', fontWeight: 400, margin: '8px 0 4px', letterSpacing: '-0.3px', lineHeight: 1.15 }}>{visuals.typography.body}</p>
-            <p style={{ fontSize: '11px', color: '#999', margin: 0, letterSpacing: '0.05em' }}>Aa Bb Cc 1 2 3 — used for body copy, captions, and long-form reading.</p>
+            <p style={{ fontSize: '36px', fontWeight: visuals.typography.body_weight ? parseInt(visuals.typography.body_weight) || 400 : 400, margin: '8px 0 4px', letterSpacing: '-0.3px', lineHeight: 1.15, fontFamily: `"${visuals.typography.body}", sans-serif` }}>{visuals.typography.body}</p>
+            <p style={{ fontSize: '11px', color: '#999', margin: 0, letterSpacing: '0.05em' }}>Weight: {visuals.typography.body_weight || 'Regular'} • Tracking: Standard</p>
           </div>
+
+          {visuals.typography.hierarchy_example && (
+            <div style={{ borderBottom: '1px solid #ececec', paddingBottom: '32px', marginBottom: '32px' }}>
+              <p style={S.metaLabel}>Hierarchy Example</p>
+              <div style={{ backgroundColor: '#fafafa', padding: '24px', border: '1px solid #eee' }}>
+                <h1 style={{ fontFamily: `"${visuals.typography.display}", sans-serif`, fontSize: '32px', margin: '0 0 12px', fontWeight: visuals.typography.display_weight ? parseInt(visuals.typography.display_weight) || 800 : 800 }}>{visuals.typography.hierarchy_example}</h1>
+                <p style={{ fontFamily: `"${visuals.typography.body}", sans-serif`, fontSize: '14px', margin: 0, lineHeight: 1.6, color: '#444' }}>This paragraph demonstrates how the body copy flows beneath the main heading. It shows the balance and contrast between the chosen typefaces, ensuring readability and brand personality alignment across all platforms.</p>
+              </div>
+            </div>
+          )}
 
           <div>
             <p style={S.metaLabel}>Rationale</p>

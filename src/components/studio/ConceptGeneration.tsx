@@ -319,6 +319,34 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
     setExpandedGroups(prev => ({ ...prev, [key]: !prev[key] }));
   };
 
+  // Dynamically load Google Fonts for the selected concept
+  useEffect(() => {
+    if (selectedConcept && selectedConcept.typography) {
+      const typo = selectedConcept.typography as any;
+      if (typo.display || typo.body) {
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        const displayFont = typo.display ? typo.display.replace(/ /g, '+') : '';
+        const bodyFont = typo.body ? typo.body.replace(/ /g, '+') : '';
+        const displayWeight = typo.display_weight || '800';
+        const bodyWeight = typo.body_weight || '400';
+        
+        let familyStr = `family=${displayFont}:wght@${displayWeight}`;
+        if (bodyFont && bodyFont !== displayFont) {
+          familyStr += `&family=${bodyFont}:wght@${bodyWeight}`;
+        } else if (bodyFont === displayFont && bodyWeight !== displayWeight) {
+          familyStr = `family=${displayFont}:wght@${bodyWeight};${displayWeight}`;
+        }
+        
+        link.href = `https://fonts.googleapis.com/css2?${familyStr}&display=swap`;
+        document.head.appendChild(link);
+        return () => {
+          document.head.removeChild(link);
+        };
+      }
+    }
+  }, [selectedConcept]);
+
   if (phase !== 'idle' && phase !== 'complete' && phase !== 'error') {
     return <GenerationLoader phase={phase} />;
   }
@@ -418,12 +446,19 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
                 <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-2 flex items-center gap-1.5">
                   <Palette className="h-3.5 w-3.5" /> Recommended Palette
                 </p>
-                <div className="grid grid-cols-5 gap-2 mb-3">
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-4">
                   {colors.map((color: any, i: number) => (
-                    <div key={i} className="flex flex-col items-center gap-1">
-                      <div className="w-full aspect-square border border-border rounded-sm" style={{ backgroundColor: color.hex }} />
-                      <span className="text-[8px] font-mono text-muted-foreground uppercase">{color.hex}</span>
-                      <span className="text-[8px] text-muted-foreground text-center leading-tight">{color.role}</span>
+                    <div key={i} className="flex flex-col gap-1.5 p-2 rounded-md border border-border bg-card hover:bg-muted/50 transition-colors cursor-pointer" onClick={() => {
+                      navigator.clipboard.writeText(color.hex);
+                      toast({ title: 'Copied', description: `${color.hex} copied to clipboard.` });
+                    }}>
+                      <div className="w-full aspect-square rounded-sm shadow-sm" style={{ backgroundColor: color.hex }} />
+                      <div className="flex flex-col">
+                        <span className="text-[10px] font-bold truncate" title={color.name}>{color.name}</span>
+                        <span className="text-[9px] text-muted-foreground uppercase">{color.role}</span>
+                        <span className="text-[10px] font-mono mt-1">{color.hex}</span>
+                        {color.rgb && <span className="text-[8px] font-mono text-muted-foreground">{color.rgb}</span>}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -444,21 +479,32 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
             {/* Typography Direction */}
             {typo.display && (
               <div className="border-t border-border pt-3">
-                <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-2 flex items-center gap-1.5">
+                <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-3 flex items-center gap-1.5">
                   <Type className="h-3.5 w-3.5" /> Typography Direction
                 </p>
-                <div className="grid grid-cols-2 gap-4 mb-2">
-                  <div className="space-y-0.5">
-                    <p className="text-[9px] uppercase tracking-widest text-muted-foreground">Display</p>
-                    <p className="text-sm font-bold">{typo.display}</p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-3">
+                  <div className="space-y-1 p-3 rounded-md border border-border bg-card">
+                    <p className="text-[9px] uppercase tracking-widest text-muted-foreground">Display / Headings</p>
+                    <p className="text-xl font-bold truncate" style={{ fontFamily: `"${typo.display}", sans-serif`, fontWeight: typo.display_weight ? parseInt(typo.display_weight) || 800 : 800 }}>{typo.display}</p>
+                    <p className="text-[10px] text-muted-foreground">Weight: {typo.display_weight || 'Bold'}</p>
                   </div>
-                  <div className="space-y-0.5">
-                    <p className="text-[9px] uppercase tracking-widest text-muted-foreground">Body</p>
-                    <p className="text-sm">{typo.body}</p>
+                  <div className="space-y-1 p-3 rounded-md border border-border bg-card">
+                    <p className="text-[9px] uppercase tracking-widest text-muted-foreground">Body / Reading</p>
+                    <p className="text-lg truncate" style={{ fontFamily: `"${typo.body}", sans-serif`, fontWeight: typo.body_weight ? parseInt(typo.body_weight) || 400 : 400 }}>{typo.body}</p>
+                    <p className="text-[10px] text-muted-foreground">Weight: {typo.body_weight || 'Regular'}</p>
                   </div>
                 </div>
+                {typo.tracking && (
+                  <p className="text-[10px] text-muted-foreground mb-2"><strong className="text-foreground">Recommended Tracking:</strong> {typo.tracking}</p>
+                )}
+                {typo.hierarchy_example && (
+                  <div className="p-4 rounded-md border border-border bg-muted/20 mb-3">
+                    <h1 style={{ fontFamily: `"${typo.display}", sans-serif`, fontSize: '24px', margin: '0 0 8px', fontWeight: typo.display_weight ? parseInt(typo.display_weight) || 800 : 800 }}>{typo.hierarchy_example}</h1>
+                    <p style={{ fontFamily: `"${typo.body}", sans-serif`, fontSize: '13px', margin: 0, lineHeight: 1.6, color: 'hsl(var(--foreground))' }}>This paragraph demonstrates how the body copy flows beneath the main heading. It shows the balance and contrast between the chosen typefaces.</p>
+                  </div>
+                )}
                 {typo.rationale && (
-                  <p className="text-[9px] text-muted-foreground leading-relaxed">{typo.rationale}</p>
+                  <p className="text-[11px] text-muted-foreground leading-relaxed">{typo.rationale}</p>
                 )}
               </div>
             )}

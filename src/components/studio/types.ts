@@ -17,16 +17,24 @@ export interface GeneratedVisuals {
     visual_elements?: string;
     psychological_impact?: string;
     use_cases?: string;
+    color_application?: string;
+    typography_treatment?: string;
   }[];
   palette: {
     hex: string;
+    rgb?: string;
+    cmyk?: string;
     name: string;
     role: string;
     psychology?: string;
   }[];
   typography: {
     display: string;
+    display_weight?: string;
     body: string;
+    body_weight?: string;
+    tracking?: string;
+    hierarchy_example?: string;
     rationale: string;
   };
 }
