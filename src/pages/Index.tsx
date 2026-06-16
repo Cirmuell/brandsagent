@@ -27,7 +27,7 @@ export default function Index() {
   const [showStrategiesList, setShowStrategiesList] = useState(false);
   const [showBrandScore, setShowBrandScore] = useState(false);
   const [editingStrategyId, setEditingStrategyId] = useState<string | null>(null);
-  const [stats, setStats] = useState({ docs: 0, score: 0 });
+  const [stats, setStats] = useState<{ docs: number; designs: number; guides: number; orgName: string; recentStrategy: any | null }>({ docs: 0, designs: 0, guides: 0, orgName: 'Workspace', recentStrategy: null });
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const navigate = useNavigate();
@@ -76,10 +76,20 @@ export default function Index() {
 
   useEffect(() => {
     const fetchStats = async () => {
-      const strategiesRes = await supabase.from('strategies').select('id', { count: 'exact', head: true });
+      const [strats, designs, guides, orgs, recentStrat] = await Promise.all([
+        supabase.from('strategies').select('id', { count: 'exact', head: true }),
+        supabase.from('design_concepts').select('id', { count: 'exact', head: true }),
+        supabase.from('brand_guides').select('id', { count: 'exact', head: true }),
+        supabase.from('organizations').select('name').limit(1).maybeSingle(),
+        supabase.from('strategies').select('id, name, updated_at, projects(name)').order('updated_at', { ascending: false }).limit(1).maybeSingle()
+      ]);
+
       setStats({
-        docs: strategiesRes.count || 0,
-        score: 0,
+        docs: strats.count || 0,
+        designs: designs.count || 0,
+        guides: guides.count || 0,
+        orgName: orgs.data?.name || 'Workspace',
+        recentStrategy: recentStrat.data as any,
       });
     };
     fetchStats();
@@ -139,7 +149,11 @@ export default function Index() {
 
         {!showStrategiesList && !showBrandScore && activeTab === 'dashboard' && (
           <div className="animate-fade-in-up opacity-0" style={{ animationFillMode: 'forwards' }}>
-            <Dashboard onNavigate={handleNavigate} stats={stats} />
+            <Dashboard onNavigate={handleNavigate} stats={stats} onEditStrategy={(id) => {
+              setShowStrategiesList(false);
+              setEditingStrategyId(id);
+              setActiveTab('strategy');
+            }} />
           </div>
         )}
 
