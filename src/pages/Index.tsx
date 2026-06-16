@@ -49,21 +49,52 @@ export default function Index() {
           }
         }
 
+        let activeOrgId = null;
+        if (userId) {
+          const { data: orgMember } = await supabase
+            .from('organization_members')
+            .select('org_id')
+            .eq('user_id', userId)
+            .limit(1)
+            .maybeSingle();
+          
+          if (orgMember?.org_id) {
+            activeOrgId = orgMember.org_id;
+          } else {
+            // Auto-create workspace if none exists
+            const { data: newOrg } = await supabase
+              .from('organizations')
+              .insert({ name: 'My Workspace' })
+              .select()
+              .single();
+            if (newOrg) {
+              activeOrgId = newOrg.id;
+              await supabase.from('organization_members').insert({ org_id: activeOrgId, user_id: userId, role: 'owner' });
+            }
+          }
+        }
+
         let existing = null;
         if (userId) {
           const { data } = await supabase
             .from('projects')
-            .select('id')
+            .select('id, org_id')
             .eq('user_id', userId)
             .order('created_at', { ascending: false })
             .limit(1)
             .maybeSingle();
-          existing = data;
+          
+          if (data) {
+            if (!data.org_id && activeOrgId) {
+              await supabase.from('projects').update({ org_id: activeOrgId }).eq('id', data.id);
+            }
+            existing = data;
+          }
         } else {
           // Fallback if no user is logged in (though RLS might block this anyway)
           const { data } = await supabase
             .from('projects')
-            .select('id')
+            .select('id, org_id')
             .order('created_at', { ascending: false })
             .limit(1)
             .maybeSingle();
@@ -75,7 +106,7 @@ export default function Index() {
         } else {
           const { data: newProject } = await supabase
             .from('projects')
-            .insert({ name: 'My First Brand', user_id: userId || null })
+            .insert({ name: 'My First Brand', user_id: userId || null, org_id: activeOrgId })
             .select()
             .single();
           if (newProject) setProjectId(newProject.id);
