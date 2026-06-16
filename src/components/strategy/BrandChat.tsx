@@ -14,6 +14,7 @@ interface Message {
 
 interface BrandChatProps {
   projectId: string;
+  strategyId?: string | null;
 }
 
 /** Minimal markdown renderer: bold, italic, bullet lists, numbered lists, headers */
@@ -86,7 +87,7 @@ function MarkdownContent({ content }: { content: string }) {
   return <div className="text-xs leading-relaxed space-y-0">{nodes}</div>;
 }
 
-export function BrandChat({ projectId }: BrandChatProps) {
+export function BrandChat({ projectId, strategyId }: BrandChatProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -110,7 +111,7 @@ export function BrandChat({ projectId }: BrandChatProps) {
     try {
       const customProvider = getCustomProviderParams();
       const { data, error } = await supabase.functions.invoke('refine-brand', {
-        body: { projectId, messages: updated, ...(customProvider || {}) },
+        body: { projectId, strategyId, messages: updated, ...(customProvider || {}) },
       });
 
       if (error) throw error;

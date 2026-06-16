@@ -41,12 +41,18 @@ export interface StrategyEditorRef {
   applyData: (fields: any) => void;
 }
 
-export const StrategyEditor = forwardRef<StrategyEditorRef, { projectId: string; loadStrategyId?: string | null }>(
-  ({ projectId, loadStrategyId }, ref) => {
+export const StrategyEditor = forwardRef<StrategyEditorRef, { projectId: string; loadStrategyId?: string | null; onCreated?: (id: string) => void }>(
+  ({ projectId, loadStrategyId, onCreated }, ref) => {
   const { data, save, status } = useStrategySync(projectId, loadStrategyId);
   const [generating, setGenerating] = useState(false);
   const [aiSuggestions, setAiSuggestions] = useState<any>(null);
   const { toast } = useToast();
+
+  React.useEffect(() => {
+    if (!loadStrategyId && data?.id) {
+      onCreated?.(data.id as string);
+    }
+  }, [data?.id, loadStrategyId, onCreated]);
 
   useImperativeHandle(ref, () => ({
     applyData: (fields: any) => {

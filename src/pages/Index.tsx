@@ -167,10 +167,15 @@ export default function Index() {
               }} />
             </div>
             <div className="animate-fade-in-up animate-stagger-2 opacity-0" style={{ animationFillMode: 'forwards' }}>
-              <StrategyEditor ref={strategyEditorRef} projectId={projectId} loadStrategyId={editingStrategyId} />
+              <StrategyEditor 
+                ref={strategyEditorRef} 
+                projectId={projectId} 
+                loadStrategyId={editingStrategyId} 
+                onCreated={(id) => setEditingStrategyId(id)}
+              />
             </div>
             <div className="border-t border-border pt-8 animate-fade-in-up animate-stagger-3 opacity-0" style={{ animationFillMode: 'forwards' }}>
-              <BrandChat projectId={projectId} />
+              <BrandChat projectId={projectId} strategyId={editingStrategyId} />
             </div>
           </div>
         )}
