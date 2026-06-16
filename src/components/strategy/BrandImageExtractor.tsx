@@ -111,11 +111,24 @@ export function BrandImageExtractor({ onApply }: BrandImageExtractorProps) {
       differentiators: 'differentiators',
       elevator_pitch: 'elevator_pitch',
     };
+    const s = (v: any): string => {
+      if (typeof v === 'string') return v.trim();
+      if (Array.isArray(v)) return v.map(x => String(x)).join(', ');
+      if (v == null) return '';
+      return String(v);
+    };
+
+    const toStringArray = (v: any): string[] => {
+      if (Array.isArray(v)) return v.map((x) => String(x).trim()).filter(Boolean);
+      if (typeof v === 'string') return v.split(',').map((x) => x.trim()).filter(Boolean);
+      return [];
+    };
+
     for (const [from, to] of Object.entries(fieldMap)) {
-      if (result[from]) strategyFields[to] = result[from];
+      if (result[from]) strategyFields[to] = s(result[from]);
     }
-    if (result.values?.length) strategyFields.values = result.values;
-    if (result.tone_of_voice?.length) strategyFields.tone_of_voice = result.tone_of_voice;
+    if (result.values) strategyFields.values = toStringArray(result.values);
+    if (result.tone_of_voice) strategyFields.tone_of_voice = toStringArray(result.tone_of_voice);
     onApply(strategyFields);
     toast({ title: 'Applied to Strategy', description: 'Extracted brand info has been applied to your strategy fields.' });
   };
