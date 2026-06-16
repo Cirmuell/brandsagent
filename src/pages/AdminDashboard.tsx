@@ -5,6 +5,7 @@ import { ShieldAlert, ArrowLeft, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AIProviderSettings } from '@/components/settings/AIProviderSettings';
 import { TrainingUpload } from '@/components/training/TrainingUpload';
+import { SampleTrainer } from '@/components/guide/SampleTrainer';
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
@@ -88,7 +89,11 @@ export default function AdminDashboard() {
               Feed the AI with sample brand guides to improve default generation quality for all users.
             </p>
           </div>
-          <TrainingUpload />
+          <SampleTrainer />
+          <div className="mt-8">
+            <h4 className="text-sm font-bold tracking-tight mb-4 uppercase text-muted-foreground">General Knowledge Base</h4>
+            <TrainingUpload />
+          </div>
         </div>
       </main>
     </div>

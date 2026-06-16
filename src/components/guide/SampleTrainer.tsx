@@ -5,7 +5,7 @@ import { Upload, Loader2, Trash2, Image as ImageIcon } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 interface SampleTrainerProps {
-  projectId: string;
+  projectId?: string;
 }
 
 interface Sample {
@@ -22,10 +22,18 @@ export function SampleTrainer({ projectId }: SampleTrainerProps) {
   const { toast } = useToast();
 
   const fetchSamples = async () => {
-    const { data } = await supabase
+    let query = supabase
       .from('style_guide_samples')
       .select('id, file_name, file_type, thumbnail_url, analysis')
       .order('created_at', { ascending: false });
+      
+    if (projectId) {
+      query = query.eq('project_id', projectId);
+    } else {
+      query = query.is('project_id', null);
+    }
+    
+    const { data } = await query;
     setSamples((data || []) as Sample[]);
   };
 
@@ -38,7 +46,9 @@ export function SampleTrainer({ projectId }: SampleTrainerProps) {
     try {
       const fd = new FormData();
       fd.append('file', file);
-      fd.append('project_id', projectId);
+      if (projectId) {
+        fd.append('project_id', projectId);
+      }
       const { data, error } = await supabase.functions.invoke('analyze-style-guide', { body: fd });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);

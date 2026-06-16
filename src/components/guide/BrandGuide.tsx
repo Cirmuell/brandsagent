@@ -5,7 +5,6 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Download, Loader2, Sparkles, FileText, Wand2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { SampleTrainer } from './SampleTrainer';
 import { GuidePdfPages, type BrandGuideContent } from './BrandGuidePDF';
 
 
@@ -212,8 +211,6 @@ export function BrandGuide({ projectId }: BrandGuideProps) {
           Comprehensive brand identity document
         </p>
       </div>
-
-      <SampleTrainer projectId={selectedProjectId || projectId} />
 
       <div className="border border-border p-6 space-y-6">
         <div className="flex items-start gap-3">
