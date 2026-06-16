@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Loader2, LogOut, ShieldAlert } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -29,6 +29,8 @@ export default function Index() {
   const [stats, setStats] = useState<{ docs: number; designs: number; guides: number; orgName: string; recentStrategy: any | null }>({ docs: 0, designs: 0, guides: 0, orgName: 'Workspace', recentStrategy: null });
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+  const strategyEditorRef = useRef<any>(null);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -159,31 +161,13 @@ export default function Index() {
         {!showStrategiesList && !showBrandScore && activeTab === 'strategy' && projectId && (
           <div className="space-y-10 animate-fade-in-up opacity-0" style={{ animationFillMode: 'forwards' }}>
             <div className="animate-fade-in-up animate-stagger-1 opacity-0" style={{ animationFillMode: 'forwards' }}>
-              <BrandImageExtractor onApply={async (fields: any) => {
-                // Always create a NEW Strategy Document — never overwrite an existing one.
-                const { insertStrategyDoc } = await import('@/lib/strategyAutoSave');
-                const { id, error } = await insertStrategyDoc(
-                  projectId,
-                  {
-                    brand_name: fields?.name,
-                    target_audience: fields?.audience,
-                    competitors: fields?.competitors,
-                    differentiator: fields?.differentiators,
-                    tone: fields?.tone_of_voice,
-                  },
-                  {},
-                  fields,
-                );
-                if (error) {
-                  console.error('[extract-brand] save failed', error);
-                  return;
-                }
-                setEditingStrategyId(id);
-                setStats((s) => ({ ...s, docs: s.docs + 1 }));
+              <BrandImageExtractor onApply={(fields: any) => {
+                // Apply directly to the current editor via ref
+                strategyEditorRef.current?.applyData(fields);
               }} />
             </div>
             <div className="animate-fade-in-up animate-stagger-2 opacity-0" style={{ animationFillMode: 'forwards' }}>
-              <StrategyEditor projectId={projectId} loadStrategyId={editingStrategyId} />
+              <StrategyEditor ref={strategyEditorRef} projectId={projectId} loadStrategyId={editingStrategyId} />
             </div>
             <div className="border-t border-border pt-8 animate-fade-in-up animate-stagger-3 opacity-0" style={{ animationFillMode: 'forwards' }}>
               <BrandChat projectId={projectId} />

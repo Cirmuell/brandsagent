@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, forwardRef, useImperativeHandle } from 'react';
 import { useStrategySync } from '@/hooks/useStrategySync';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
@@ -37,11 +37,22 @@ const TONE_OPTIONS = [
   'Inspirational', 'Witty'
 ];
 
-export function StrategyEditor({ projectId, loadStrategyId }: { projectId: string; loadStrategyId?: string | null }) {
+export interface StrategyEditorRef {
+  applyData: (fields: any) => void;
+}
+
+export const StrategyEditor = forwardRef<StrategyEditorRef, { projectId: string; loadStrategyId?: string | null }>(
+  ({ projectId, loadStrategyId }, ref) => {
   const { data, save, status } = useStrategySync(projectId, loadStrategyId);
   const [generating, setGenerating] = useState(false);
   const [aiSuggestions, setAiSuggestions] = useState<any>(null);
   const { toast } = useToast();
+
+  useImperativeHandle(ref, () => ({
+    applyData: (fields: any) => {
+      save(fields);
+    }
+  }));
 
   if (!data) return (
     <div className="flex items-center justify-center py-20">
@@ -431,4 +442,4 @@ export function StrategyEditor({ projectId, loadStrategyId }: { projectId: strin
       )}
     </div>
   );
-}
+});
