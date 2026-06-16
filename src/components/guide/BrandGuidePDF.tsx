@@ -248,13 +248,13 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
           </p>
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
             <h1 style={{
-              fontFamily: cfg.displayFont, fontSize: '140px', fontWeight: cfg.displayWeight,
+              fontFamily: cfg.displayFont, fontSize: '96px', fontWeight: cfg.displayWeight,
               lineHeight: 0.85, letterSpacing: cfg.letterTight, margin: 0,
               color: readableOn(accent), textTransform: 'uppercase',
             }}>{brand}</h1>
             {tagline && <p style={{
-              fontFamily: cfg.bodyFont, fontSize: '22px', fontWeight: 300,
-              margin: '32px 0 0', maxWidth: '520px', lineHeight: 1.4,
+              fontFamily: cfg.bodyFont, fontSize: '18px', fontWeight: 300,
+              margin: '24px 0 0', maxWidth: '520px', lineHeight: 1.4,
               color: readableOn(accent), opacity: 0.85,
             }}>{tagline}</p>}
           </div>
@@ -275,14 +275,14 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
         <div style={{ height: '100%', display: 'flex', flexDirection: 'column', paddingTop: '40px' }}>
           <p style={{ ...labelStyle, fontSize: '10px' }}>Brand Style Guide · {date}</p>
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-            <div style={{ fontSize: '180px', fontWeight: 200, color: accent, lineHeight: 0.8, fontFamily: cfg.labelFont, marginBottom: '40px' }}>01</div>
+            <div style={{ fontSize: '120px', fontWeight: 200, color: accent, lineHeight: 0.8, fontFamily: cfg.labelFont, marginBottom: '32px' }}>01</div>
             <h1 style={{
-              fontFamily: cfg.displayFont, fontSize: '96px', fontWeight: cfg.displayWeight,
+              fontFamily: cfg.displayFont, fontSize: '72px', fontWeight: cfg.displayWeight,
               lineHeight: 0.95, letterSpacing: cfg.letterTight, margin: 0,
             }}>{brand}</h1>
             {tagline && <p style={{
-              fontFamily: cfg.bodyFont, fontSize: '18px', fontWeight: 300,
-              margin: '24px 0 0', maxWidth: '520px', lineHeight: 1.55, color: '#555',
+              fontFamily: cfg.bodyFont, fontSize: '16px', fontWeight: 300,
+              margin: '20px 0 0', maxWidth: '520px', lineHeight: 1.55, color: '#555',
             }}>{tagline}</p>}
           </div>
           <div style={{ borderTop: `1px solid ${accent}33`, paddingTop: '20px', display: 'flex', gap: '48px' }}>
@@ -307,14 +307,14 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
           </div>
           <div style={{ padding: '64px 56px', display: 'flex', flexDirection: 'column', justifyContent: 'center', backgroundColor: cfg.pageBg }}>
             <h1 style={{
-              fontFamily: cfg.displayFont, fontSize: '72px', fontWeight: cfg.displayWeight,
+              fontFamily: cfg.displayFont, fontSize: '56px', fontWeight: cfg.displayWeight,
               lineHeight: 0.95, letterSpacing: cfg.letterTight, margin: 0, color: '#0a0a0a',
             }}>{brand}</h1>
             {tagline && <p style={{
-              fontFamily: cfg.bodyFont, fontSize: '16px', fontWeight: 400,
-              margin: '28px 0 0', lineHeight: 1.55, color: '#444', fontStyle: 'italic',
+              fontFamily: cfg.bodyFont, fontSize: '14px', fontWeight: 400,
+              margin: '24px 0 0', lineHeight: 1.55, color: '#444', fontStyle: 'italic',
             }}>“{tagline}”</p>}
-            <div style={{ marginTop: '40px', borderTop: '1px solid #0a0a0a22', paddingTop: '16px' }}>
+            <div style={{ marginTop: '32px', borderTop: '1px solid #0a0a0a22', paddingTop: '16px' }}>
               <p style={{ fontSize: '9px', letterSpacing: '0.26em', textTransform: 'uppercase', margin: 0, color: '#666' }}>Prepared by BrandsAgent</p>
             </div>
           </div>
@@ -604,16 +604,16 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
             <p style={labelStyle}>Display Typeface</p>
             <p style={{ fontFamily: cfg.displayFont, fontSize: '22px', margin: '6px 0 12px', fontWeight: cfg.displayWeight === 900 ? 700 : cfg.displayWeight }}>{t.display || 'Display Typeface'}</p>
             <p style={{
-              fontFamily: cfg.displayFont, fontSize: '320px', fontWeight: cfg.displayWeight,
+              fontFamily: cfg.displayFont, fontSize: '200px', fontWeight: cfg.displayWeight,
               letterSpacing: cfg.letterTight, lineHeight: 0.85, margin: 0,
               color: accent,
             }}>Aa</p>
           </div>
           <div>
-            <p style={{ fontFamily: cfg.displayFont, fontSize: '56px', fontWeight: cfg.displayWeight, margin: 0, letterSpacing: cfg.letterTight, lineHeight: 1 }}>
+            <p style={{ fontFamily: cfg.displayFont, fontSize: '42px', fontWeight: cfg.displayWeight, margin: 0, letterSpacing: cfg.letterTight, lineHeight: 1 }}>
               The quick brown fox<br />jumps over<br />the lazy dog.
             </p>
-            <p style={{ fontFamily: cfg.labelFont, fontSize: '11px', margin: '32px 0 0', letterSpacing: '0.18em', color: '#888' }}>
+            <p style={{ fontFamily: cfg.labelFont, fontSize: '10px', margin: '24px 0 0', letterSpacing: '0.18em', color: '#888' }}>
               ABCDEFGHIJKLMNOPQRSTUVWXYZ<br />abcdefghijklmnopqrstuvwxyz<br />0123456789 — &amp; ? !
             </p>
           </div>
@@ -719,7 +719,7 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
           <div style={{ marginTop: '60px' }}>
             <p style={labelStyle}>Tagline</p>
             <p style={{
-              fontFamily: cfg.displayFont, fontSize: '88px', fontWeight: cfg.displayWeight,
+              fontFamily: cfg.displayFont, fontSize: '64px', fontWeight: cfg.displayWeight,
               lineHeight: 1, letterSpacing: cfg.letterTight, color: accent,
               margin: '16px 0 0', maxWidth: '600px',
             }}>{v.tagline}</p>
