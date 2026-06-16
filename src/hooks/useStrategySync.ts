@@ -62,15 +62,22 @@ export function useStrategySync(projectId: string, loadStrategyId?: string | nul
 
     const existingId = (data as any).id;
 
+    // Filter payload to only include actual database columns, excluding 'id'
+    const payload: any = { ...data };
+    delete payload.id;
+    // ensure project_id is set
+    if (!payload.project_id) payload.project_id = projectId;
+    if (!payload.name || payload.name.trim() === '') payload.name = 'Untitled Strategy';
+
     let error;
     if (existingId) {
       const { error: updateError } = await supabase.from('strategies')
-        .update({ ...data, updated_at: new Date().toISOString() })
+        .update({ ...payload, updated_at: new Date().toISOString() })
         .eq('id', existingId);
       error = updateError;
     } else {
       const { data: inserted, error: insertError } = await supabase.from('strategies')
-        .insert({ ...data, project_id: projectId, updated_at: new Date().toISOString() })
+        .insert({ ...payload, updated_at: new Date().toISOString() })
         .select()
         .single();
       error = insertError;
