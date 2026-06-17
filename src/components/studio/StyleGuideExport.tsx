@@ -44,8 +44,8 @@ export function StyleGuideExport({ visuals, conceptImages, projectName = 'Brand'
         const imgData = canvas.toDataURL('image/png');
         const imgH = (canvas.height * pageW) / canvas.width;
         if (i > 0) pdf.addPage();
-        // If a single section is taller than a page, slice it
-        if (imgH <= pageH) {
+        // If a single section is taller than a page, slice it (with a 2mm tolerance for rounding differences)
+        if (imgH <= pageH + 2) {
           pdf.addImage(imgData, 'PNG', 0, 0, pageW, imgH);
         } else {
           let y = 0;

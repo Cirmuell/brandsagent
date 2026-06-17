@@ -210,7 +210,7 @@ export function BrandGuide({ projectId }: BrandGuideProps) {
         const imgData = canvas.toDataURL('image/jpeg', 0.95);
         const imgH = (canvas.height * pageW) / canvas.width;
         if (i > 0) pdf.addPage();
-        if (imgH <= pageH) {
+        if (imgH <= pageH + 2) {
           pdf.addImage(imgData, 'JPEG', 0, 0, pageW, imgH);
         } else {
           let y = 0; let first = true;

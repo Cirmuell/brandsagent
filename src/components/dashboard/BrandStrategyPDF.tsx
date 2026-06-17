@@ -237,7 +237,6 @@ export function BrandStrategyPDF({ strategyId, strategyName }: BrandStrategyPDFP
           ${coverPage}
           ${corePage}
           ${posPage}
-          ${conceptsPages}
         </div>
       `;
 
@@ -247,17 +246,6 @@ export function BrandStrategyPDF({ strategyId, strategyName }: BrandStrategyPDFP
       const { default: html2canvas } = await import('html2canvas');
       const { default: jsPDF } = await import('jspdf');
 
-      const canvas = await html2canvas(guide, {
-        scale: 3, // Increased scale for sharper text
-        useCORS: true,
-        allowTaint: true,
-        backgroundColor: '#ffffff',
-        logging: false,
-      });
-
-      guide.style.display = 'none';
-
-      const imgData = canvas.toDataURL('image/jpeg', 0.95);
       const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
       const pageW = pdf.internal.pageSize.getWidth();
       const pageH = pdf.internal.pageSize.getHeight();
@@ -274,6 +262,8 @@ export function BrandStrategyPDF({ strategyId, strategyName }: BrandStrategyPDFP
         if (i > 0) pdf.addPage();
         pdf.addImage(imgData, 'JPEG', 0, 0, pageW, pageH);
       }
+
+      guide.style.display = 'none';
 
       const fileName = String(name || 'brand');
       pdf.save(`${fileName.replace(/\s+/g, '-').toLowerCase()}-brand-strategy.pdf`);
@@ -298,7 +288,7 @@ export function BrandStrategyPDF({ strategyId, strategyName }: BrandStrategyPDFP
         {exporting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Download className="h-3 w-3" />}
         {exporting ? 'Exporting...' : 'PDF'}
       </Button>
-      <div ref={guideRef} style={{ display: 'none', width: '794px', position: 'absolute', left: '-9999px' }} />
+      <div ref={guideRef} style={{ display: 'none' }} />
     </>
   );
 }

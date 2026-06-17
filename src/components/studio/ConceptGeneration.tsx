@@ -687,7 +687,7 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
               Logo Concepts
             </h3>
             <div className="flex items-center gap-2">
-              <StyleGuideExport visuals={visuals} conceptImages={{}} />
+              <StyleGuideExport visuals={visuals} conceptImages={{}} projectName={brandStrategy ? strategyLabel(brandStrategy) : 'Brand'} />
               <Button variant="outline" size="sm" onClick={generate} className="gap-1.5 text-xs">
                 <Sparkles className="h-3 w-3" />
                 Regenerate
