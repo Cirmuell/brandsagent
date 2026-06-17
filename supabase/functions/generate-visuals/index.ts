@@ -10,7 +10,7 @@ serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders })
 
   try {
-    const { projectId, strategyId, customProvider, task, inputColors } = await req.json()
+    const { projectId, strategyId, customProvider, task, inputColors, hex } = await req.json()
 
     // Resolve AI provider
     let aiUrl: string
@@ -164,6 +164,73 @@ Personality: ${strategy.brand_personality || 'Not defined'}
 
       const completedData = JSON.parse(toolCall.function.arguments)
       return new Response(JSON.stringify(completedData), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+
+    if (task === 'name-color') {
+      const systemPrompt = `You are a Senior Art Director and Brand Identity Specialist.
+Your task is to take a single hex color code and generate:
+1. An evocative, premium name for this color (e.g., "Pacific Sapphire", "Obsidian Shadow", "Vibrant Marigold").
+2. A detailed psychological rationale explaining how this color serves the brand's primary archetype ("${archetype}") and secondary archetype ("${secondaryArchetype}") based on color psychology principles.
+
+The hex color code is: ${hex}`
+
+      const userPrompt = `Generate a name and psychological rationale for the color ${hex}.
+
+Brand Strategy Context:
+${strategy ? `
+Archetypes: ${archetype} / ${secondaryArchetype}
+Vision: ${strategy.vision || 'Not defined'}
+Mission: ${strategy.mission || 'Not defined'}
+Audience: ${strategy.audience || 'Not defined'}
+Personality: ${strategy.brand_personality || 'Not defined'}
+` : 'No strategy defined.'}
+`
+
+      const response = await fetch(aiUrl, {
+        method: 'POST',
+        headers: aiHeaders,
+        body: JSON.stringify({
+          model: aiModel,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt },
+          ],
+          tools: [{
+            type: 'function',
+            function: {
+              name: 'name_color',
+              description: 'Generate name and psychology description for a color',
+              parameters: {
+                type: 'object',
+                properties: {
+                  name: { type: 'string', description: 'Evocative color name' },
+                  psychology: { type: 'string', description: 'Psychological rationale' },
+                },
+                required: ['name', 'psychology'],
+                additionalProperties: false,
+              },
+            },
+          }],
+          tool_choice: { type: 'function', function: { name: 'name_color' } },
+        }),
+      })
+
+      if (!response.ok) {
+        const errorText = await response.text()
+        console.error('AI Gateway error:', response.status, errorText)
+        throw new Error(`AI gateway error: ${response.status}`)
+      }
+
+      const aiResult = await response.json()
+      const toolCall = aiResult.choices?.[0]?.message?.tool_calls?.[0]
+      if (!toolCall?.function?.arguments) {
+        throw new Error('AI did not return color details. Please try again.')
+      }
+
+      const colorData = JSON.parse(toolCall.function.arguments)
+      return new Response(JSON.stringify(colorData), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
     }

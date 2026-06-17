@@ -70,6 +70,7 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
   const [isEditingPalette, setIsEditingPalette] = useState(false);
   const [editingColors, setEditingColors] = useState<any[]>([]);
   const [isCompletingPalette, setIsCompletingPalette] = useState(false);
+  const [namingIndexes, setNamingIndexes] = useState<Record<number, boolean>>({});
 
   // Reset editing palette state when selected concept changes
   useEffect(() => {
@@ -216,6 +217,41 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
     if (matched) {
       setSelectedConcept(matched);
       setVisuals(null); // Exit fresh view to see the selected concept detail
+    }
+  };
+
+  const autoNameColor = async (index: number, hex: string) => {
+    const cleanHex = hex.startsWith('#') ? hex : `#${hex}`;
+    if (!/^#[0-9A-F]{6}$/i.test(cleanHex)) return;
+
+    setNamingIndexes(prev => ({ ...prev, [index]: true }));
+    try {
+      const customProvider = getCustomProviderParams();
+      const { data, error } = await supabase.functions.invoke('generate-visuals', {
+        body: {
+          projectId,
+          strategyId: selectedStrategyId || undefined,
+          task: 'name-color',
+          hex: cleanHex,
+          ...(customProvider || {})
+        },
+      });
+
+      if (error) throw error;
+      if (data?.name && data?.psychology) {
+        setEditingColors(prev => {
+          const updated = [...prev];
+          if (updated[index]) {
+            updated[index].name = data.name;
+            updated[index].psychology = data.psychology;
+          }
+          return updated;
+        });
+      }
+    } catch (e) {
+      console.error('Error auto-naming color:', e);
+    } finally {
+      setNamingIndexes(prev => ({ ...prev, [index]: false }));
     }
   };
 
@@ -628,12 +664,14 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
                               type="color"
                               value={color.hex}
                               onChange={(e) => handleColorChange(i, 'hex', e.target.value)}
+                              onBlur={(e) => autoNameColor(i, e.target.value)}
                               className="w-8 h-8 rounded-sm cursor-pointer border border-border p-0 bg-transparent shrink-0"
                             />
                             <input
                               type="text"
                               value={color.hex}
                               onChange={(e) => handleColorChange(i, 'hex', e.target.value)}
+                              onBlur={(e) => autoNameColor(i, e.target.value)}
                               placeholder="#000000"
                               className="h-8 w-20 rounded-md border border-input bg-background px-2 py-1 text-xs shadow-sm font-mono uppercase"
                             />
@@ -643,14 +681,16 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
                           <div className="grid grid-cols-2 gap-2 flex-1 w-full sm:w-auto">
                             <input
                               type="text"
-                              value={color.name}
+                              value={namingIndexes[i] ? 'AI Naming...' : color.name}
                               onChange={(e) => handleColorChange(i, 'name', e.target.value)}
-                              placeholder="Color Name"
-                              className="h-8 rounded-md border border-input bg-background px-2.5 py-1 text-xs shadow-sm"
+                              placeholder={namingIndexes[i] ? 'AI Naming...' : 'Color Name'}
+                              disabled={namingIndexes[i]}
+                              className="h-8 rounded-md border border-input bg-background px-2.5 py-1 text-xs shadow-sm disabled:opacity-70"
                             />
                             <Select
                               value={color.role}
                               onValueChange={(val) => handleColorChange(i, 'role', val)}
+                              disabled={namingIndexes[i]}
                             >
                               <SelectTrigger className="h-8 text-xs">
                                 <SelectValue placeholder="Role" />
@@ -669,10 +709,11 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
                           <div className="w-full sm:flex-1">
                             <input
                               type="text"
-                              value={color.psychology || ''}
+                              value={namingIndexes[i] ? 'Generating brand rationale...' : (color.psychology || '')}
                               onChange={(e) => handleColorChange(i, 'psychology', e.target.value)}
-                              placeholder="Psychological association..."
-                              className="h-8 w-full rounded-md border border-input bg-background px-2.5 py-1 text-xs shadow-sm"
+                              placeholder={namingIndexes[i] ? 'Generating brand rationale...' : 'Psychological association...'}
+                              disabled={namingIndexes[i]}
+                              className="h-8 w-full rounded-md border border-input bg-background px-2.5 py-1 text-xs shadow-sm disabled:opacity-70"
                             />
                           </div>
 
