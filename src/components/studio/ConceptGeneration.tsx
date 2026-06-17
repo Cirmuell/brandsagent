@@ -72,9 +72,13 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
   const [isCompletingPalette, setIsCompletingPalette] = useState(false);
   const [namingIndexes, setNamingIndexes] = useState<Record<number, boolean>>({});
 
-  // Reset editing palette state when selected concept changes
+  const [isEditingTypography, setIsEditingTypography] = useState(false);
+  const [editingTypography, setEditingTypography] = useState<any>({});
+
+  // Reset editing states when selected concept changes
   useEffect(() => {
     setIsEditingPalette(false);
+    setIsEditingTypography(false);
   }, [selectedConcept]);
 
   const hexToRgb = (hex: string): string => {
@@ -208,6 +212,31 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
       toast({ title: 'Palette Saved', description: 'The color palette has been updated.' });
     } catch (e: any) {
       console.error('Save palette error:', e);
+      toast({ title: 'Save Failed', description: e.message, variant: 'destructive' });
+    }
+  };
+
+  const handleSaveTypography = async () => {
+    if (!selectedConcept) return;
+    try {
+      const { error } = await supabase
+        .from('design_concepts')
+        .update({ typography: editingTypography })
+        .eq('id', selectedConcept.id);
+
+      if (error) throw error;
+
+      // Update local state
+      const updatedConcept = { ...selectedConcept, typography: editingTypography };
+      setSelectedConcept(updatedConcept);
+      setIsEditingTypography(false);
+      
+      // Refresh list to keep everything synced
+      await loadConcepts();
+      
+      toast({ title: 'Typography Saved', description: 'The typography direction has been updated.' });
+    } catch (e: any) {
+      console.error('Save typography error:', e);
       toast({ title: 'Save Failed', description: e.message, variant: 'destructive' });
     }
   };
@@ -547,7 +576,61 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
         <Button variant="ghost" size="sm" onClick={() => setAnalysisResult(null)} className="gap-1.5">
           <ArrowLeft className="h-3.5 w-3.5" /> Back to Concept
         </Button>
-        <LogoAnalysisView analysis={analysisResult} concept={selectedConcept} />
+        <LogoAnalysisView 
+          analysis={analysisResult} 
+          concept={selectedConcept} 
+          onSaveToConcept={async () => {
+            try {
+              const customProvider = getCustomProviderParams();
+              const { data: converted, error: convError } = await supabase.functions.invoke('generate-visuals', {
+                body: {
+                  task: 'convert-analysis-to-concept',
+                  analysis: analysisResult,
+                  ...(customProvider || {})
+                }
+              });
+
+              if (convError) throw convError;
+
+              const existingVector = selectedConcept.vector_data || {};
+              const updatedVector = {
+                ...existingVector,
+                psychological_impact: converted.psychological_impact,
+                use_cases: converted.use_cases,
+                analysis: analysisResult // Keep analysis for future viewing
+              };
+
+              const { error: updateError } = await supabase
+                .from('design_concepts')
+                .update({
+                  description: converted.description,
+                  rationale: converted.rationale,
+                  colors: analysisResult.color_analysis || [],
+                  vector_data: updatedVector
+                })
+                .eq('id', selectedConcept.id);
+
+              if (updateError) throw updateError;
+
+              // Update local state
+              const updatedConcept = {
+                ...selectedConcept,
+                description: converted.description,
+                rationale: converted.rationale,
+                colors: analysisResult.color_analysis || [],
+                vector_data: updatedVector
+              };
+
+              setSelectedConcept(updatedConcept as SavedConcept);
+              setAnalysisResult(null); // Return to detail view
+              await loadConcepts();
+              toast({ title: 'Concept Updated', description: 'Logo details and colors successfully saved to concept.' });
+            } catch (err: any) {
+              console.error('Error saving to concept:', err);
+              toast({ title: 'Save Failed', description: err.message, variant: 'destructive' });
+            }
+          }}
+        />
       </div>
     );
   }
@@ -827,32 +910,165 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
             {/* Typography Direction */}
             {typo.display && (
               <div className="border-t border-border pt-3">
-                <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-3 flex items-center gap-1.5">
-                  <Type className="h-3.5 w-3.5" /> Typography Direction
-                </p>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-3">
-                  <div className="space-y-1 p-3 rounded-md border border-border bg-card">
-                    <p className="text-[9px] uppercase tracking-widest text-muted-foreground">Display / Headings</p>
-                    <p className="text-xl font-bold truncate" style={{ fontFamily: `"${typo.display}", sans-serif`, fontWeight: typo.display_weight ? parseInt(typo.display_weight) || 800 : 800 }}>{typo.display}</p>
-                    <p className="text-[10px] text-muted-foreground">Weight: {typo.display_weight || 'Bold'}</p>
-                  </div>
-                  <div className="space-y-1 p-3 rounded-md border border-border bg-card">
-                    <p className="text-[9px] uppercase tracking-widest text-muted-foreground">Body / Reading</p>
-                    <p className="text-lg truncate" style={{ fontFamily: `"${typo.body}", sans-serif`, fontWeight: typo.body_weight ? parseInt(typo.body_weight) || 400 : 400 }}>{typo.body}</p>
-                    <p className="text-[10px] text-muted-foreground">Weight: {typo.body_weight || 'Regular'}</p>
-                  </div>
+                <div className="flex items-center justify-between mb-3">
+                  <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground flex items-center gap-1.5">
+                    <Type className="h-3.5 w-3.5" /> Typography Direction
+                  </p>
+                  {!isEditingTypography && (
+                    <Button variant="outline" size="sm" className="h-6 text-[10px] px-2 gap-1" onClick={() => {
+                      setIsEditingTypography(true);
+                      setEditingTypography({
+                        display: typo.display || '',
+                        display_weight: typo.display_weight || '',
+                        body: typo.body || '',
+                        body_weight: typo.body_weight || '',
+                        tracking: typo.tracking || '',
+                        hierarchy_example: typo.hierarchy_example || '',
+                        rationale: typo.rationale || ''
+                      });
+                    }}>
+                      Edit Typography
+                    </Button>
+                  )}
                 </div>
-                {typo.tracking && (
-                  <p className="text-[10px] text-muted-foreground mb-2"><strong className="text-foreground">Recommended Tracking:</strong> {typo.tracking}</p>
-                )}
-                {typo.hierarchy_example && (
-                  <div className="p-4 rounded-md border border-border bg-muted/20 mb-3">
-                    <h1 style={{ fontFamily: `"${typo.display}", sans-serif`, fontSize: '24px', margin: '0 0 8px', fontWeight: typo.display_weight ? parseInt(typo.display_weight) || 800 : 800 }}>{typo.hierarchy_example}</h1>
-                    <p style={{ fontFamily: `"${typo.body}", sans-serif`, fontSize: '13px', margin: 0, lineHeight: 1.6, color: 'hsl(var(--foreground))' }}>This paragraph demonstrates how the body copy flows beneath the main heading. It shows the balance and contrast between the chosen typefaces.</p>
+
+                {isEditingTypography ? (
+                  <div className="space-y-4 border border-border p-4 rounded-md bg-muted/20">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {/* Display/Heading Font */}
+                      <div className="space-y-2 p-3 rounded-md border border-border bg-card">
+                        <p className="text-[9px] uppercase tracking-widest text-muted-foreground font-bold">Display / Headings</p>
+                        <div className="space-y-1.5">
+                          <label className="text-[9px] text-muted-foreground block">Font Name (Google Fonts)</label>
+                          <input
+                            type="text"
+                            value={editingTypography.display || ''}
+                            onChange={(e) => setEditingTypography({ ...editingTypography, display: e.target.value })}
+                            placeholder="e.g. Playfair Display"
+                            className="h-8 w-full rounded-md border border-input bg-background px-2.5 py-1 text-xs shadow-sm"
+                          />
+                        </div>
+                        <div className="space-y-1.5 mt-2">
+                          <label className="text-[9px] text-muted-foreground block">Font Weight</label>
+                          <input
+                            type="text"
+                            value={editingTypography.display_weight || ''}
+                            onChange={(e) => setEditingTypography({ ...editingTypography, display_weight: e.target.value })}
+                            placeholder="e.g. 800 or Black"
+                            className="h-8 w-full rounded-md border border-input bg-background px-2.5 py-1 text-xs shadow-sm"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Body/Reading Font */}
+                      <div className="space-y-2 p-3 rounded-md border border-border bg-card">
+                        <p className="text-[9px] uppercase tracking-widest text-muted-foreground font-bold">Body / Reading</p>
+                        <div className="space-y-1.5">
+                          <label className="text-[9px] text-muted-foreground block">Font Name (Google Fonts)</label>
+                          <input
+                            type="text"
+                            value={editingTypography.body || ''}
+                            onChange={(e) => setEditingTypography({ ...editingTypography, body: e.target.value })}
+                            placeholder="e.g. Inter"
+                            className="h-8 w-full rounded-md border border-input bg-background px-2.5 py-1 text-xs shadow-sm"
+                          />
+                        </div>
+                        <div className="space-y-1.5 mt-2">
+                          <label className="text-[9px] text-muted-foreground block">Font Weight</label>
+                          <input
+                            type="text"
+                            value={editingTypography.body_weight || ''}
+                            onChange={(e) => setEditingTypography({ ...editingTypography, body_weight: e.target.value })}
+                            placeholder="e.g. 400 or Regular"
+                            className="h-8 w-full rounded-md border border-input bg-background px-2.5 py-1 text-xs shadow-sm"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Tracking & Hierarchy Example */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="space-y-1.5">
+                        <label className="text-[9px] text-muted-foreground font-bold uppercase tracking-widest block">Recommended Tracking</label>
+                        <input
+                          type="text"
+                          value={editingTypography.tracking || ''}
+                          onChange={(e) => setEditingTypography({ ...editingTypography, tracking: e.target.value })}
+                          placeholder="e.g. Tightly kerned (-2%)"
+                          className="h-8 w-full rounded-md border border-input bg-background px-2.5 py-1 text-xs shadow-sm"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="text-[9px] text-muted-foreground font-bold uppercase tracking-widest block">Hierarchy Example Text</label>
+                        <input
+                          type="text"
+                          value={editingTypography.hierarchy_example || ''}
+                          onChange={(e) => setEditingTypography({ ...editingTypography, hierarchy_example: e.target.value })}
+                          placeholder="e.g. Bold headings and clean reading copy."
+                          className="h-8 w-full rounded-md border border-input bg-background px-2.5 py-1 text-xs shadow-sm"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Rationale */}
+                    <div className="space-y-1.5">
+                      <label className="text-[9px] text-muted-foreground font-bold uppercase tracking-widest block">Typography Rationale</label>
+                      <textarea
+                        value={editingTypography.rationale || ''}
+                        onChange={(e) => setEditingTypography({ ...editingTypography, rationale: e.target.value })}
+                        placeholder="Why this pairing works for the brand..."
+                        rows={3}
+                        className="w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-xs shadow-sm"
+                      />
+                    </div>
+
+                    {/* Actions: Save / Cancel */}
+                    <div className="flex gap-2 justify-end pt-3 border-t border-border mt-4">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setIsEditingTypography(false)}
+                        className="text-xs h-8"
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        variant="default"
+                        size="sm"
+                        onClick={handleSaveTypography}
+                        className="text-xs h-8"
+                      >
+                        Save Typography
+                      </Button>
+                    </div>
                   </div>
-                )}
-                {typo.rationale && (
-                  <p className="text-[11px] text-muted-foreground leading-relaxed">{typo.rationale}</p>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-3">
+                      <div className="space-y-1 p-3 rounded-md border border-border bg-card">
+                        <p className="text-[9px] uppercase tracking-widest text-muted-foreground">Display / Headings</p>
+                        <p className="text-xl font-bold truncate" style={{ fontFamily: `"${typo.display}", sans-serif`, fontWeight: typo.display_weight ? parseInt(typo.display_weight) || 800 : 800 }}>{typo.display}</p>
+                        <p className="text-[10px] text-muted-foreground">Weight: {typo.display_weight || 'Bold'}</p>
+                      </div>
+                      <div className="space-y-1 p-3 rounded-md border border-border bg-card">
+                        <p className="text-[9px] uppercase tracking-widest text-muted-foreground">Body / Reading</p>
+                        <p className="text-lg truncate" style={{ fontFamily: `"${typo.body}", sans-serif`, fontWeight: typo.body_weight ? parseInt(typo.body_weight) || 400 : 400 }}>{typo.body}</p>
+                        <p className="text-[10px] text-muted-foreground">Weight: {typo.body_weight || 'Regular'}</p>
+                      </div>
+                    </div>
+                    {typo.tracking && (
+                      <p className="text-[10px] text-muted-foreground mb-2"><strong className="text-foreground">Recommended Tracking:</strong> {typo.tracking}</p>
+                    )}
+                    {typo.hierarchy_example && (
+                      <div className="p-4 rounded-md border border-border bg-muted/20 mb-3">
+                        <h1 style={{ fontFamily: `"${typo.display}", sans-serif`, fontSize: '24px', margin: '0 0 8px', fontWeight: typo.display_weight ? parseInt(typo.display_weight) || 800 : 800 }}>{typo.hierarchy_example}</h1>
+                        <p style={{ fontFamily: `"${typo.body}", sans-serif`, fontSize: '13px', margin: 0, lineHeight: 1.6, color: 'hsl(var(--foreground))' }}>This paragraph demonstrates how the body copy flows beneath the main heading. It shows the balance and contrast between the chosen typefaces.</p>
+                      </div>
+                    )}
+                    {typo.rationale && (
+                      <p className="text-[11px] text-muted-foreground leading-relaxed">{typo.rationale}</p>
+                    )}
+                  </>
                 )}
               </div>
             )}

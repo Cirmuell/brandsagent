@@ -10,7 +10,7 @@ serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders })
 
   try {
-    const { projectId, strategyId, customProvider, task, inputColors, hex } = await req.json()
+    const { projectId, strategyId, customProvider, task, inputColors, hex, analysis } = await req.json()
 
     // Resolve AI provider
     let aiUrl: string
@@ -231,6 +231,70 @@ Personality: ${strategy.brand_personality || 'Not defined'}
 
       const colorData = JSON.parse(toolCall.function.arguments)
       return new Response(JSON.stringify(colorData), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+
+    if (task === 'convert-analysis-to-concept') {
+      const systemPrompt = `You are a Senior Art Director and Brand Identity Specialist.
+Your task is to take a logo analysis output and rewrite its sections to fit a "concept detail description" tone.
+In an analysis, it refers to the logo in the third person or evaluatively (e.g. "The logo has excellent balance. The icon uses a circle which indicates...").
+In a concept detail description, it should sound like a description of a designed concept (e.g. "A balanced, community-focused visual identity using a circular mark to represent...").
+
+Convert the following sections to a professional concept detail tone:
+- Visual Deconstruction -> description
+- Strategic Rationale -> rationale
+- Psychological Impact -> psychological_impact
+- Use Cases -> use_cases
+
+Input Analysis:
+${JSON.stringify(analysis)}`
+
+      const response = await fetch(aiUrl, {
+        method: 'POST',
+        headers: aiHeaders,
+        body: JSON.stringify({
+          model: aiModel,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: 'Convert the analysis into concept detail fields.' },
+          ],
+          tools: [{
+            type: 'function',
+            function: {
+              name: 'convert_fields',
+              description: 'Convert analysis fields to concept detail fields',
+              parameters: {
+                type: 'object',
+                properties: {
+                  description: { type: 'string', description: 'Rewritten visual deconstruction as a concept description' },
+                  rationale: { type: 'string', description: 'Rewritten strategic rationale' },
+                  psychological_impact: { type: 'string', description: 'Rewritten psychological impact' },
+                  use_cases: { type: 'string', description: 'Rewritten best use cases' },
+                },
+                required: ['description', 'rationale', 'psychological_impact', 'use_cases'],
+                additionalProperties: false,
+              },
+            },
+          }],
+          tool_choice: { type: 'function', function: { name: 'convert_fields' } },
+        }),
+      })
+
+      if (!response.ok) {
+        const errorText = await response.text()
+        console.error('AI Gateway error:', response.status, errorText)
+        throw new Error(`AI gateway error: ${response.status}`)
+      }
+
+      const aiResult = await response.json()
+      const toolCall = aiResult.choices?.[0]?.message?.tool_calls?.[0]
+      if (!toolCall?.function?.arguments) {
+        throw new Error('AI did not return converted fields. Please try again.')
+      }
+
+      const convertedData = JSON.parse(toolCall.function.arguments)
+      return new Response(JSON.stringify(convertedData), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
     }

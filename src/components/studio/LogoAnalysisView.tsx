@@ -1,7 +1,8 @@
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Palette, Type, Target, CheckCircle, AlertTriangle, Lightbulb } from 'lucide-react';
+import { Palette, Type, Target, CheckCircle, AlertTriangle, Lightbulb, Loader2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 interface LogoAnalysisViewProps {
   analysis: {
@@ -19,10 +20,22 @@ interface LogoAnalysisViewProps {
     title: string | null;
     image_url?: string | null;
   };
+  onSaveToConcept?: () => Promise<void>;
 }
 
-export function LogoAnalysisView({ analysis, concept }: LogoAnalysisViewProps) {
+export function LogoAnalysisView({ analysis, concept, onSaveToConcept }: LogoAnalysisViewProps) {
+  const [saving, setSaving] = React.useState(false);
   const scoreColor = analysis.overall_score >= 80 ? 'text-green-600' : analysis.overall_score >= 60 ? 'text-yellow-600' : 'text-red-600';
+
+  const handleSave = async () => {
+    if (!onSaveToConcept) return;
+    setSaving(true);
+    try {
+      await onSaveToConcept();
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -154,6 +167,19 @@ export function LogoAnalysisView({ analysis, concept }: LogoAnalysisViewProps) {
           <p className="text-sm leading-relaxed text-muted-foreground">{analysis.use_cases}</p>
         </CardContent>
       </Card>
+
+      {onSaveToConcept && (
+        <div className="flex justify-end gap-2 pt-4">
+          <Button
+            onClick={handleSave}
+            disabled={saving}
+            className="gap-1.5"
+          >
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle className="h-4 w-4" />}
+            {saving ? 'Saving to Concept...' : 'Save to Concept'}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
