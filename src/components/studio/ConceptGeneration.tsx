@@ -66,6 +66,159 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
   const [iconsResult, setIconsResult] = useState<Record<string, string>>({});
   const { toast } = useToast();
 
+  // Color palette edit/completion states
+  const [isEditingPalette, setIsEditingPalette] = useState(false);
+  const [editingColors, setEditingColors] = useState<any[]>([]);
+  const [isCompletingPalette, setIsCompletingPalette] = useState(false);
+
+  // Reset editing palette state when selected concept changes
+  useEffect(() => {
+    setIsEditingPalette(false);
+  }, [selectedConcept]);
+
+  const hexToRgb = (hex: string): string => {
+    const shorthandRegex = /^#?([a-f\d])([a-f\d])([a-f\d])$/i;
+    const fullHex = hex.replace(shorthandRegex, (_, r, g, b) => r + r + g + g + b + b);
+    const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(fullHex);
+    return result
+      ? `${parseInt(result[1], 16)}, ${parseInt(result[2], 16)}, ${parseInt(result[3], 16)}`
+      : '0, 0, 0';
+  };
+
+  const hexToCmyk = (hex: string): string => {
+    let r = 0, g = 0, b = 0;
+    const shorthandRegex = /^#?([a-f\d])([a-f\d])([a-f\d])$/i;
+    const fullHex = hex.replace(shorthandRegex, (_, r, g, b) => r + r + g + g + b + b);
+    const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(fullHex);
+    if (result) {
+      r = parseInt(result[1], 16) / 255;
+      g = parseInt(result[2], 16) / 255;
+      b = parseInt(result[3], 16) / 255;
+    } else {
+      return '0, 0, 0, 0';
+    }
+
+    const k = 1 - Math.max(r, g, b);
+    if (k === 1) return '0, 0, 0, 100';
+    const c = Math.round(((1 - r - k) / (1 - k)) * 100);
+    const m = Math.round(((1 - g - k) / (1 - k)) * 100);
+    const y = Math.round(((1 - b - k) / (1 - k)) * 100);
+    const roundedK = Math.round(k * 100);
+    return `${c}, ${m}, ${y}, ${roundedK}`;
+  };
+
+  const handleColorChange = (index: number, key: string, value: string) => {
+    setEditingColors(prev => {
+      const updated = [...prev];
+      updated[index] = { ...updated[index], [key]: value };
+      
+      // If we changed hex, auto-update rgb and cmyk
+      if (key === 'hex') {
+        const cleanHex = value.startsWith('#') ? value : `#${value}`;
+        if (/^#[0-9A-F]{6}$/i.test(cleanHex)) {
+          updated[index].rgb = hexToRgb(cleanHex);
+          updated[index].cmyk = hexToCmyk(cleanHex);
+        }
+      }
+      return updated;
+    });
+  };
+
+  const handleAddColor = () => {
+    setEditingColors(prev => [
+      ...prev,
+      {
+        hex: '#000000',
+        name: 'New Color',
+        role: 'Primary',
+        psychology: 'Custom added color',
+        rgb: '0, 0, 0',
+        cmyk: '0, 0, 0, 100'
+      }
+    ]);
+  };
+
+  const handleRemoveColor = (index: number) => {
+    setEditingColors(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const handleCompletePalette = async () => {
+    setIsCompletingPalette(true);
+    try {
+      const customProvider = getCustomProviderParams();
+      const { data, error } = await supabase.functions.invoke('generate-visuals', {
+        body: {
+          projectId,
+          strategyId: selectedStrategyId || undefined,
+          task: 'complete-palette',
+          inputColors: editingColors.map(c => ({
+            hex: c.hex,
+            name: c.name,
+            role: c.role,
+            psychology: c.psychology
+          })),
+          ...(customProvider || {})
+        },
+      });
+
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+
+      if (Array.isArray(data?.palette)) {
+        const completed = data.palette.map((c: any) => ({
+          hex: c.hex || '#000000',
+          name: c.name || 'Completed Color',
+          role: c.role || 'Secondary',
+          psychology: c.psychology || '',
+          rgb: c.rgb || hexToRgb(c.hex || '#000000'),
+          cmyk: c.cmyk || hexToCmyk(c.hex || '#000000')
+        }));
+        setEditingColors(completed);
+        toast({ title: 'Palette Completed', description: 'The AI completed your palette matching your inputs!' });
+      } else {
+        throw new Error('AI response did not include a valid palette array.');
+      }
+    } catch (e: any) {
+      console.error('Palette completion error:', e);
+      toast({ title: 'Completion Failed', description: e.message, variant: 'destructive' });
+    } finally {
+      setIsCompletingPalette(false);
+    }
+  };
+
+  const handleSavePalette = async () => {
+    if (!selectedConcept) return;
+    try {
+      const { error } = await supabase
+        .from('design_concepts')
+        .update({ colors: editingColors })
+        .eq('id', selectedConcept.id);
+
+      if (error) throw error;
+
+      // Update local state
+      const updatedConcept = { ...selectedConcept, colors: editingColors };
+      setSelectedConcept(updatedConcept);
+      setIsEditingPalette(false);
+      
+      // Refresh list to keep everything synced
+      await loadConcepts();
+      
+      toast({ title: 'Palette Saved', description: 'The color palette has been updated.' });
+    } catch (e: any) {
+      console.error('Save palette error:', e);
+      toast({ title: 'Save Failed', description: e.message, variant: 'destructive' });
+    }
+  };
+
+  const handleSelectFromFresh = (title: string) => {
+    const matched = savedConcepts.find(c => c.title === title);
+    if (matched) {
+      setSelectedConcept(matched);
+      setVisuals(null); // Exit fresh view to see the selected concept detail
+    }
+  };
+
   // Load existing concepts
   useEffect(() => {
     loadConcepts();
@@ -443,36 +596,190 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
             {/* Recommended Palette */}
             {Array.isArray(colors) && colors.length > 0 && (
               <div className="border-t border-border pt-3">
-                <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-2 flex items-center gap-1.5">
-                  <Palette className="h-3.5 w-3.5" /> Recommended Palette
-                </p>
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-4">
-                  {colors.map((color: any, i: number) => (
-                    <div key={i} className="flex flex-col gap-1.5 p-2 rounded-md border border-border bg-card hover:bg-muted/50 transition-colors cursor-pointer" onClick={() => {
-                      navigator.clipboard.writeText(color.hex);
-                      toast({ title: 'Copied', description: `${color.hex} copied to clipboard.` });
+                <div className="flex items-center justify-between mb-3">
+                  <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground flex items-center gap-1.5">
+                    <Palette className="h-3.5 w-3.5" /> Recommended Palette
+                  </p>
+                  {!isEditingPalette && (
+                    <Button variant="outline" size="sm" className="h-6 text-[10px] px-2 gap-1" onClick={() => {
+                      setIsEditingPalette(true);
+                      setEditingColors(colors.map(c => ({
+                        hex: c.hex || '#000000',
+                        name: c.name || 'Color Name',
+                        role: c.role || 'Primary',
+                        psychology: c.psychology || '',
+                        rgb: c.rgb || hexToRgb(c.hex || '#000000'),
+                        cmyk: c.cmyk || hexToCmyk(c.hex || '#000000')
+                      })));
                     }}>
-                      <div className="w-full aspect-square rounded-sm shadow-sm" style={{ backgroundColor: color.hex }} />
-                      <div className="flex flex-col">
-                        <span className="text-[10px] font-bold truncate" title={color.name}>{color.name}</span>
-                        <span className="text-[9px] text-muted-foreground uppercase">{color.role}</span>
-                        <span className="text-[10px] font-mono mt-1">{color.hex}</span>
-                        {color.rgb && <span className="text-[8px] font-mono text-muted-foreground">{color.rgb}</span>}
-                      </div>
-                    </div>
-                  ))}
+                      Edit Palette
+                    </Button>
+                  )}
                 </div>
-                <div className="space-y-1.5">
-                  {colors.map((color: any, i: number) => (
-                    <div key={i} className="flex gap-2 items-start">
-                      <div className="w-3 h-3 shrink-0 mt-0.5 border border-border rounded-sm" style={{ backgroundColor: color.hex }} />
-                      <div>
-                        <span className="text-[9px] font-bold">{color.name}</span>
-                        <p className="text-[9px] text-muted-foreground leading-relaxed">{color.psychology || `${color.role} color`}</p>
-                      </div>
+
+                {isEditingPalette ? (
+                  <div className="space-y-4 border border-border p-4 rounded-md bg-muted/20">
+                    <div className="space-y-3">
+                      {editingColors.map((color, i) => (
+                        <div key={i} className="flex flex-col sm:flex-row gap-3 items-start sm:items-center p-3 rounded-md border border-border bg-card">
+                          {/* Color Picker & Hex Code */}
+                          <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
+                            <input
+                              type="color"
+                              value={color.hex}
+                              onChange={(e) => handleColorChange(i, 'hex', e.target.value)}
+                              className="w-8 h-8 rounded-sm cursor-pointer border border-border p-0 bg-transparent shrink-0"
+                            />
+                            <input
+                              type="text"
+                              value={color.hex}
+                              onChange={(e) => handleColorChange(i, 'hex', e.target.value)}
+                              placeholder="#000000"
+                              className="h-8 w-20 rounded-md border border-input bg-background px-2 py-1 text-xs shadow-sm font-mono uppercase"
+                            />
+                          </div>
+
+                          {/* Name & Role */}
+                          <div className="grid grid-cols-2 gap-2 flex-1 w-full sm:w-auto">
+                            <input
+                              type="text"
+                              value={color.name}
+                              onChange={(e) => handleColorChange(i, 'name', e.target.value)}
+                              placeholder="Color Name"
+                              className="h-8 rounded-md border border-input bg-background px-2.5 py-1 text-xs shadow-sm"
+                            />
+                            <Select
+                              value={color.role}
+                              onValueChange={(val) => handleColorChange(i, 'role', val)}
+                            >
+                              <SelectTrigger className="h-8 text-xs">
+                                <SelectValue placeholder="Role" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="Primary">Primary</SelectItem>
+                                <SelectItem value="Secondary">Secondary</SelectItem>
+                                <SelectItem value="Accent">Accent</SelectItem>
+                                <SelectItem value="Neutral">Neutral</SelectItem>
+                                <SelectItem value="Background">Background</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+
+                          {/* Psychology/Rationale */}
+                          <div className="w-full sm:flex-1">
+                            <input
+                              type="text"
+                              value={color.psychology || ''}
+                              onChange={(e) => handleColorChange(i, 'psychology', e.target.value)}
+                              placeholder="Psychological association..."
+                              className="h-8 w-full rounded-md border border-input bg-background px-2.5 py-1 text-xs shadow-sm"
+                            />
+                          </div>
+
+                          {/* Delete Button */}
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 w-8 text-muted-foreground hover:text-destructive shrink-0 self-end sm:self-center p-0"
+                            onClick={() => handleRemoveColor(i)}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      ))}
                     </div>
-                  ))}
-                </div>
+
+                    {/* Add Color & Info Alert */}
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-2">
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={handleAddColor}
+                          disabled={isCompletingPalette}
+                          className="text-xs h-8"
+                        >
+                          Add Custom Color
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={handleCompletePalette}
+                          disabled={isCompletingPalette || editingColors.length < 2 || editingColors.length > 3}
+                          className="text-xs gap-1 h-8"
+                        >
+                          {isCompletingPalette ? (
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                          ) : (
+                            <Sparkles className="h-3 w-3" />
+                          )}
+                          Complete Palette ({editingColors.length}/3 colors)
+                        </Button>
+                      </div>
+                      {editingColors.length >= 2 && editingColors.length <= 3 ? (
+                        <span className="text-[10px] text-muted-foreground">
+                          Ready to auto-complete the rest of your 5-color palette!
+                        </span>
+                      ) : (
+                        <span className="text-[10px] text-muted-foreground">
+                          Add/remove colors. Enter exactly 2 or 3 colors to enable AI completion.
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Actions: Save / Cancel */}
+                    <div className="flex gap-2 justify-end pt-3 border-t border-border mt-4">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setIsEditingPalette(false)}
+                        disabled={isCompletingPalette}
+                        className="text-xs h-8"
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        variant="default"
+                        size="sm"
+                        onClick={handleSavePalette}
+                        disabled={isCompletingPalette || editingColors.length === 0}
+                        className="text-xs h-8"
+                      >
+                        Save Palette
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-4">
+                      {colors.map((color: any, i: number) => (
+                        <div key={i} className="flex flex-col gap-1.5 p-2 rounded-md border border-border bg-card hover:bg-muted/50 transition-colors cursor-pointer" onClick={() => {
+                          navigator.clipboard.writeText(color.hex);
+                          toast({ title: 'Copied', description: `${color.hex} copied to clipboard.` });
+                        }}>
+                          <div className="w-full aspect-square rounded-sm shadow-sm" style={{ backgroundColor: color.hex }} />
+                          <div className="flex flex-col">
+                            <span className="text-[10px] font-bold truncate" title={color.name}>{color.name}</span>
+                            <span className="text-[9px] text-muted-foreground uppercase">{color.role}</span>
+                            <span className="text-[10px] font-mono mt-1">{color.hex}</span>
+                            {color.rgb && <span className="text-[8px] font-mono text-muted-foreground">{color.rgb}</span>}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="space-y-1.5">
+                      {colors.map((color: any, i: number) => (
+                        <div key={i} className="flex gap-2 items-start">
+                          <div className="w-3 h-3 shrink-0 mt-0.5 border border-border rounded-sm" style={{ backgroundColor: color.hex }} />
+                          <div>
+                            <span className="text-[9px] font-bold">{color.name}</span>
+                            <p className="text-[9px] text-muted-foreground leading-relaxed">{color.psychology || `${color.role} color`}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
               </div>
             )}
 
@@ -692,17 +999,27 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
                 <Sparkles className="h-3 w-3" />
                 Regenerate
               </Button>
+              <Button variant="ghost" size="sm" onClick={() => setVisuals(null)} className="text-xs">
+                Close
+              </Button>
             </div>
           </div>
 
           <div className="space-y-4">
             {visuals.concepts.map((concept, idx) => (
-              <Card key={idx} className="hover:border-foreground/50 transition-all">
+              <Card 
+                key={idx} 
+                className="hover:border-foreground/50 transition-all cursor-pointer group"
+                onClick={() => handleSelectFromFresh(concept.title)}
+              >
                 <CardContent className="p-4 space-y-3">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       <Badge variant="outline" className="text-[9px]">{concept.logo_type}</Badge>
-                      <span className="text-sm font-bold">{concept.title}</span>
+                      <span className="text-sm font-bold group-hover:text-primary transition-colors">{concept.title}</span>
+                      <span className="text-[9px] text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity ml-auto">
+                        Click to customize & edit colors
+                      </span>
                     </div>
                     <p className="text-xs text-muted-foreground leading-relaxed">{concept.description}</p>
                   </div>

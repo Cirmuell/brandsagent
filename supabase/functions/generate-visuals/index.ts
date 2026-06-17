@@ -10,7 +10,7 @@ serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders })
 
   try {
-    const { projectId, strategyId, customProvider } = await req.json()
+    const { projectId, strategyId, customProvider, task, inputColors } = await req.json()
 
     // Resolve AI provider
     let aiUrl: string
@@ -74,6 +74,99 @@ serve(async (req) => {
 
     const archetype = strategy?.archetype_primary || 'Not defined'
     const secondaryArchetype = strategy?.archetype_secondary || 'Not defined'
+
+    if (task === 'complete-palette') {
+      const systemPrompt = `You are a Senior Art Director and Brand Identity Specialist.
+Your task is to take a set of user-selected input colors (typically 2-3 colors) and complete the color palette to form a cohesive, professional 5-color palette for the brand.
+
+Every single color recommendation must be grounded in:
+1. The brand's strategy data (archetype, values, audience, positioning)
+2. Established color psychology and color theory principles
+
+The user has selected the following starting colors which you MUST keep in the final palette (adjusting or keeping their hex/name/role as appropriate but retaining their core identity):
+${JSON.stringify(inputColors)}
+
+Rules:
+1. Return exactly 5 colors. Keep the user's input colors (usually 2 or 3) and add the remaining colors to make a total of exactly 5.
+2. The added colors must harmonize beautifully with the input colors and align with the brand archetype: "${archetype}" and secondary archetype: "${secondaryArchetype}".
+3. Apply a specific color harmony system (complementary, analogous, triadic, etc.) that fits the brand.
+4. Ensure WCAG AA contrast compliance.
+5. Provide a detailed psychological rationale for the added colors explaining how they serve the brand strategy.`
+
+      const userPrompt = `Complete the brand color palette based on these starting colors:
+${JSON.stringify(inputColors)}
+
+Brand Strategy Context:
+${strategy ? `
+Archetypes: ${archetype} / ${secondaryArchetype}
+Vision: ${strategy.vision || 'Not defined'}
+Mission: ${strategy.mission || 'Not defined'}
+Audience: ${strategy.audience || 'Not defined'}
+Personality: ${strategy.brand_personality || 'Not defined'}
+` : 'No strategy defined.'}
+`
+
+      const response = await fetch(aiUrl, {
+        method: 'POST',
+        headers: aiHeaders,
+        body: JSON.stringify({
+          model: aiModel,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt },
+          ],
+          tools: [{
+            type: 'function',
+            function: {
+              name: 'complete_color_palette',
+              description: 'Complete the color palette based on input colors and brand strategy',
+              parameters: {
+                type: 'object',
+                properties: {
+                  palette: {
+                    type: 'array',
+                    items: {
+                      type: 'object',
+                      properties: {
+                        hex: { type: 'string', description: 'Specific hex code' },
+                        rgb: { type: 'string', description: 'RGB equivalent (e.g. 255, 255, 255)' },
+                        cmyk: { type: 'string', description: 'CMYK equivalent for print (e.g. 0, 0, 0, 0)' },
+                        name: { type: 'string', description: 'Evocative color name' },
+                        role: { type: 'string', description: 'Role: Primary, Secondary, Accent, Neutral, or Background' },
+                        psychology: { type: 'string', description: 'Detailed rationale: WHY this color fits the harmony and strategy.' },
+                      },
+                      required: ['hex', 'rgb', 'cmyk', 'name', 'role', 'psychology'],
+                      additionalProperties: false,
+                    },
+                    description: 'Exactly 5 colors including the user inputs and the completed additions',
+                  },
+                },
+                required: ['palette'],
+                additionalProperties: false,
+              },
+            },
+          }],
+          tool_choice: { type: 'function', function: { name: 'complete_color_palette' } },
+        }),
+      })
+
+      if (!response.ok) {
+        const errorText = await response.text()
+        console.error('AI Gateway error:', response.status, errorText)
+        throw new Error(`AI gateway error: ${response.status}`)
+      }
+
+      const aiResult = await response.json()
+      const toolCall = aiResult.choices?.[0]?.message?.tool_calls?.[0]
+      if (!toolCall?.function?.arguments) {
+        throw new Error('AI did not return structured palette data. Please try again.')
+      }
+
+      const completedData = JSON.parse(toolCall.function.arguments)
+      return new Response(JSON.stringify(completedData), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
 
     const systemPrompt = `You are a Senior Art Director and Brand Identity Specialist with 20+ years of experience at agencies like Pentagram, Wolff Olins, and Landor.
 
