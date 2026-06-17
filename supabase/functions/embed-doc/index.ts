@@ -1,12 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.7.1"
-import { configureUnPDF, getResolvedPDFJS } from 'https://esm.sh/unpdf@0.10.0';
-import * as pdfjs from 'https://esm.sh/unpdf@0.10.0/dist/pdfjs.mjs';
-
-configureUnPDF({
-  // deno-lint-ignore require-await
-  pdfjs: async () => pdfjs,
-});
+import { extractText, getDocumentProxy } from "npm:unpdf"
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -53,20 +47,9 @@ serve(async (req) => {
 
     if (isPdf) {
       try {
-        const resolvedPdfJs = await getResolvedPDFJS();
-        const { getDocument } = resolvedPdfJs;
-        const doc = await getDocument(uint8Array).promise;
-        
-        let allText = '';
-        for (let i = 1; i <= doc.numPages; i++) {
-          const page = await doc.getPage(i);
-          const textContentObj = await page.getTextContent();
-          const pageText = textContentObj.items
-            .map((item: any) => ('str' in item ? item.str : ''))
-            .join(' ');
-          allText += pageText + '\n';
-        }
-        textContent = allText;
+        const doc = await getDocumentProxy(uint8Array);
+        const { text } = await extractText(doc);
+        textContent = text || '';
       } catch (pdfError: any) {
         console.error('PDF parsing error:', pdfError)
         throw new Error(`PDF text extraction failed: ${pdfError.message}`)
