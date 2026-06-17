@@ -80,7 +80,7 @@ interface ResolvedPalette {
   full: PaletteColor[];
 }
 function resolvePalette(palette?: PaletteColor[]): ResolvedPalette {
-  const safe = (palette || []).filter(c => c && c.hex);
+  const safe = (Array.isArray(palette) ? palette : []).filter(c => c && c.hex);
   const hex = (i: number, fb: string) => safe[i]?.hex ? String(safe[i].hex) : fb;
   
   // Find lightest and darkest for contrast
@@ -88,19 +88,22 @@ function resolvePalette(palette?: PaletteColor[]): ResolvedPalette {
   let darkest = '#0a0a0a';
   if (safe.length) {
     const sorted = [...safe].sort((a, b) => luminance(b.hex) - luminance(a.hex)); // highest luminance first
-    lightest = sorted[0].hex!;
-    darkest = sorted[sorted.length - 1].hex!;
+    lightest = String(sorted[0].hex!);
+    darkest = String(sorted[sorted.length - 1].hex!);
     // Ensure sufficient contrast, otherwise fallback
     if (luminance(lightest) < 0.6) lightest = '#ffffff';
     if (luminance(darkest) > 0.4) darkest = '#0a0a0a';
   }
+
+  const foundAccent = safe.find(c => c && /accent|primary/i.test(c.role || ''))?.hex;
+  const accent = foundAccent ? String(foundAccent) : hex(0, '#0a0a0a');
 
   return {
     primary: hex(0, '#0a0a0a'),
     secondary: hex(1, '#2a2a2a'),
     neutral: hex(2, '#8a8a8a'),
     light: hex(3, lightest),
-    accent: safe.find(c => /accent|primary/i.test(c.role || ''))?.hex || hex(0, '#0a0a0a'),
+    accent,
     darkest,
     lightest,
     full: safe.length ? safe : [
@@ -393,10 +396,10 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
             <Block label="Archetype" text={[s.archetype_primary, s.archetype_secondary].filter(Boolean).join(' · ')} labelStyle={labelStyle} bodyStyle={bodyStyle} accent={accent} cfg={cfg} />
           )}
         </div>
-        {(s.values?.length || s.tone_of_voice?.length) && (
+        {(Array.isArray(s.values) || Array.isArray(s.tone_of_voice)) && (
           <div style={{ marginTop: '40px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '48px' }}>
-            {s.values?.length ? <Chips label="Core Values" items={s.values} accent={accent} cfg={cfg} labelStyle={labelStyle} /> : <div />}
-            {s.tone_of_voice?.length ? <Chips label="Tone of Voice" items={s.tone_of_voice} accent={accent} cfg={cfg} labelStyle={labelStyle} /> : <div />}
+            {Array.isArray(s.values) && s.values.length ? <Chips label="Core Values" items={s.values} accent={accent} cfg={cfg} labelStyle={labelStyle} /> : <div />}
+            {Array.isArray(s.tone_of_voice) && s.tone_of_voice.length ? <Chips label="Tone of Voice" items={s.tone_of_voice} accent={accent} cfg={cfg} labelStyle={labelStyle} /> : <div />}
           </div>
         )}
       </PageShell>
@@ -512,7 +515,7 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
                 <p style={{ ...labelStyle, margin: 0, opacity: 1, fontSize: '11px' }}>Do</p>
               </div>
               <ul style={{ margin: 0, padding: 0, listStyle: 'none' }}>
-                {(guide.usage?.logo_dos || []).slice(0, 6).map((d, i) => (
+                {(Array.isArray(guide.usage?.logo_dos) ? guide.usage.logo_dos : []).slice(0, 6).map((d, i) => (
                   <li key={i} style={{ ...bodyStyle, fontSize: '11px', marginBottom: '10px', paddingLeft: '16px', position: 'relative' }}>
                     <span style={{ position: 'absolute', left: 0, color: accent, fontWeight: 700 }}>·</span>{d}
                   </li>
@@ -525,7 +528,7 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
                 <p style={{ ...labelStyle, margin: 0, opacity: 1, fontSize: '11px' }}>Don't</p>
               </div>
               <ul style={{ margin: 0, padding: 0, listStyle: 'none' }}>
-                {(guide.usage?.logo_donts || []).slice(0, 6).map((d, i) => (
+                {(Array.isArray(guide.usage?.logo_donts) ? guide.usage.logo_donts : []).slice(0, 6).map((d, i) => (
                   <li key={i} style={{ ...bodyStyle, fontSize: '11px', marginBottom: '10px', paddingLeft: '16px', position: 'relative' }}>
                     <span style={{ position: 'absolute', left: 0, color: '#dc2626', fontWeight: 700 }}>·</span>{d}
                   </li>
@@ -539,7 +542,7 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
   }
 
   /* ============ PALETTE ============ */
-  if (palette.full.length && guide.visual?.palette?.length) {
+  if (palette.full.length && Array.isArray(guide.visual?.palette)) {
     // Swatches with codes
     pages.push(
       <PageShell key="palette" bg={cfg.pageBg} ink={cfg.inkOnPage} num={pn()} brand={brand}>
@@ -698,9 +701,9 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
             <p style={{ ...bodyStyle, marginTop: '8px' }}>{u.color_usage_rules}</p>
           </div>
         )}
-        {(u.color_dos?.length || u.color_donts?.length) && (
+        {((Array.isArray(u.color_dos) && u.color_dos.length) || (Array.isArray(u.color_donts) && u.color_donts.length)) && (
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px', marginBottom: '32px' }}>
-            {u.color_dos?.length ? (
+            {Array.isArray(u.color_dos) && u.color_dos.length ? (
               <div style={{ padding: '20px', backgroundColor: '#f4faf4', borderLeft: '3px solid #16a34a' }}>
                 <p style={{ ...labelStyle, color: '#16a34a', opacity: 1 }}>Do</p>
                 <ul style={{ margin: '8px 0 0', padding: 0, listStyle: 'none' }}>
@@ -708,7 +711,7 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
                 </ul>
               </div>
             ) : <div />}
-            {u.color_donts?.length ? (
+            {Array.isArray(u.color_donts) && u.color_donts.length ? (
               <div style={{ padding: '20px', backgroundColor: '#fdf4f4', borderLeft: '3px solid #dc2626' }}>
                 <p style={{ ...labelStyle, color: '#dc2626', opacity: 1 }}>Don't</p>
                 <ul style={{ margin: '8px 0 0', padding: 0, listStyle: 'none' }}>
@@ -758,20 +761,20 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
     pages.push(
       <PageShell key="voice-samples" bg={cfg.pageBg} ink={cfg.inkOnPage} num={pn()} brand={brand}>
         <div style={cfg.sectionHeader('Voice in Action', accent)}>Sample Copy & Vocabulary</div>
-        {v.voice_principles?.length ? (
+        {Array.isArray(v.voice_principles) && v.voice_principles.length ? (
           <div style={{ marginBottom: '28px' }}>
             <p style={labelStyle}>Voice Principles</p>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px', marginTop: '12px' }}>
               {v.voice_principles.slice(0, 5).map((p, i) => (
                 <div key={i} style={{ padding: '14px', borderTop: `2px solid ${accent}`, backgroundColor: `${accent}06` }}>
-                  <p style={{ fontFamily: cfg.displayFont, fontSize: '15px', fontWeight: cfg.displayWeight === 900 ? 700 : cfg.displayWeight, margin: 0, letterSpacing: '-0.01em' }}>{p.name}</p>
-                  <p style={{ ...bodyStyle, fontSize: '11px', marginTop: '6px' }}>{p.description}</p>
+                  <p style={{ fontFamily: cfg.displayFont, fontSize: '15px', fontWeight: cfg.displayWeight === 900 ? 700 : cfg.displayWeight, margin: 0, letterSpacing: '-0.01em' }}>{p?.name}</p>
+                  <p style={{ ...bodyStyle, fontSize: '11px', marginTop: '6px' }}>{p?.description}</p>
                 </div>
               ))}
             </div>
           </div>
         ) : null}
-        {v.sample_headlines?.length ? (
+        {Array.isArray(v.sample_headlines) && v.sample_headlines.length ? (
           <div style={{ marginBottom: '32px' }}>
             <p style={labelStyle}>Sample Headlines</p>
             <div style={{ marginTop: '12px' }}>
@@ -786,7 +789,7 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
           </div>
         ) : null}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
-          {v.words_to_use?.length ? (
+          {Array.isArray(v.words_to_use) && v.words_to_use.length ? (
             <div>
               <p style={{ ...labelStyle, color: accent, opacity: 1 }}>Words to Use</p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '12px' }}>
@@ -796,7 +799,7 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
               </div>
             </div>
           ) : <div />}
-          {v.words_to_avoid?.length ? (
+          {Array.isArray(v.words_to_avoid) && v.words_to_avoid.length ? (
             <div>
               <p style={{ ...labelStyle, color: '#dc2626', opacity: 1 }}>Words to Avoid</p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '12px' }}>
@@ -848,11 +851,12 @@ function Block({
 function Chips({
   label, items, accent, cfg, labelStyle,
 }: { label: string; items: string[]; accent: string; cfg: TplConfig; labelStyle: React.CSSProperties }) {
+  const safeItems = Array.isArray(items) ? items : typeof items === 'string' ? [items] : [];
   return (
     <div>
       <p style={{ ...labelStyle, color: accent, opacity: 1 }}>{label}</p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '12px' }}>
-        {items.slice(0, 8).map((it, i) => (
+        {safeItems.slice(0, 8).map((it, i) => (
           <span key={i} style={{
             fontFamily: cfg.bodyFont, fontSize: '11px', padding: '8px 14px',
             border: `1px solid ${accent}`, color: cfg.inkOnPage,

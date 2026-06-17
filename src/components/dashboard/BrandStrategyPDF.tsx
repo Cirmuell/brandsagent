@@ -44,8 +44,8 @@ export function BrandStrategyPDF({ strategyId, strategyName }: BrandStrategyPDFP
 
       // Render content
       const name = strategy.name || strategyName;
-      const values = strategy.values || [];
-      const tones = strategy.tone_of_voice || [];
+      const values = Array.isArray(strategy.values) ? strategy.values : [];
+      const tones = Array.isArray(strategy.tone_of_voice) ? strategy.tone_of_voice : [];
 
       // Contrast and dynamic colors
       const luminance = (hex: any) => {
@@ -64,11 +64,12 @@ export function BrandStrategyPDF({ strategyId, strategyName }: BrandStrategyPDFP
 
       let lightest = '#ffffff';
       let darkest = '#1a1a1a';
-      const safeColors = ((concepts[0]?.colors) || []).filter((c: any) => c && c.hex);
+      const colorsArr = concepts[0]?.colors;
+      const safeColors = (Array.isArray(colorsArr) ? colorsArr : []).filter((c: any) => c && c.hex);
       if (safeColors.length > 0) {
         const sorted = [...safeColors].sort((a, b) => luminance(b.hex) - luminance(a.hex));
-        lightest = sorted[0].hex;
-        darkest = sorted[sorted.length - 1].hex;
+        lightest = String(sorted[0].hex!);
+        darkest = String(sorted[sorted.length - 1].hex!);
         if (luminance(lightest) < 0.6) lightest = '#ffffff';
         if (luminance(darkest) > 0.4) darkest = '#1a1a1a';
       }
@@ -266,7 +267,7 @@ export function BrandStrategyPDF({ strategyId, strategyName }: BrandStrategyPDFP
         pdf.addImage(imgData, 'JPEG', 0, 0, pageW, pageH);
       }
 
-      const fileName = String(projectName || 'brand');
+      const fileName = String(name || 'brand');
       pdf.save(`${fileName.replace(/\s+/g, '-').toLowerCase()}-brand-strategy.pdf`);
       toast({ title: 'Strategy Exported', description: 'PDF downloaded successfully.' });
     } catch (err: any) {

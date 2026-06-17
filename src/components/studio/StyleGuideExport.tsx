@@ -86,13 +86,19 @@ export function StyleGuideExport({ visuals, conceptImages, projectName = 'Brand'
     return a[0] * 0.2126 + a[1] * 0.7152 + a[2] * 0.0722;
   };
 
+  // Safeguards
+  const concepts = Array.isArray(visuals?.concepts) ? visuals.concepts : [];
+  const rawPalette = visuals ? ((visuals as any).palette || (visuals as any).colors) : [];
+  const palette = Array.isArray(rawPalette) ? rawPalette : [];
+  const typography = visuals?.typography || { display: 'Helvetica', body: 'Helvetica', display_weight: '800', body_weight: '400', tracking: 'Tight', hierarchy_example: '', rationale: '' };
+
   let lightest = '#ffffff';
   let darkest = '#0a0a0a';
-  const safeColors = ((visuals as any).palette || (visuals as any).colors || []).filter((c: any) => c && c.hex);
+  const safeColors = palette.filter((c: any) => c && c.hex);
   if (safeColors.length > 0) {
     const sorted = [...safeColors].sort((a, b) => luminance(b.hex) - luminance(a.hex));
-    lightest = sorted[0].hex!;
-    darkest = sorted[sorted.length - 1].hex!;
+    lightest = String(sorted[0].hex!);
+    darkest = String(sorted[sorted.length - 1].hex!);
     if (luminance(lightest) < 0.6) lightest = '#ffffff';
     if (luminance(darkest) > 0.4) darkest = '#0a0a0a';
   }
@@ -165,7 +171,7 @@ export function StyleGuideExport({ visuals, conceptImages, projectName = 'Brand'
     </div>
   );
 
-  const totalPages = 1 /* cover */ + visuals.concepts.length + 1 /* palette */ + 1 /* type */;
+  const totalPages = 1 /* cover */ + concepts.length + 1 /* palette */ + 1 /* type */;
 
   return (
     <>
@@ -229,7 +235,7 @@ export function StyleGuideExport({ visuals, conceptImages, projectName = 'Brand'
         </section>
 
         {/* LOGO CONCEPTS — one page per concept */}
-        {visuals.concepts.map((concept, idx) => (
+        {concepts.map((concept, idx) => (
           <section key={idx} className="pdf-page" style={S.page}>
             <div style={S.sectionLabel}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
@@ -311,8 +317,8 @@ export function StyleGuideExport({ visuals, conceptImages, projectName = 'Brand'
             The brand\u2019s color system, calibrated for emotional resonance and structural balance across digital and physical surfaces.
           </p>
 
-          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(visuals.palette.length, 4)}, 1fr)`, gap: '20px' }}>
-            {visuals.palette.map((color, i) => (
+          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(palette.length, 4)}, 1fr)`, gap: '20px' }}>
+            {palette.map((color, i) => (
               <div key={i}>
                 <div style={{ width: '100%', aspectRatio: '1', backgroundColor: color.hex, border: '1px solid #ececec', marginBottom: '14px' }} />
                 <p style={{ fontSize: '13px', fontWeight: 700, margin: '0 0 4px' }}>{color.name}</p>
@@ -336,29 +342,29 @@ export function StyleGuideExport({ visuals, conceptImages, projectName = 'Brand'
 
           <div style={{ borderBottom: '1px solid #ececec', paddingBottom: '24px', marginBottom: '24px' }}>
             <p style={S.metaLabel}>Display / Headings</p>
-            <p style={{ fontSize: '48px', fontWeight: visuals.typography.display_weight ? parseInt(visuals.typography.display_weight) || 800 : 800, margin: '8px 0 4px', letterSpacing: '-1px', lineHeight: 1, fontFamily: `"${visuals.typography.display}", sans-serif` }}>{visuals.typography.display}</p>
-            <p style={{ fontSize: '10px', color: '#999', margin: 0, letterSpacing: '0.05em' }}>Weight: {visuals.typography.display_weight || 'Bold'} • Tracking: {visuals.typography.tracking || 'Tight'}</p>
+            <p style={{ fontSize: '48px', fontWeight: typography.display_weight ? parseInt(typography.display_weight) || 800 : 800, margin: '8px 0 4px', letterSpacing: '-1px', lineHeight: 1, fontFamily: `"${typography.display}", sans-serif` }}>{typography.display}</p>
+            <p style={{ fontSize: '10px', color: '#999', margin: 0, letterSpacing: '0.05em' }}>Weight: {typography.display_weight || 'Bold'} • Tracking: {typography.tracking || 'Tight'}</p>
           </div>
 
           <div style={{ borderBottom: '1px solid #ececec', paddingBottom: '24px', marginBottom: '24px' }}>
             <p style={S.metaLabel}>Body / Reading</p>
-            <p style={{ fontSize: '24px', fontWeight: visuals.typography.body_weight ? parseInt(visuals.typography.body_weight) || 400 : 400, margin: '8px 0 4px', letterSpacing: '-0.2px', lineHeight: 1.15, fontFamily: `"${visuals.typography.body}", sans-serif` }}>{visuals.typography.body}</p>
-            <p style={{ fontSize: '10px', color: '#999', margin: 0, letterSpacing: '0.05em' }}>Weight: {visuals.typography.body_weight || 'Regular'} • Tracking: Standard</p>
+            <p style={{ fontSize: '24px', fontWeight: typography.body_weight ? parseInt(typography.body_weight) || 400 : 400, margin: '8px 0 4px', letterSpacing: '-0.2px', lineHeight: 1.15, fontFamily: `"${typography.body}", sans-serif` }}>{typography.body}</p>
+            <p style={{ fontSize: '10px', color: '#999', margin: 0, letterSpacing: '0.05em' }}>Weight: {typography.body_weight || 'Regular'} • Tracking: Standard</p>
           </div>
 
-          {visuals.typography.hierarchy_example && (
+          {typography.hierarchy_example && (
             <div style={{ borderBottom: '1px solid #ececec', paddingBottom: '24px', marginBottom: '24px' }}>
               <p style={S.metaLabel}>Hierarchy Example</p>
               <div style={{ backgroundColor: '#fafafa', padding: '20px', border: '1px solid #eee' }}>
-                <h1 style={{ fontFamily: `"${visuals.typography.display}", sans-serif`, fontSize: '24px', margin: '0 0 10px', fontWeight: visuals.typography.display_weight ? parseInt(visuals.typography.display_weight) || 800 : 800 }}>{visuals.typography.hierarchy_example}</h1>
-                <p style={{ fontFamily: `"${visuals.typography.body}", sans-serif`, fontSize: '12px', margin: 0, lineHeight: 1.6, color: '#444' }}>This paragraph demonstrates how the body copy flows beneath the main heading. It shows the balance and contrast between the chosen typefaces, ensuring readability and brand personality alignment across all platforms.</p>
+                <h1 style={{ fontFamily: `"${typography.display}", sans-serif`, fontSize: '24px', margin: '0 0 10px', fontWeight: typography.display_weight ? parseInt(typography.display_weight) || 800 : 800 }}>{typography.hierarchy_example}</h1>
+                <p style={{ fontFamily: `"${typography.body}", sans-serif`, fontSize: '12px', margin: 0, lineHeight: 1.6, color: '#444' }}>This paragraph demonstrates how the body copy flows beneath the main heading. It shows the balance and contrast between the chosen typefaces, ensuring readability and brand personality alignment across all platforms.</p>
               </div>
             </div>
           )}
 
           <div>
             <p style={S.metaLabel}>Rationale</p>
-            <p style={{ fontSize: '11px', lineHeight: 1.6, color: '#333', margin: '8px 0 0', maxWidth: '600px' }}>{visuals.typography.rationale}</p>
+            <p style={{ fontSize: '11px', lineHeight: 1.6, color: '#333', margin: '8px 0 0', maxWidth: '600px' }}>{typography.rationale}</p>
           </div>
 
           <Footer n={totalPages} total={totalPages} />

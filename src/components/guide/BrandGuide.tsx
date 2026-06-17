@@ -30,6 +30,36 @@ const TEMPLATES: { id: TemplateId; label: string; desc: string }[] = [
 
 // BrandGuideContent type is imported from BrandGuidePDF.tsx
 
+class ErrorBoundary extends React.Component<
+  { children: React.ReactNode; fallback?: React.ReactNode },
+  { hasError: boolean; error: Error | null }
+> {
+  constructor(props: any) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, error };
+  }
+
+  componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
+    console.error("ErrorBoundary caught an error", error, errorInfo);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return this.props.fallback || (
+        <div className="p-4 border border-destructive/50 bg-destructive/10 text-destructive text-xs space-y-2 rounded">
+          <p className="font-bold">Error rendering PDF preview:</p>
+          <pre className="whitespace-pre-wrap">{this.state.error?.message}</pre>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 
 interface BrandOption {
   project_id: string;
@@ -320,7 +350,7 @@ export function BrandGuide({ projectId }: BrandGuideProps) {
       {guide && <GeneratedGuidePreview guide={guide} />}
 
       {/* Hidden PDF render target */}
-      {guide && <div ref={guideRef} style={{ display: 'none' }}><GuidePdfPages guide={guide} /></div>}
+      {guide && <div ref={guideRef} style={{ display: 'none' }}><ErrorBoundary fallback={null}><GuidePdfPages guide={guide} /></ErrorBoundary></div>}
 
     </div>
   );
@@ -465,7 +495,9 @@ function GeneratedGuidePreview({ guide }: { guide: BrandGuideContent }) {
       </div>
       <div className="border border-border bg-muted/30 p-4 overflow-x-auto" style={{ height: '300px' }}>
         <div className="flex gap-4" style={{ transform: 'scale(0.32)', transformOrigin: 'top left', width: 'max-content' }}>
-          <GuidePdfPages guide={guide} />
+          <ErrorBoundary>
+            <GuidePdfPages guide={guide} />
+          </ErrorBoundary>
         </div>
       </div>
     </div>
