@@ -88,7 +88,7 @@ export function StyleGuideExport({ visuals, conceptImages, projectName = 'Brand'
 
   let lightest = '#ffffff';
   let darkest = '#0a0a0a';
-  const safeColors = ((visuals as any).palette || visuals.colors || []).filter((c: any) => c && c.hex);
+  const safeColors = ((visuals as any).palette || (visuals as any).colors || []).filter((c: any) => c && c.hex);
   if (safeColors.length > 0) {
     const sorted = [...safeColors].sort((a, b) => luminance(b.hex) - luminance(a.hex));
     lightest = sorted[0].hex!;
