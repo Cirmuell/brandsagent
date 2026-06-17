@@ -10,7 +10,7 @@ serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders })
 
   try {
-    const { projectId, strategyId, customProvider, task, inputColors, hex, analysis } = await req.json()
+    const { projectId, strategyId, customProvider, task, inputColors, hex, analysis, typography } = await req.json()
 
     // Resolve AI provider
     let aiUrl: string
@@ -314,6 +314,76 @@ Personality: ${strategy.brand_personality || 'Not defined'}
 
       const convertedData = JSON.parse(toolCall.function.arguments)
       return new Response(JSON.stringify(convertedData), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+
+    if (task === 'explain-typography') {
+      const systemPrompt = `You are a Senior Art Director and Typography Specialist.
+Your task is to take a specific font pairing and recommended tracking, and write a detailed typography rationale (about 2-3 sentences) explaining why this pairing works for the brand based on its primary archetype ("${archetype}") and secondary archetype ("${secondaryArchetype}").
+
+Typography pairing details:
+- Display/Heading font: ${typography.display} (Weight: ${typography.display_weight})
+- Body/Reading font: ${typography.body} (Weight: ${typography.body_weight})
+- Recommended tracking: ${typography.tracking}`
+
+      const userPrompt = `Write a typography rationale for this pairing:
+Display: ${typography.display} (${typography.display_weight})
+Body: ${typography.body} (${typography.body_weight})
+Tracking: ${typography.tracking}
+
+Brand Strategy Context:
+${strategy ? `
+Archetypes: ${archetype} / ${secondaryArchetype}
+Vision: ${strategy.vision || 'Not defined'}
+Mission: ${strategy.mission || 'Not defined'}
+Audience: ${strategy.audience || 'Not defined'}
+Personality: ${strategy.brand_personality || 'Not defined'}
+` : 'No strategy defined.'}
+`
+
+      const response = await fetch(aiUrl, {
+        method: 'POST',
+        headers: aiHeaders,
+        body: JSON.stringify({
+          model: aiModel,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt },
+          ],
+          tools: [{
+            type: 'function',
+            function: {
+              name: 'explain_typography_pairing',
+              description: 'Generate rationale explanation for typography pairing',
+              parameters: {
+                type: 'object',
+                properties: {
+                  rationale: { type: 'string', description: 'Typography pairing rationale explanation' },
+                },
+                required: ['rationale'],
+                additionalProperties: false,
+              },
+            },
+          }],
+          tool_choice: { type: 'function', function: { name: 'explain_typography_pairing' } },
+        }),
+      })
+
+      if (!response.ok) {
+        const errorText = await response.text()
+        console.error('AI Gateway error:', response.status, errorText)
+        throw new Error(`AI gateway error: ${response.status}`)
+      }
+
+      const aiResult = await response.json()
+      const toolCall = aiResult.choices?.[0]?.message?.tool_calls?.[0]
+      if (!toolCall?.function?.arguments) {
+        throw new Error('AI did not return typography rationale. Please try again.')
+      }
+
+      const typoData = JSON.parse(toolCall.function.arguments)
+      return new Response(JSON.stringify(typoData), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
     }
