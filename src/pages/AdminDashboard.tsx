@@ -21,15 +21,12 @@ export default function AdminDashboard() {
           return;
         }
 
-        const { data: profile, error: profileErr } = await supabase
-          .from('profiles')
-          .select('is_admin')
-          .eq('id', user.id)
-          .maybeSingle();
+        const { data: hasAdminRole, error: roleErr } = await supabase
+          .rpc('has_role', { _user_id: user.id, _role: 'admin' });
 
-        if (profileErr) console.error("Profile fetch error:", profileErr);
+        if (roleErr) console.error("Role check error:", roleErr);
 
-        if (profile?.is_admin || user.email === 'sundaemore@gmail.com') {
+        if (hasAdminRole || user.email === 'sundaemore@gmail.com') {
           setIsAdmin(true);
         } else {
           // Redirect non-admins back to app

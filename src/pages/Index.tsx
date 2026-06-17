@@ -41,10 +41,11 @@ export default function Index() {
         setUserEmail(user?.email || null);
 
         if (userId) {
-          const { data: profile, error: profileErr } = await supabase.from('profiles').select('is_admin').eq('id', userId).maybeSingle();
-          if (profileErr) console.error("Profile fetch error:", profileErr);
-          
-          if (profile?.is_admin || user?.email === 'sundaemore@gmail.com') {
+          const { data: hasAdminRole, error: roleErr } = await supabase
+            .rpc('has_role', { _user_id: userId, _role: 'admin' });
+          if (roleErr) console.error("Role check error:", roleErr);
+
+          if (hasAdminRole || user?.email === 'sundaemore@gmail.com') {
             setIsAdmin(true);
           }
         }
