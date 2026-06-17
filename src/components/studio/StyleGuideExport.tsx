@@ -71,6 +71,32 @@ export function StyleGuideExport({ visuals, conceptImages, projectName = 'Brand'
     }
   };
 
+  // Contrast and dynamic colors
+  const luminance = (hex: string) => {
+    const h = hex.replace('#', '');
+    const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h.padEnd(6, '0').slice(0, 6);
+    const a = [
+      parseInt(full.slice(0, 2), 16) || 0,
+      parseInt(full.slice(2, 4), 16) || 0,
+      parseInt(full.slice(4, 6), 16) || 0,
+    ].map(v => {
+      const x = v / 255;
+      return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+    });
+    return a[0] * 0.2126 + a[1] * 0.7152 + a[2] * 0.0722;
+  };
+
+  let lightest = '#ffffff';
+  let darkest = '#0a0a0a';
+  const safeColors = (visuals.colors || []).filter(c => c.hex);
+  if (safeColors.length > 0) {
+    const sorted = [...safeColors].sort((a, b) => luminance(b.hex) - luminance(a.hex));
+    lightest = sorted[0].hex!;
+    darkest = sorted[sorted.length - 1].hex!;
+    if (luminance(lightest) < 0.6) lightest = '#ffffff';
+    if (luminance(darkest) > 0.4) darkest = '#0a0a0a';
+  }
+
   // Inline styles (PDF must not depend on app theme tokens)
   const S = {
     page: {
@@ -80,8 +106,8 @@ export function StyleGuideExport({ visuals, conceptImages, projectName = 'Brand'
       overflow: 'hidden' as const,
       padding: '64px 72px',
       boxSizing: 'border-box' as const,
-      backgroundColor: '#ffffff',
-      color: '#0a0a0a',
+      backgroundColor: lightest,
+      color: darkest,
       fontFamily: 'Helvetica, Arial, sans-serif',
       position: 'relative' as const,
       pageBreakAfter: 'always' as const,
@@ -159,11 +185,11 @@ export function StyleGuideExport({ visuals, conceptImages, projectName = 'Brand'
       {/* Hidden render target for PDF export */}
       <div ref={guideRef} style={{ display: 'none' }}>
         {/* COVER */}
-        <section className="pdf-page" style={{...S.page, backgroundColor: '#0a0a0a', color: '#ffffff'}}>
+        <section className="pdf-page" style={{...S.page, backgroundColor: darkest, color: lightest}}>
           <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: '995px' }}>
             <div>
-              <p style={{...S.eyebrow, color: '#666'}}>Brand Identity System</p>
-              <div style={{ height: '2px', backgroundColor: '#ffffff', width: '64px', margin: '16px 0 32px' }} />
+              <p style={{...S.eyebrow, color: lightest, opacity: 0.6}}>Brand Identity System</p>
+              <div style={{ height: '2px', backgroundColor: lightest, width: '64px', margin: '16px 0 32px' }} />
             </div>
 
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
@@ -173,7 +199,7 @@ export function StyleGuideExport({ visuals, conceptImages, projectName = 'Brand'
                 margin: 0,
                 letterSpacing: '-2px',
                 lineHeight: 0.95,
-                color: '#ffffff'
+                color: lightest
               }}>{projectName}</h1>
               <p style={{
                 fontSize: '16px',
@@ -184,18 +210,18 @@ export function StyleGuideExport({ visuals, conceptImages, projectName = 'Brand'
               }}>Brand Style Guide & Visual Identity System</p>
             </div>
 
-            <div style={{ borderTop: '1px solid #333', paddingTop: '24px', display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '24px' }}>
+            <div style={{ borderTop: `1px solid ${lightest}33`, paddingTop: '24px', display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '24px' }}>
               <div>
-                <p style={{...S.metaLabel, color: '#666'}}>Document</p>
-                <p style={{ ...S.metaBody, fontWeight: 600, color: '#eee' }}>Style Guide v1.0</p>
+                <p style={{...S.metaLabel, color: lightest, opacity: 0.6}}>Document</p>
+                <p style={{ ...S.metaBody, fontWeight: 600, color: lightest }}>Style Guide v1.0</p>
               </div>
               <div>
-                <p style={{...S.metaLabel, color: '#666'}}>Issued</p>
-                <p style={{ ...S.metaBody, fontWeight: 600, color: '#eee' }}>{new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+                <p style={{...S.metaLabel, color: lightest, opacity: 0.6}}>Issued</p>
+                <p style={{ ...S.metaBody, fontWeight: 600, color: lightest }}>{new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
               </div>
               <div>
-                <p style={{...S.metaLabel, color: '#666'}}>Prepared by</p>
-                <p style={{ ...S.metaBody, fontWeight: 600, color: '#eee' }}>BrandsAgent</p>
+                <p style={{...S.metaLabel, color: lightest, opacity: 0.6}}>Prepared by</p>
+                <p style={{ ...S.metaBody, fontWeight: 600, color: lightest }}>BrandsAgent</p>
               </div>
             </div>
           </div>

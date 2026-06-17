@@ -67,7 +67,7 @@ function luminance(hex?: string): number {
   });
   return a[0] * 0.2126 + a[1] * 0.7152 + a[2] * 0.0722;
 }
-function readableOn(hex?: string) { return luminance(hex) > 0.5 ? '#0a0a0a' : '#ffffff'; }
+function readableOn(bgHex?: string, dark: string = '#0a0a0a', light: string = '#ffffff') { return luminance(bgHex) > 0.5 ? dark : light; }
 
 interface ResolvedPalette {
   primary: string;
@@ -75,22 +75,39 @@ interface ResolvedPalette {
   neutral: string;
   light: string;
   accent: string;
+  darkest: string;
+  lightest: string;
   full: PaletteColor[];
 }
 function resolvePalette(palette?: PaletteColor[]): ResolvedPalette {
   const safe = (palette || []).filter(c => c.hex);
   const hex = (i: number, fb: string) => safe[i]?.hex || fb;
+  
+  // Find lightest and darkest for contrast
+  let lightest = '#ffffff';
+  let darkest = '#0a0a0a';
+  if (safe.length) {
+    const sorted = [...safe].sort((a, b) => luminance(b.hex) - luminance(a.hex)); // highest luminance first
+    lightest = sorted[0].hex!;
+    darkest = sorted[sorted.length - 1].hex!;
+    // Ensure sufficient contrast, otherwise fallback
+    if (luminance(lightest) < 0.6) lightest = '#ffffff';
+    if (luminance(darkest) > 0.4) darkest = '#0a0a0a';
+  }
+
   return {
     primary: hex(0, '#0a0a0a'),
     secondary: hex(1, '#2a2a2a'),
     neutral: hex(2, '#8a8a8a'),
-    light: hex(3, '#f4f2ee'),
+    light: hex(3, lightest),
     accent: safe.find(c => /accent|primary/i.test(c.role || ''))?.hex || hex(0, '#0a0a0a'),
+    darkest,
+    lightest,
     full: safe.length ? safe : [
       { name: 'Ink', hex: '#0a0a0a', role: 'Primary' },
       { name: 'Slate', hex: '#2a2a2a', role: 'Secondary' },
       { name: 'Stone', hex: '#8a8a8a', role: 'Neutral' },
-      { name: 'Bone', hex: '#f4f2ee', role: 'Background' },
+      { name: 'Bone', hex: '#ffffff', role: 'Background' },
     ],
   };
 }
@@ -110,7 +127,7 @@ interface TplConfig {
   showAccentStripe: boolean;
 }
 
-function tplConfig(tpl: TemplateId, brandTypography?: { display?: string; body?: string }): TplConfig {
+function tplConfig(tpl: TemplateId, brandTypography?: { display?: string; body?: string }, palette?: ResolvedPalette): TplConfig {
   const display = brandTypography?.display
     ? `${brandTypography.display}, Georgia, 'Times New Roman', serif`
     : tpl === 'editorial' ? "'Playfair Display', Georgia, serif"
@@ -120,10 +137,13 @@ function tplConfig(tpl: TemplateId, brandTypography?: { display?: string; body?:
     ? `${brandTypography.body}, 'Helvetica Neue', Arial, sans-serif`
     : "'Helvetica Neue', Helvetica, Arial, sans-serif";
 
+  const lightColor = palette?.lightest || '#ffffff';
+  const darkColor = palette?.darkest || '#0a0a0a';
+
   if (tpl === 'minimal') {
     return {
-      pageBg: '#ffffff',
-      inkOnPage: '#0a0a0a',
+      pageBg: lightColor,
+      inkOnPage: darkColor,
       displayFont: display,
       bodyFont: body,
       labelFont: "'JetBrains Mono', 'Courier New', monospace",
@@ -134,15 +154,15 @@ function tplConfig(tpl: TemplateId, brandTypography?: { display?: string; body?:
       showAccentStripe: true,
       sectionHeader: (label, accent) => ({
         fontSize: '10px', letterSpacing: '0.3em', textTransform: 'uppercase',
-        color: '#888', fontWeight: 500, fontFamily: "'JetBrains Mono', monospace",
+        color: darkColor, fontWeight: 500, fontFamily: "'JetBrains Mono', monospace", opacity: 0.6,
         display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '40px',
       }),
     };
   }
   if (tpl === 'magazine') {
     return {
-      pageBg: '#0a0a0a',
-      inkOnPage: '#ffffff',
+      pageBg: darkColor,
+      inkOnPage: lightColor,
       displayFont: display,
       bodyFont: body,
       labelFont: body,
@@ -153,15 +173,15 @@ function tplConfig(tpl: TemplateId, brandTypography?: { display?: string; body?:
       showAccentStripe: false,
       sectionHeader: (label, accent) => ({
         fontSize: '11px', letterSpacing: '0.35em', textTransform: 'uppercase',
-        color: '#fff', backgroundColor: accent, fontWeight: 900,
+        color: readableOn(accent, darkColor, lightColor), backgroundColor: accent, fontWeight: 900,
         padding: '14px 20px', marginBottom: '32px',
         display: 'inline-block',
       }),
     };
   }
   return {
-    pageBg: '#fbfaf7',
-    inkOnPage: '#0a0a0a',
+    pageBg: lightColor,
+    inkOnPage: darkColor,
     displayFont: display,
     bodyFont: body,
     labelFont: body,
@@ -172,7 +192,7 @@ function tplConfig(tpl: TemplateId, brandTypography?: { display?: string; body?:
     showAccentStripe: true,
     sectionHeader: (label, accent) => ({
       fontSize: '10px', letterSpacing: '0.32em', textTransform: 'uppercase',
-      color: '#0a0a0a', fontWeight: 700,
+      color: darkColor, fontWeight: 700,
       borderBottom: `2px solid ${accent}`, paddingBottom: '12px', marginBottom: '32px',
     }),
   };
@@ -215,8 +235,8 @@ function PageShell({
 /* ---------------- main renderer ---------------- */
 export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
   const tpl: TemplateId = guide.template || 'editorial';
-  const cfg = tplConfig(tpl, guide.visual?.typography);
   const palette = resolvePalette(guide.visual?.palette);
+  const cfg = tplConfig(tpl, guide.visual?.typography, palette);
   const accent = palette.accent;
   const brand = guide.cover?.brand_name || 'Brand';
   const tagline = guide.cover?.tagline || '';
@@ -250,12 +270,12 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
             <h1 style={{
               fontFamily: cfg.displayFont, fontSize: '96px', fontWeight: cfg.displayWeight,
               lineHeight: 0.85, letterSpacing: cfg.letterTight, margin: 0,
-              color: readableOn(accent), textTransform: 'uppercase',
+              color: readableOn(accent, palette.darkest, palette.lightest), textTransform: 'uppercase',
             }}>{brand}</h1>
             {tagline && <p style={{
               fontFamily: cfg.bodyFont, fontSize: '18px', fontWeight: 300,
               margin: '24px 0 0', maxWidth: '520px', lineHeight: 1.4,
-              color: readableOn(accent), opacity: 0.85,
+              color: readableOn(accent, palette.darkest, palette.lightest), opacity: 0.85,
             }}>{tagline}</p>}
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
@@ -297,9 +317,9 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
     pages.push(
       <PageShell key="cover" bg={cfg.pageBg} ink={cfg.inkOnPage} num={pn()} brand={brand} fullBleed>
         <div style={{ height: '100%', display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
-          <div style={{ backgroundColor: accent, padding: '64px 56px', color: readableOn(accent), position: 'relative', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+          <div style={{ backgroundColor: accent, padding: '64px 56px', color: readableOn(accent, palette.darkest, palette.lightest), position: 'relative', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
             <p style={{ fontSize: '10px', letterSpacing: '0.4em', textTransform: 'uppercase', fontWeight: 700, margin: 0, opacity: 0.75 }}>Brand · Style · Guide</p>
-            <div style={{ width: '64px', height: '4px', backgroundColor: readableOn(accent) }} />
+            <div style={{ width: '64px', height: '4px', backgroundColor: readableOn(accent, palette.darkest, palette.lightest) }} />
             <div>
               <p style={{ fontSize: '11px', letterSpacing: '0.3em', textTransform: 'uppercase', margin: 0, opacity: 0.7 }}>v{version}</p>
               <p style={{ fontSize: '11px', letterSpacing: '0.3em', textTransform: 'uppercase', margin: '6px 0 0', opacity: 0.7 }}>{date}</p>
@@ -308,11 +328,11 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
           <div style={{ padding: '64px 56px', display: 'flex', flexDirection: 'column', justifyContent: 'center', backgroundColor: cfg.pageBg }}>
             <h1 style={{
               fontFamily: cfg.displayFont, fontSize: '56px', fontWeight: cfg.displayWeight,
-              lineHeight: 0.95, letterSpacing: cfg.letterTight, margin: 0, color: '#0a0a0a',
+              lineHeight: 0.95, letterSpacing: cfg.letterTight, margin: 0, color: cfg.inkOnPage,
             }}>{brand}</h1>
             {tagline && <p style={{
               fontFamily: cfg.bodyFont, fontSize: '14px', fontWeight: 400,
-              margin: '24px 0 0', lineHeight: 1.55, color: '#444', fontStyle: 'italic',
+              margin: '24px 0 0', lineHeight: 1.55, color: cfg.inkOnPage, fontStyle: 'italic', opacity: 0.8
             }}>“{tagline}”</p>}
             <div style={{ marginTop: '32px', borderTop: '1px solid #0a0a0a22', paddingTop: '16px' }}>
               <p style={{ fontSize: '9px', letterSpacing: '0.26em', textTransform: 'uppercase', margin: 0, color: '#666' }}>Prepared by BrandsAgent</p>
@@ -385,13 +405,13 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
     // Brand Promise hero
     if (s.brand_promise) {
       pages.push(
-        <PageShell key="promise" bg={accent} ink={readableOn(accent)} num={pn()} brand={brand} fullBleed>
+        <PageShell key="promise" bg={accent} ink={readableOn(accent, palette.darkest, palette.lightest)} num={pn()} brand={brand} fullBleed>
           <div style={{ padding: '120px 96px', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-            <p style={{ fontSize: '10px', letterSpacing: '0.4em', textTransform: 'uppercase', fontWeight: 700, color: readableOn(accent), opacity: 0.7, margin: 0 }}>Brand Promise</p>
+            <p style={{ fontSize: '10px', letterSpacing: '0.4em', textTransform: 'uppercase', fontWeight: 700, color: readableOn(accent, palette.darkest, palette.lightest), opacity: 0.7, margin: 0 }}>Brand Promise</p>
             <p style={{
               fontFamily: cfg.displayFont,
               fontSize: '54px', fontWeight: cfg.displayWeight, lineHeight: 1.1,
-              letterSpacing: cfg.letterTight, color: readableOn(accent),
+              letterSpacing: cfg.letterTight, color: readableOn(accent, palette.darkest, palette.lightest),
               margin: '40px 0 0', maxWidth: '620px',
             }}>“{s.brand_promise}”</p>
           </div>
@@ -526,7 +546,7 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
         <div style={cfg.sectionHeader('Palette', accent)}>03 — Color Palette</div>
         <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(palette.full.length, 4)}, 1fr)`, gap: '20px' }}>
           {palette.full.slice(0, 8).map((c, i) => {
-            const ink = readableOn(c.hex);
+            const ink = readableOn(c.hex, palette.darkest, palette.lightest);
             return (
               <div key={i} style={{ display: 'flex', flexDirection: 'column' }}>
                 <div style={{ backgroundColor: c.hex, aspectRatio: '3/4', padding: '16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', color: ink }}>
@@ -566,7 +586,7 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
             { hex: palette.full[2]?.hex || accent, pct: 10 },
           ].map((slice, i) => (
             <div key={i} style={{
-              flex: slice.pct, backgroundColor: slice.hex, color: readableOn(slice.hex),
+              flex: slice.pct, backgroundColor: slice.hex, color: readableOn(slice.hex, palette.darkest, palette.lightest),
               display: 'flex', alignItems: 'flex-end', padding: '16px',
             }}>
               <div>
@@ -582,7 +602,7 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
         <p style={labelStyle}>Pairings</p>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', marginTop: '12px' }}>
           {palette.full.slice(0, 3).map((c, i) => (
-            <div key={i} style={{ backgroundColor: c.hex, padding: '20px', color: readableOn(c.hex) }}>
+            <div key={i} style={{ backgroundColor: c.hex, padding: '20px', color: readableOn(c.hex, palette.darkest, palette.lightest) }}>
               <p style={{ fontFamily: cfg.displayFont, fontSize: '20px', fontWeight: cfg.displayWeight === 900 ? 700 : cfg.displayWeight, margin: 0, letterSpacing: '-0.01em' }}>Aa</p>
               <p style={{ fontSize: '10px', margin: '8px 0 0', opacity: 0.8 }}>Text reads clearly on {c.name || 'this color'}.</p>
             </div>
@@ -630,7 +650,7 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
             <p style={labelStyle}>Body Typeface</p>
             <p style={{ fontFamily: cfg.bodyFont, fontSize: '22px', margin: '6px 0 24px', fontWeight: 400 }}>{t.body || 'Body Typeface'}</p>
             <p style={{
-              fontFamily: cfg.bodyFont, fontSize: '14px', lineHeight: 1.65, color: '#2a2a2a', margin: 0,
+              fontFamily: cfg.bodyFont, fontSize: '14px', lineHeight: 1.65, color: cfg.inkOnPage, margin: 0, opacity: 0.9,
             }}>
               Typography sets the tone before a single word is read. Pair the display face for impact —
               headlines, hero moments, product names — with the body face for the long-form reading
@@ -793,7 +813,7 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
 
   /* ============ BACK COVER ============ */
   pages.push(
-    <PageShell key="back" bg={accent} ink={readableOn(accent)} num={pn()} brand={brand} fullBleed>
+    <PageShell key="back" bg={accent} ink={readableOn(accent, palette.darkest, palette.lightest)} num={pn()} brand={brand} fullBleed>
       <div style={{ padding: '96px 72px', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
         <p style={{ fontSize: '10px', letterSpacing: '0.4em', textTransform: 'uppercase', fontWeight: 700, margin: 0, opacity: 0.7 }}>End of document</p>
         <div>
