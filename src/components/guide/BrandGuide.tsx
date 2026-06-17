@@ -249,43 +249,86 @@ export function BrandGuide({ projectId }: BrandGuideProps) {
     if (!guideRef.current) return;
     setExporting(true);
     try {
-      const { default: jsPDF } = await import('jspdf');
-      const { default: html2canvas } = await import('html2canvas');
-      const el = guideRef.current;
-      el.style.display = 'block';
-      await new Promise(r => setTimeout(r, 300));
+      const name = String(guide?.cover?.brand_name || 'brand').replace(/\s+/g, '-');
+      
+      // Create hidden iframe
+      const iframe = document.createElement('iframe');
+      iframe.style.position = 'fixed';
+      iframe.style.right = '0';
+      iframe.style.bottom = '0';
+      iframe.style.width = '0';
+      iframe.style.height = '0';
+      iframe.style.border = '0';
+      document.body.appendChild(iframe);
 
-      const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
-      const pageW = pdf.internal.pageSize.getWidth();
-      const pageH = pdf.internal.pageSize.getHeight();
-      const pages = Array.from(el.querySelectorAll<HTMLElement>('.pdf-page'));
+      const iframeDoc = iframe.contentDocument || iframe.contentWindow!.document;
+      
+      // Setup HTML structure with guide title
+      iframeDoc.write(`<html><head><title>${name} Brand Style Guide</title></head><body></body></html>`);
+      iframeDoc.close();
 
-      for (let i = 0; i < pages.length; i++) {
-        const canvas = await html2canvas(pages[i], {
-          scale: 3, // Increased scale for sharper text
-          useCORS: true, 
-          allowTaint: true, 
-          backgroundColor: '#ffffff', 
-          logging: false,
-        });
-        const imgData = canvas.toDataURL('image/jpeg', 0.95);
-        const imgH = (canvas.height * pageW) / canvas.width;
-        if (i > 0) pdf.addPage();
-        if (imgH <= pageH + 2) {
-          pdf.addImage(imgData, 'JPEG', 0, 0, pageW, imgH);
-        } else {
-          let y = 0; let first = true;
-          while (y < imgH) {
-            if (!first) pdf.addPage();
-            pdf.addImage(imgData, 'JPEG', 0, -y, pageW, imgH);
-            y += pageH; first = false;
+      // Copy all document styles and links (including fonts)
+      const styles = document.querySelectorAll('link[rel="stylesheet"], style');
+      styles.forEach(style => {
+        iframeDoc.head.appendChild(style.cloneNode(true));
+      });
+
+      // Inject custom print-specific styling for landscape A4 formatting
+      const styleSheet = iframeDoc.createElement('style');
+      styleSheet.textContent = `
+        @page {
+          size: A4 landscape;
+          margin: 0;
+        }
+        @media print {
+          body {
+            margin: 0;
+            padding: 0;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+            background-color: transparent;
+          }
+          .pdf-page {
+            width: 297mm !important;
+            height: 210mm !important;
+            page-break-after: always !important;
+            break-after: page !important;
+            box-shadow: none !important;
+            border: none !important;
+            margin: 0 !important;
+            box-sizing: border-box !important;
+            position: relative !important;
+            overflow: hidden !important;
           }
         }
-      }
-      el.style.display = 'none';
-      const name = String(guide?.cover?.brand_name || 'brand').replace(/\s+/g, '-').toLowerCase();
-      pdf.save(`${name}-brand-style-guide.pdf`);
-      toast({ title: 'Exported', description: 'PDF downloaded.' });
+      `;
+      iframeDoc.head.appendChild(styleSheet);
+
+      // Copy HTML content into the iframe body
+      iframeDoc.body.innerHTML = guideRef.current.innerHTML;
+
+      // Wait for all images in the style guide to load
+      const images = Array.from(iframeDoc.querySelectorAll('img'));
+      await Promise.all(
+        images.map(img => {
+          if (img.complete) return Promise.resolve();
+          return new Promise(resolve => {
+            img.onload = resolve;
+            img.onerror = resolve;
+          });
+        })
+      );
+
+      // Trigger print dialog
+      iframe.contentWindow!.focus();
+      iframe.contentWindow!.print();
+
+      // Clean up iframe after printing
+      setTimeout(() => {
+        document.body.removeChild(iframe);
+      }, 1000);
+
+      toast({ title: 'Export Ready', description: 'Choose "Save as PDF" to save an editable vector PDF.' });
     } catch (e: any) {
       console.error(e);
       toast({ title: 'Export Failed', description: e.message, variant: 'destructive' });
@@ -432,7 +475,7 @@ export function BrandGuide({ projectId }: BrandGuideProps) {
           {guide && (
             <Button onClick={handleExport} disabled={exporting} variant="outline" className="gap-2">
               {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-              {exporting ? 'Exporting...' : 'Download PDF'}
+              {exporting ? 'Exporting...' : 'Export PDF (Vector)'}
             </Button>
           )}
         </div>
