@@ -110,7 +110,7 @@ export function TeamSettings() {
       setInvites([...invites, inviteData]);
 
       // Call Edge Function
-      const { error: fnErr } = await supabase.functions.invoke('send-invite-email', {
+      const { data: fnData, error: fnErr } = await supabase.functions.invoke('send-invite-email', {
         body: {
           email: inviteEmail.trim(),
           inviteLink: inviteLink,
@@ -119,9 +119,14 @@ export function TeamSettings() {
         }
       });
 
-      if (fnErr) {
-        console.warn("Edge function failed, but invite was created:", fnErr);
-        toast({ title: 'Invite Created', description: 'Link generated, but automatic email failed. Please copy the link manually.' });
+      if (fnErr || (fnData && fnData.success === false)) {
+        const reason = fnData?.error || fnErr?.message || 'Unknown error';
+        console.warn("Invite email failed:", reason);
+        toast({
+          title: 'Invite Created — email not sent',
+          description: reason + ' You can copy the link and share it manually.',
+          variant: 'destructive',
+        });
       } else {
         toast({ title: 'Invite Sent', description: `An invitation has been emailed to ${inviteEmail}.` });
       }
