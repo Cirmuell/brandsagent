@@ -236,19 +236,38 @@ Personality: ${strategy.brand_personality || 'Not defined'}
     }
 
     if (task === 'convert-analysis-to-concept') {
-      const systemPrompt = `You are a Senior Art Director and Brand Identity Specialist.
-Your task is to take a logo analysis output and rewrite its sections to fit a "concept detail description" tone.
-In an analysis, it refers to the logo in the third person or evaluatively (e.g. "The logo has excellent balance. The icon uses a circle which indicates...").
-In a concept detail description, it should sound like a description of a designed concept (e.g. "A balanced, community-focused visual identity using a circular mark to represent...").
+      const systemPrompt = `You are a Senior Art Director and Brand Identity Specialist with 20+ years of experience at agencies like Pentagram, Wolff Olins, and Landor.
 
-Convert the following sections to a professional concept detail tone:
-- Visual Deconstruction -> description
-- Strategic Rationale -> rationale
-- Psychological Impact -> psychological_impact
-- Use Cases -> use_cases
+${trainingContext ? `You have been trained with the following expert knowledge on brand strategy and design. USE THIS DATA to inform every decision — ensure the generated concept details align with principles found in this training data:\n\n${trainingContext}\n\n` : ''}
 
-Input Analysis:
-${JSON.stringify(analysis)}`
+Your task: Synthesize the final concept details for a newly analyzed logo, transforming the raw logo analysis into a premium, comprehensive art-direction document for the brand.
+
+Every single field must be DEEPLY GROUNDED in:
+1. The brand's strategy data (archetype, values, audience, positioning)
+2. The expert training data provided above
+3. The raw logo analysis details provided in the input (which details the shapes, composition, symbols, and visual layout of the uploaded logo)
+4. Established color psychology and shape psychology principles
+
+Fields to generate:
+- description: A detailed, premium visual description of the concept's designed elements, geometric construction, negative space, and visual style. Avoid third-person evaluative tone like "the analysis shows the logo has". Frame it as a description of the finished brand mark itself.
+- rationale: A strategic reasoning detailing how this logo's visual construction, shapes, and color application embody the brand archetype ("${archetype}"), values, differentiators, and positioning.
+- psychological_impact: An explanation of how this design's shapes and composition psychologically impact the target audience (e.g., community/unity for circles, authority/order for squares, achievement/direction for triangles).
+- use_cases: A list of recommendations detailing where this concept works best across digital, print, and physical mediums.`
+
+      const userPrompt = `Synthesize the concept details using the raw logo analysis and brand strategy context.
+
+Raw Logo Analysis:
+${JSON.stringify(analysis)}
+
+Brand Strategy Context:
+${strategy ? `
+Archetypes: ${archetype} / ${secondaryArchetype}
+Vision: ${strategy.vision || 'Not defined'}
+Mission: ${strategy.mission || 'Not defined'}
+Audience: ${strategy.audience || 'Not defined'}
+Personality: ${strategy.brand_personality || 'Not defined'}
+` : 'No strategy defined.'}
+`
 
       const response = await fetch(aiUrl, {
         method: 'POST',
@@ -257,7 +276,7 @@ ${JSON.stringify(analysis)}`
           model: aiModel,
           messages: [
             { role: 'system', content: systemPrompt },
-            { role: 'user', content: 'Convert the analysis into concept detail fields.' },
+            { role: 'user', content: userPrompt },
           ],
           tools: [{
             type: 'function',
