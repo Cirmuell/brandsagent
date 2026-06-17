@@ -192,7 +192,7 @@ export function BrandGuide({ projectId }: BrandGuideProps) {
         }
       }
       el.style.display = 'none';
-      const name = (guide?.cover?.brand_name || 'brand').replace(/\s+/g, '-').toLowerCase();
+      const name = String(guide?.cover?.brand_name || 'brand').replace(/\s+/g, '-').toLowerCase();
       pdf.save(`${name}-brand-style-guide.pdf`);
       toast({ title: 'Exported', description: 'PDF downloaded.' });
     } catch (e: any) {

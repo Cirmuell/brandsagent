@@ -266,6 +266,7 @@ export function BrandStrategyPDF({ strategyId, strategyName }: BrandStrategyPDFP
         pdf.addImage(imgData, 'JPEG', 0, 0, pageW, pageH);
       }
 
+      const name = String(projectName || 'brand');
       pdf.save(`${name.replace(/\s+/g, '-').toLowerCase()}-brand-strategy.pdf`);
       toast({ title: 'Strategy Exported', description: 'PDF downloaded successfully.' });
     } catch (err: any) {

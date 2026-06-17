@@ -556,7 +556,7 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
                   </div>
                 </div>
                 <div style={{ padding: '12px 0' }}>
-                  <p style={{ fontFamily: cfg.labelFont, fontSize: '10px', fontWeight: 700, margin: '0 0 4px', letterSpacing: '0.04em' }}>{(c.hex || '').toUpperCase()}</p>
+                  <p style={{ fontFamily: cfg.labelFont, fontSize: '10px', fontWeight: 700, margin: '0 0 4px', letterSpacing: '0.04em' }}>{String(c.hex || '').toUpperCase()}</p>
                   <p style={{ fontFamily: cfg.labelFont, fontSize: '9px', margin: 0, color: '#888' }}>RGB {rgbStr(c.hex)}</p>
                 </div>
               </div>

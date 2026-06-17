@@ -61,7 +61,7 @@ export function StyleGuideExport({ visuals, conceptImages, projectName = 'Brand'
 
       guide.style.display = 'none';
 
-      pdf.save(`${projectName.replace(/\s+/g, '-').toLowerCase()}-brand-style-guide.pdf`);
+      pdf.save(`${String(projectName).replace(/\s+/g, '-').toLowerCase()}-brand-style-guide.pdf`);
       toast({ title: 'Style Guide Exported', description: 'PDF downloaded successfully.' });
     } catch (err: any) {
       console.error('PDF export error:', err);
@@ -317,7 +317,7 @@ export function StyleGuideExport({ visuals, conceptImages, projectName = 'Brand'
                 <div style={{ width: '100%', aspectRatio: '1', backgroundColor: color.hex, border: '1px solid #ececec', marginBottom: '14px' }} />
                 <p style={{ fontSize: '13px', fontWeight: 700, margin: '0 0 4px' }}>{color.name}</p>
                 <p style={{ fontSize: '10px', color: '#999', margin: '0 0 10px', textTransform: 'uppercase', letterSpacing: '0.18em' }}>{color.role}</p>
-                <p style={{ fontSize: '10px', fontFamily: 'monospace', margin: '0 0 2px', color: '#0a0a0a', fontWeight: 700 }}>HEX: {color.hex.toUpperCase()}</p>
+                <p style={{ fontSize: '10px', fontFamily: 'monospace', margin: '0 0 2px', color: '#0a0a0a', fontWeight: 700 }}>HEX: {String(color.hex || '').toUpperCase()}</p>
                 {color.rgb && <p style={{ fontSize: '9px', fontFamily: 'monospace', margin: '0 0 2px', color: '#666' }}>RGB: {color.rgb}</p>}
                 {color.cmyk && <p style={{ fontSize: '9px', fontFamily: 'monospace', margin: '0 0 10px', color: '#666' }}>CMYK: {color.cmyk}</p>}
                 {color.psychology && (
