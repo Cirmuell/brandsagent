@@ -72,8 +72,8 @@ export function StyleGuideExport({ visuals, conceptImages, projectName = 'Brand'
   };
 
   // Contrast and dynamic colors
-  const luminance = (hex: string) => {
-    const h = hex.replace('#', '');
+  const luminance = (hex: any) => {
+    const h = String(hex).replace('#', '');
     const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h.padEnd(6, '0').slice(0, 6);
     const a = [
       parseInt(full.slice(0, 2), 16) || 0,
@@ -88,7 +88,7 @@ export function StyleGuideExport({ visuals, conceptImages, projectName = 'Brand'
 
   let lightest = '#ffffff';
   let darkest = '#0a0a0a';
-  const safeColors = (visuals.palette || []).filter(c => c.hex);
+  const safeColors = ((visuals as any).palette || visuals.colors || []).filter((c: any) => c && c.hex);
   if (safeColors.length > 0) {
     const sorted = [...safeColors].sort((a, b) => luminance(b.hex) - luminance(a.hex));
     lightest = sorted[0].hex!;

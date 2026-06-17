@@ -48,9 +48,9 @@ export interface BrandGuideContent {
 }
 
 /* ---------------- color helpers ---------------- */
-function hexToRgb(hex?: string): { r: number; g: number; b: number } {
+function hexToRgb(hex?: any): { r: number; g: number; b: number } {
   if (!hex) return { r: 0, g: 0, b: 0 };
-  const h = hex.replace('#', '');
+  const h = String(hex).replace('#', '');
   const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h.padEnd(6, '0').slice(0, 6);
   return {
     r: parseInt(full.slice(0, 2), 16) || 0,
@@ -80,8 +80,8 @@ interface ResolvedPalette {
   full: PaletteColor[];
 }
 function resolvePalette(palette?: PaletteColor[]): ResolvedPalette {
-  const safe = (palette || []).filter(c => c.hex);
-  const hex = (i: number, fb: string) => safe[i]?.hex || fb;
+  const safe = (palette || []).filter(c => c && c.hex);
+  const hex = (i: number, fb: string) => safe[i]?.hex ? String(safe[i].hex) : fb;
   
   // Find lightest and darkest for contrast
   let lightest = '#ffffff';
