@@ -108,11 +108,19 @@ export function BrandStrategyPDF({ strategyId, strategyName }: BrandStrategyPDFP
         </div>
       ` : '';
 
+      const formatItem = (item: any) => {
+        if (!item) return '';
+        if (typeof item === 'object') {
+          return item.name || item.description || JSON.stringify(item);
+        }
+        return String(item);
+      };
+
       const valuesHTML = values.length ? `
         <div style="margin-bottom:28px;">
           <p style="font-size:9px;letter-spacing:0.15em;text-transform:uppercase;color:${darkest};opacity:0.6;font-weight:700;margin:0 0 6px;">Core Values</p>
           <ul style="margin:0;padding-left:16px;font-size:12px;line-height:1.6;color:${darkest};">
-            ${values.map((v: string) => `<li>${v}</li>`).join('')}
+            ${values.map((v: any) => `<li>${formatItem(v)}</li>`).join('')}
           </ul>
         </div>
       ` : '';
@@ -148,7 +156,7 @@ export function BrandStrategyPDF({ strategyId, strategyName }: BrandStrategyPDFP
         <div style="margin-bottom:28px;">
           <p style="font-size:9px;letter-spacing:0.15em;text-transform:uppercase;color:${darkest};opacity:0.6;font-weight:700;margin:0 0 6px;">Tone of Voice</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            ${tones.map((t: string) => `<span style="font-size:11px;padding:4px 8px;background:${darkest}11;color:${darkest};border-radius:4px;">${t}</span>`).join('')}
+            ${tones.map((t: any) => `<span style="font-size:11px;padding:4px 8px;background:${darkest}11;color:${darkest};border-radius:4px;">${formatItem(t)}</span>`).join('')}
           </div>
         </div>
       ` : '';

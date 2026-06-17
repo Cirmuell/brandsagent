@@ -69,6 +69,14 @@ function luminance(hex?: string): number {
 }
 function readableOn(bgHex?: string, dark: string = '#0a0a0a', light: string = '#ffffff') { return luminance(bgHex) > 0.5 ? dark : light; }
 
+function renderListItem(item: any): string {
+  if (!item) return '';
+  if (typeof item === 'object') {
+    return item.name || item.description || item.text || JSON.stringify(item);
+  }
+  return String(item);
+}
+
 interface ResolvedPalette {
   primary: string;
   secondary: string;
@@ -517,7 +525,7 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
               <ul style={{ margin: 0, padding: 0, listStyle: 'none' }}>
                 {(Array.isArray(guide.usage?.logo_dos) ? guide.usage.logo_dos : []).slice(0, 6).map((d, i) => (
                   <li key={i} style={{ ...bodyStyle, fontSize: '11px', marginBottom: '10px', paddingLeft: '16px', position: 'relative' }}>
-                    <span style={{ position: 'absolute', left: 0, color: accent, fontWeight: 700 }}>·</span>{d}
+                    <span style={{ position: 'absolute', left: 0, color: accent, fontWeight: 700 }}>·</span>{renderListItem(d)}
                   </li>
                 ))}
               </ul>
@@ -530,7 +538,7 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
               <ul style={{ margin: 0, padding: 0, listStyle: 'none' }}>
                 {(Array.isArray(guide.usage?.logo_donts) ? guide.usage.logo_donts : []).slice(0, 6).map((d, i) => (
                   <li key={i} style={{ ...bodyStyle, fontSize: '11px', marginBottom: '10px', paddingLeft: '16px', position: 'relative' }}>
-                    <span style={{ position: 'absolute', left: 0, color: '#dc2626', fontWeight: 700 }}>·</span>{d}
+                    <span style={{ position: 'absolute', left: 0, color: '#dc2626', fontWeight: 700 }}>·</span>{renderListItem(d)}
                   </li>
                 ))}
               </ul>
@@ -707,7 +715,7 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
               <div style={{ padding: '20px', backgroundColor: '#f4faf4', borderLeft: '3px solid #16a34a' }}>
                 <p style={{ ...labelStyle, color: '#16a34a', opacity: 1 }}>Do</p>
                 <ul style={{ margin: '8px 0 0', padding: 0, listStyle: 'none' }}>
-                  {u.color_dos.slice(0, 5).map((d, i) => <li key={i} style={{ ...bodyStyle, fontSize: '11px', marginBottom: '6px' }}>· {d}</li>)}
+                  {u.color_dos.slice(0, 5).map((d, i) => <li key={i} style={{ ...bodyStyle, fontSize: '11px', marginBottom: '6px' }}>· {renderListItem(d)}</li>)}
                 </ul>
               </div>
             ) : <div />}
@@ -715,7 +723,7 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
               <div style={{ padding: '20px', backgroundColor: '#fdf4f4', borderLeft: '3px solid #dc2626' }}>
                 <p style={{ ...labelStyle, color: '#dc2626', opacity: 1 }}>Don't</p>
                 <ul style={{ margin: '8px 0 0', padding: 0, listStyle: 'none' }}>
-                  {u.color_donts.slice(0, 5).map((d, i) => <li key={i} style={{ ...bodyStyle, fontSize: '11px', marginBottom: '6px' }}>· {d}</li>)}
+                  {u.color_donts.slice(0, 5).map((d, i) => <li key={i} style={{ ...bodyStyle, fontSize: '11px', marginBottom: '6px' }}>· {renderListItem(d)}</li>)}
                 </ul>
               </div>
             ) : <div />}
@@ -767,8 +775,8 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px', marginTop: '12px' }}>
               {v.voice_principles.slice(0, 5).map((p, i) => (
                 <div key={i} style={{ padding: '14px', borderTop: `2px solid ${accent}`, backgroundColor: `${accent}06` }}>
-                  <p style={{ fontFamily: cfg.displayFont, fontSize: '15px', fontWeight: cfg.displayWeight === 900 ? 700 : cfg.displayWeight, margin: 0, letterSpacing: '-0.01em' }}>{p?.name}</p>
-                  <p style={{ ...bodyStyle, fontSize: '11px', marginTop: '6px' }}>{p?.description}</p>
+                  <p style={{ fontFamily: cfg.displayFont, fontSize: '15px', fontWeight: cfg.displayWeight === 900 ? 700 : cfg.displayWeight, margin: 0, letterSpacing: '-0.01em' }}>{renderListItem(p?.name)}</p>
+                  <p style={{ ...bodyStyle, fontSize: '11px', marginTop: '6px' }}>{renderListItem(p?.description)}</p>
                 </div>
               ))}
             </div>
@@ -783,7 +791,7 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
                   fontFamily: cfg.displayFont, fontSize: '24px', fontWeight: cfg.displayWeight === 900 ? 700 : cfg.displayWeight,
                   letterSpacing: cfg.letterTight, lineHeight: 1.2, margin: '0 0 12px',
                   paddingLeft: '20px', borderLeft: `2px solid ${accent}`,
-                }}>"{h}"</p>
+                }}>"{renderListItem(h)}"</p>
               ))}
             </div>
           </div>
@@ -794,7 +802,7 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
               <p style={{ ...labelStyle, color: accent, opacity: 1 }}>Words to Use</p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '12px' }}>
                 {v.words_to_use.slice(0, 12).map((w, i) => (
-                  <span key={i} style={{ fontFamily: cfg.bodyFont, fontSize: '11px', padding: '6px 12px', backgroundColor: `${accent}15`, color: cfg.inkOnPage, border: `1px solid ${accent}30` }}>{w}</span>
+                  <span key={i} style={{ fontFamily: cfg.bodyFont, fontSize: '11px', padding: '6px 12px', backgroundColor: `${accent}15`, color: cfg.inkOnPage, border: `1px solid ${accent}30` }}>{renderListItem(w)}</span>
                 ))}
               </div>
             </div>
@@ -804,7 +812,7 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
               <p style={{ ...labelStyle, color: '#dc2626', opacity: 1 }}>Words to Avoid</p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '12px' }}>
                 {v.words_to_avoid.slice(0, 12).map((w, i) => (
-                  <span key={i} style={{ fontFamily: cfg.bodyFont, fontSize: '11px', padding: '6px 12px', backgroundColor: '#fdf4f4', color: '#999', textDecoration: 'line-through', border: '1px solid #fce5e5' }}>{w}</span>
+                  <span key={i} style={{ fontFamily: cfg.bodyFont, fontSize: '11px', padding: '6px 12px', backgroundColor: '#fdf4f4', color: '#999', textDecoration: 'line-through', border: '1px solid #fce5e5' }}>{renderListItem(w)}</span>
                 ))}
               </div>
             </div>
@@ -844,7 +852,7 @@ function Block({
   return (
     <div>
       <p style={{ ...labelStyle, color: accent, opacity: 1 }}>{label}</p>
-      <p style={{ ...bodyStyle, fontFamily: cfg.bodyFont }}>{text}</p>
+      <p style={{ ...bodyStyle, fontFamily: cfg.bodyFont }}>{renderListItem(text)}</p>
     </div>
   );
 }
@@ -861,7 +869,7 @@ function Chips({
             fontFamily: cfg.bodyFont, fontSize: '11px', padding: '8px 14px',
             border: `1px solid ${accent}`, color: cfg.inkOnPage,
             fontWeight: 500,
-          }}>{it}</span>
+          }}>{renderListItem(it)}</span>
         ))}
       </div>
     </div>
