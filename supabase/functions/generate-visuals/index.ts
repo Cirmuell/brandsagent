@@ -55,9 +55,22 @@ serve(async (req) => {
       strategy = data
     }
 
-    // Fetch knowledge base for expert context
-    const { data: knowledgeData } = await supabase.from('knowledge_base').select('content').limit(30)
-    const trainingContext = knowledgeData?.map(d => d.content).filter(Boolean).join('\n\n---\n\n') || ''
+    // Fetch specialized logo training knowledge first
+    const { data: logoKnowledge } = await supabase
+      .from('knowledge_base')
+      .select('content')
+      .eq('metadata->>type', 'logo_training')
+      .limit(20)
+
+    // Fetch other general knowledge
+    const { data: generalKnowledge } = await supabase
+      .from('knowledge_base')
+      .select('content')
+      .not('metadata->>type', 'eq', 'logo_training')
+      .limit(15)
+
+    const allKnowledge = [...(logoKnowledge || []), ...(generalKnowledge || [])]
+    const trainingContext = allKnowledge.map(d => d.content).filter(Boolean).join('\n\n---\n\n') || ''
 
     const archetype = strategy?.archetype_primary || 'Not defined'
     const secondaryArchetype = strategy?.archetype_secondary || 'Not defined'

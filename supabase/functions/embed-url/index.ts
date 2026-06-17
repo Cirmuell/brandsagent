@@ -10,7 +10,13 @@ serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
 
   try {
-    const { url } = await req.json()
+    let body: any = {}
+    try {
+      body = await req.json()
+    } catch {
+      // ignore
+    }
+    const { url, type } = body
     if (!url || typeof url !== 'string') {
       return new Response(JSON.stringify({ error: 'URL is required' }), {
         status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -101,7 +107,7 @@ serve(async (req) => {
 
     const { error: insertError } = await supabase.from('knowledge_base').insert({
       content: sanitized,
-      metadata: { source_url: url, hostname: parsedUrl.hostname, type: 'url_import' },
+      metadata: { source_url: url, hostname: parsedUrl.hostname, type: type || 'url_import' },
       file_path: null,
       media_type: 'text/html',
     })

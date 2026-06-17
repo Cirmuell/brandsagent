@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { AIProviderSettings } from '@/components/settings/AIProviderSettings';
 import { TrainingUpload } from '@/components/training/TrainingUpload';
 import { SampleTrainer } from '@/components/guide/SampleTrainer';
+import { LogoTrainingUpload } from '@/components/training/LogoTrainingUpload';
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
@@ -87,9 +88,15 @@ export default function AdminDashboard() {
             </p>
           </div>
           <SampleTrainer />
-          <div className="mt-8">
-            <h4 className="text-sm font-bold tracking-tight mb-4 uppercase text-muted-foreground">General Knowledge Base</h4>
-            <TrainingUpload />
+          <div className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div>
+              <h4 className="text-sm font-bold tracking-tight mb-4 uppercase text-muted-foreground">Studio Logo AI Training Brain</h4>
+              <LogoTrainingUpload />
+            </div>
+            <div>
+              <h4 className="text-sm font-bold tracking-tight mb-4 uppercase text-muted-foreground">General Brand Strategy Knowledge</h4>
+              <TrainingUpload />
+            </div>
           </div>
         </div>
       </main>

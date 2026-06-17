@@ -12,6 +12,7 @@ serve(async (req) => {
   try {
     const formData = await req.formData()
     const file = formData.get('file') as File
+    const customType = formData.get('type') as string | null
 
     if (!file) throw new Error('No file uploaded')
 
@@ -100,7 +101,7 @@ serve(async (req) => {
     // Save to knowledge_base
     const { error: insertError } = await supabase.from('knowledge_base').insert({
       content: sanitized,
-      metadata: { filename: file.name, type: file.type, source: 'user_upload' },
+      metadata: { filename: file.name, type: customType || file.type, source: 'user_upload' },
       file_path: filePath,
       media_type: file.type,
     })
