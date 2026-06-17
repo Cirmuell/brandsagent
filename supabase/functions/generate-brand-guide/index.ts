@@ -24,6 +24,7 @@ serve(async (req) => {
       console.warn('Invalid JSON body, defaulting to empty', e);
     }
     const project_id: string | undefined = body.project_id;
+    const concept_id: string | undefined = body.concept_id;
     const sections: string[] = Array.isArray(body.sections) && body.sections.length
       ? body.sections
       : ['strategy', 'visual', 'usage', 'voice'];
@@ -53,7 +54,14 @@ serve(async (req) => {
     // Only include the logo that was uploaded for analysis (has vector_data.analysis).
     // Fallback: first logo concept with an image_url. Always single logo, never the full list.
     const allLogos = (concepts || []).filter((c: any) => c.type === 'logo');
-    const analyzedLogo = allLogos.find((c: any) => c.vector_data?.analysis && c.image_url)
+    
+    let chosenConcept = null;
+    if (concept_id) {
+      chosenConcept = (concepts || []).find((c: any) => c.id === concept_id);
+    }
+
+    const analyzedLogo = chosenConcept
+      || allLogos.find((c: any) => c.vector_data?.analysis && c.image_url)
       || allLogos.find((c: any) => c.image_url)
       || null;
 
@@ -65,10 +73,21 @@ serve(async (req) => {
       analysis: analyzedLogo.vector_data?.analysis || null,
     }] : [];
 
-    const latestWithColors = (concepts || []).find((c: any) => Array.isArray(c.colors) && c.colors.length > 0);
-    const latestWithType = (concepts || []).find((c: any) => c.typography && Object.keys(c.typography).length > 0);
-    const palette = latestWithColors?.colors || [];
-    const typography = latestWithType?.typography || {};
+    let palette = [];
+    if (chosenConcept && Array.isArray(chosenConcept.colors) && chosenConcept.colors.length > 0) {
+      palette = chosenConcept.colors;
+    } else {
+      const latestWithColors = (concepts || []).find((c: any) => Array.isArray(c.colors) && c.colors.length > 0);
+      palette = latestWithColors?.colors || [];
+    }
+
+    let typography = {};
+    if (chosenConcept && chosenConcept.typography && Object.keys(chosenConcept.typography).length > 0) {
+      typography = chosenConcept.typography;
+    } else {
+      const latestWithType = (concepts || []).find((c: any) => c.typography && Object.keys(c.typography).length > 0);
+      typography = latestWithType?.typography || {};
+    }
 
     // Pull structured sample analyses (project-scoped first, then global)
     const { data: scopedSamples } = await supabase
