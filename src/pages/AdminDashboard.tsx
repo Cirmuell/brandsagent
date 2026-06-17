@@ -7,6 +7,7 @@ import { AIProviderSettings } from '@/components/settings/AIProviderSettings';
 import { TrainingUpload } from '@/components/training/TrainingUpload';
 import { SampleTrainer } from '@/components/guide/SampleTrainer';
 import { LogoTrainingUpload } from '@/components/training/LogoTrainingUpload';
+import { SystemErrorLogs } from '@/components/admin/SystemErrorLogs';
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
@@ -98,6 +99,10 @@ export default function AdminDashboard() {
               <TrainingUpload />
             </div>
           </div>
+        </div>
+
+        <div className="border-t border-border pt-12 animate-fade-in-up animate-stagger-3" style={{ animationFillMode: 'forwards' }}>
+          <SystemErrorLogs />
         </div>
       </main>
     </div>

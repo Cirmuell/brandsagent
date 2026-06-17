@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { logSystemError } from '@/utils/errorLogger';
 
 export function LogoTrainingUpload() {
   const [kbCount, setKbCount] = useState<number>(0);
@@ -38,15 +39,18 @@ export function LogoTrainingUpload() {
     formData.append('type', 'logo_training');
 
     try {
-      const { error } = await supabase.functions.invoke('embed-doc', {
+      const { data, error } = await supabase.functions.invoke('embed-doc', {
         body: formData,
       });
       if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      
       toast({ title: "Success", description: "Logo design asset analyzed and added to AI brain." });
       fetchKbCount();
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
-      toast({ title: "Error", description: "Upload failed.", variant: "destructive" });
+      await logSystemError('logo-training-file-upload', err, { filename: file.name, filetype: file.type });
+      toast({ title: "Error", description: `Upload failed: ${err.message || 'Unknown error'}`, variant: "destructive" });
     } finally {
       setUploading(false);
     }
@@ -84,6 +88,7 @@ export function LogoTrainingUpload() {
       fetchKbCount();
     } catch (err: any) {
       console.error(err);
+      await logSystemError('logo-training-url-submit', err, { url: finalUrl });
       toast({ title: 'Error', description: err.message || 'Failed to process URL.', variant: 'destructive' });
     } finally {
       setUrlLoading(false);
@@ -108,6 +113,7 @@ export function LogoTrainingUpload() {
       setTextInput('');
       fetchKbCount();
     } catch (err: any) {
+      await logSystemError('logo-training-text-submit', err, { textLength: trimmed.length });
       toast({ title: 'Error', description: err.message || 'Failed to add text.', variant: 'destructive' });
     } finally {
       setTextLoading(false);

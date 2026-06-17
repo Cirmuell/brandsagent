@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.7.1";
+import pdf from "npm:pdf-parse";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -9,11 +10,18 @@ const corsHeaders = {
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
 
+  let fileName = 'unknown';
+  let fileType = 'unknown';
+  let projectId: string | null = null;
+
   try {
     const form = await req.formData();
     const file = form.get('file') as File;
-    const projectId = (form.get('project_id') as string) || null;
+    projectId = (form.get('project_id') as string) || null;
     if (!file) throw new Error('No file uploaded');
+
+    fileName = file.name;
+    fileType = file.type;
 
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     if (!LOVABLE_API_KEY) throw new Error('LOVABLE_API_KEY is not configured');
@@ -31,14 +39,21 @@ serve(async (req) => {
     const { data: pub } = supabase.storage.from('style_guide_samples').getPublicUrl(filePath);
     const publicUrl = pub.publicUrl;
 
-    // Chunked base64
     const buf = new Uint8Array(await file.arrayBuffer());
-    let bin = '';
-    const chunk = 8192;
-    for (let i = 0; i < buf.length; i += chunk) {
-      bin += String.fromCharCode(...buf.subarray(i, i + chunk));
+
+    const isImage = file.type.startsWith('image/');
+    const isPdf = file.type === 'application/pdf';
+
+    let pdfText = '';
+    if (isPdf) {
+      try {
+        const parsedPdf = await pdf(buf);
+        pdfText = parsedPdf.text || '';
+      } catch (err: any) {
+        console.error('PDF parsing error:', err);
+        throw new Error(`PDF parsing failed: ${err.message}`);
+      }
     }
-    const base64 = btoa(bin);
 
     const prompt = `You are a brand identity expert analyzing a sample brand style guide document. Extract STRUCTURED insights about its DESIGN and CONTENT patterns so an AI can learn to produce guides like this.
 
@@ -54,6 +69,24 @@ Return ONLY valid JSON in this exact shape:
   "summary": "2-3 sentence overall summary suitable for retrieval"
 }`;
 
+    const messageContent: any[] = [{ type: 'text', text: prompt }];
+
+    if (isPdf) {
+      messageContent.push({
+        type: 'text',
+        text: `--- EXTRACTED PDF TEXT CONTENT ---\n${pdfText}\n--- END EXTRACTED PDF TEXT CONTENT ---`
+      });
+    } else {
+      // Chunked base64
+      let bin = '';
+      const chunk = 8192;
+      for (let i = 0; i < buf.length; i += chunk) {
+        bin += String.fromCharCode(...buf.subarray(i, i + chunk));
+      }
+      const base64 = btoa(bin);
+      messageContent.push({ type: 'image_url', image_url: { url: `data:${file.type};base64,${base64}` } });
+    }
+
     const aiRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
       headers: { 'Authorization': `Bearer ${LOVABLE_API_KEY}`, 'Content-Type': 'application/json' },
@@ -61,10 +94,7 @@ Return ONLY valid JSON in this exact shape:
         model: 'google/gemini-2.5-pro',
         messages: [{
           role: 'user',
-          content: [
-            { type: 'text', text: prompt },
-            { type: 'image_url', image_url: { url: `data:${file.type};base64,${base64}` } },
-          ],
+          content: messageContent,
         }],
       }),
     });
@@ -118,6 +148,26 @@ Summary: ${analysis.summary || ''}`;
     });
   } catch (e: any) {
     console.error('analyze-style-guide error:', e);
+
+    try {
+      const supabase = createClient(
+        Deno.env.get('SUPABASE_URL') ?? '',
+        Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+      );
+      await supabase.from('system_error_logs').insert({
+        action: 'analyze-style-guide',
+        error_message: e.message || String(e),
+        stack_trace: e.stack || null,
+        metadata: {
+          filename: fileName,
+          filetype: fileType,
+          projectId: projectId,
+        },
+      });
+    } catch (logError) {
+      console.error('Failed to log error to DB:', logError);
+    }
+
     return new Response(JSON.stringify({ error: e.message }), {
       status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
