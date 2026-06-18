@@ -227,17 +227,39 @@ export function BrandGuide({ projectId }: BrandGuideProps) {
     }
     setLoading(true);
     try {
+      const baseBody = {
+        project_id: selectedProjectId,
+        sections: Array.from(sections),
+        template,
+        concept_id: selectedConceptId || undefined,
+      };
+
+      const invoke = async (extra: Record<string, any>) =>
+        supabase.functions.invoke('generate-brand-guide', { body: { ...baseBody, ...extra } });
+
       const customProvider = getCustomProviderParams();
-      const { data, error } = await supabase.functions.invoke('generate-brand-guide', {
-        body: {
-          project_id: selectedProjectId,
-          sections: Array.from(sections),
-          template,
-          concept_id: selectedConceptId || undefined,
-          ...(customProvider || {}),
-        },
-      });
+      let { data, error } = await invoke(customProvider || {});
       if (error) throw error;
+
+      // If Lovable AI failed with credits/rate limit AND user configured a fallback key,
+      // automatically retry once using the fallback provider.
+      const shouldFallback =
+        !customProvider &&
+        data?.success === false &&
+        (data?.errorCode === 'AI_CREDITS_EXHAUSTED' || data?.errorCode === 'AI_RATE_LIMITED');
+      if (shouldFallback) {
+        const fallback = getFallbackProviderParams();
+        if (fallback) {
+          toast({
+            title: 'Lovable AI unavailable',
+            description: 'Retrying with your configured fallback AI provider…',
+          });
+          const retry = await invoke(fallback);
+          if (retry.error) throw retry.error;
+          data = retry.data;
+        }
+      }
+
       if (data?.success === false || data?.errorCode) {
         const isCredits = data.errorCode === 'AI_CREDITS_EXHAUSTED';
         toast({
@@ -257,6 +279,7 @@ export function BrandGuide({ projectId }: BrandGuideProps) {
       setLoading(false);
     }
   };
+
 
   const handleExport = async () => {
     if (!guideRef.current) return;
