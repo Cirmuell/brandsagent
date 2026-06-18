@@ -208,6 +208,20 @@ export function AIProviderSettings() {
 
         {config.enabled && (
           <>
+            {/* Fallback-only toggle */}
+            <div className="flex items-center justify-between rounded-md border border-border p-3">
+              <div className="pr-4">
+                <Label className="text-sm font-medium">Use only as fallback</Label>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Try Lovable AI first. Switch to your key only if Lovable AI fails (credits exhausted or rate-limited).
+                </p>
+              </div>
+              <Switch
+                checked={!!config.fallbackOnly}
+                onCheckedChange={(fallbackOnly) => { setConfig(prev => ({ ...prev, fallbackOnly })); setTestResult(null); }}
+              />
+            </div>
+
             {/* Provider */}
             <div className="space-y-2">
               <Label>Provider</Label>
@@ -222,6 +236,7 @@ export function AIProviderSettings() {
                 </SelectContent>
               </Select>
             </div>
+
 
             {/* API Key */}
             <div className="space-y-2">
