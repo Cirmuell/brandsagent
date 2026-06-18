@@ -17,6 +17,8 @@ export interface ProviderConfig {
   provider: string;
   apiKey: string;
   model: string;
+  /** When true, custom provider is only used if Lovable AI fails (credits/rate limit). */
+  fallbackOnly?: boolean;
 }
 
 const PROVIDERS: Record<string, { label: string; models: { value: string; label: string }[] }> = {
@@ -48,13 +50,13 @@ const PROVIDERS: Record<string, { label: string; models: { value: string; label:
 };
 
 function getDefaultConfig(): ProviderConfig {
-  return { enabled: false, provider: 'openai', apiKey: '', model: '' };
+  return { enabled: false, provider: 'openai', apiKey: '', model: '', fallbackOnly: false };
 }
 
 function loadConfig(): ProviderConfig {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored) return JSON.parse(stored);
+    if (stored) return { ...getDefaultConfig(), ...JSON.parse(stored) };
   } catch {}
   return getDefaultConfig();
 }
@@ -63,15 +65,37 @@ function saveConfig(config: ProviderConfig) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
 }
 
-/** Returns the custom provider config if enabled, null otherwise */
+/** Returns the custom provider config if enabled (regardless of fallback mode). */
 export function getAIProviderConfig(): ProviderConfig | null {
   const config = loadConfig();
   if (!config.enabled || !config.apiKey || !config.model) return null;
   return config;
 }
 
-/** Returns the custom provider body params to pass to edge functions */
+/**
+ * Returns the customProvider body params to pass to edge functions on the FIRST attempt.
+ * Returns null when:
+ *  - custom provider is disabled, OR
+ *  - custom provider is set to "fallback only" (caller should retry with getFallbackProviderParams).
+ */
 export function getCustomProviderParams(): Record<string, any> | null {
+  const config = getAIProviderConfig();
+  if (!config) return null;
+  if (config.fallbackOnly) return null;
+  return {
+    customProvider: {
+      provider: config.provider,
+      apiKey: config.apiKey,
+      model: config.model,
+    },
+  };
+}
+
+/**
+ * Returns the customProvider body params to use as a FALLBACK after Lovable AI fails.
+ * Returns null when no usable custom provider is configured.
+ */
+export function getFallbackProviderParams(): Record<string, any> | null {
   const config = getAIProviderConfig();
   if (!config) return null;
   return {
@@ -184,6 +208,20 @@ export function AIProviderSettings() {
 
         {config.enabled && (
           <>
+            {/* Fallback-only toggle */}
+            <div className="flex items-center justify-between rounded-md border border-border p-3">
+              <div className="pr-4">
+                <Label className="text-sm font-medium">Use only as fallback</Label>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Try Lovable AI first. Switch to your key only if Lovable AI fails (credits exhausted or rate-limited).
+                </p>
+              </div>
+              <Switch
+                checked={!!config.fallbackOnly}
+                onCheckedChange={(fallbackOnly) => { setConfig(prev => ({ ...prev, fallbackOnly })); setTestResult(null); }}
+              />
+            </div>
+
             {/* Provider */}
             <div className="space-y-2">
               <Label>Provider</Label>
@@ -198,6 +236,7 @@ export function AIProviderSettings() {
                 </SelectContent>
               </Select>
             </div>
+
 
             {/* API Key */}
             <div className="space-y-2">
