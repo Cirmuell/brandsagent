@@ -340,6 +340,36 @@ export type Database = {
         }
         Relationships: []
       }
+      system_error_logs: {
+        Row: {
+          action: string
+          created_at: string
+          error_message: string
+          id: string
+          metadata: Json | null
+          stack_trace: string | null
+          user_id: string | null
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          error_message: string
+          id?: string
+          metadata?: Json | null
+          stack_trace?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          error_message?: string
+          id?: string
+          metadata?: Json | null
+          stack_trace?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       team_invitations: {
         Row: {
           created_at: string
