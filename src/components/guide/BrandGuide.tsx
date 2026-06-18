@@ -238,6 +238,15 @@ export function BrandGuide({ projectId }: BrandGuideProps) {
         },
       });
       if (error) throw error;
+      if (data?.success === false || data?.errorCode) {
+        const isCredits = data.errorCode === 'AI_CREDITS_EXHAUSTED';
+        toast({
+          title: isCredits ? 'AI Credits Exhausted' : 'Generation Failed',
+          description: data.message || data.error || 'Unknown error',
+          variant: 'destructive',
+        });
+        return;
+      }
       if (data?.error) throw new Error(data.error);
       setGuide(data.guide.content);
       toast({ title: 'Brand Guide Generated', description: 'Your guide is ready.' });
