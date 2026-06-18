@@ -30,15 +30,26 @@ serve(async (req) => {
       : ['strategy', 'visual', 'usage', 'voice'];
     const template: string = body.template && TEMPLATE_GUIDANCE[body.template] ? body.template : 'editorial';
 
-    if (!project_id) throw new Error('project_id required');
+    if (body.debug_action !== 'get_error_logs' && !project_id) throw new Error('project_id required');
 
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
-    if (!LOVABLE_API_KEY) throw new Error('LOVABLE_API_KEY is not configured');
+    if (body.debug_action !== 'get_error_logs' && !LOVABLE_API_KEY) throw new Error('LOVABLE_API_KEY is not configured');
 
     const supabase = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     );
+
+    if (body.debug_action === 'get_error_logs') {
+      const { data: logs, error: err } = await supabase
+        .from('system_error_logs')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(20);
+      return new Response(JSON.stringify({ success: true, logs, dbError: err?.message }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
 
     // A project may have multiple strategy docs — always use the most recently updated one.
     // Never merge strategies across the same brand; one brand = one source of truth.
@@ -268,6 +279,23 @@ Generate the Brand Style Guide JSON now. Sections requested: ${sectionList}. Tem
     });
   } catch (e: any) {
     console.error('generate-brand-guide error:', e);
+    try {
+      if (typeof supabase !== 'undefined' && supabase) {
+        await supabase.from('system_error_logs').insert({
+          action: 'generate-brand-guide',
+          error_message: e.message || 'Unknown error',
+          stack_trace: e.stack || null,
+          metadata: {
+            project_id: body?.project_id || null,
+            concept_id: body?.concept_id || null,
+            sections: body?.sections || null,
+            template: body?.template || null
+          }
+        });
+      }
+    } catch (dbErr) {
+      console.error('Failed to write to system_error_logs:', dbErr);
+    }
     return new Response(JSON.stringify({ error: e.message }), {
       status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
