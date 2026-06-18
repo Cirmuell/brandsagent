@@ -105,6 +105,7 @@ export function BrandGuide({ projectId }: BrandGuideProps) {
   const [concepts, setConcepts] = useState<ConceptOption[]>([]);
   const [selectedConceptId, setSelectedConceptId] = useState<string>(initial?.conceptId || '');
   const [loadingConcepts, setLoadingConcepts] = useState(false);
+  const [debugLogs, setDebugLogs] = useState<any>(null);
   const guideRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
@@ -337,8 +338,34 @@ export function BrandGuide({ projectId }: BrandGuideProps) {
     }
   };
 
+  const handleFetchDebugLogs = async () => {
+    try {
+      const { data, error } = await supabase.functions.invoke('generate-brand-guide', {
+        body: { debug_action: 'get_error_logs' }
+      });
+      if (error) throw error;
+      setDebugLogs(data);
+    } catch (err: any) {
+      setDebugLogs({ error: err.message });
+    }
+  };
+
   return (
     <div className="space-y-6">
+      <div className="p-4 border border-dashed border-destructive bg-destructive/10 text-xs rounded space-y-2">
+        <div className="flex items-center justify-between">
+          <span className="font-bold text-destructive">Debug Mode: Edge Function Error Logs</span>
+          <Button onClick={handleFetchDebugLogs} variant="destructive" size="sm" className="h-7 text-[10px]">
+            Fetch Error Logs
+          </Button>
+        </div>
+        {debugLogs && (
+          <pre className="mt-2 p-2 bg-black text-green-400 overflow-auto max-h-60 text-[10px] font-mono whitespace-pre-wrap rounded">
+            {JSON.stringify(debugLogs, null, 2)}
+          </pre>
+        )}
+      </div>
+
       <div>
         <h2 className="text-xl font-black tracking-tight">Brand Style Guide</h2>
         <p className="text-xs text-muted-foreground uppercase tracking-[0.2em] mt-1">
