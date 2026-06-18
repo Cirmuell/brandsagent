@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Download, Loader2, Sparkles, FileText, Wand2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { GuidePdfPages, type BrandGuideContent } from './BrandGuidePDF';
-import { getCustomProviderParams } from '@/components/settings/AIProviderSettings';
+import { getCustomProviderParams, getFallbackProviderParams } from '@/components/settings/AIProviderSettings';
 
 
 interface BrandGuideProps {
