@@ -48,7 +48,7 @@ export function SystemErrorLogs() {
 
       if (error) throw error;
       
-      const parsedLogs = (data || []) as ErrorLog[];
+      const parsedLogs = ((data || []) as unknown) as ErrorLog[];
       setLogs(parsedLogs);
 
       // Extract unique actions for the filter dropdown
