@@ -269,7 +269,49 @@ Generate the Brand Style Guide JSON now. Sections requested: ${sectionList}. Tem
     if (!aiRes.ok) {
       const errText = await aiRes.text();
       console.error('AI error', aiRes.status, errText);
-      throw new Error(`AI generation failed (${aiRes.status}): ${errText}`);
+
+      let errorCode = 'AI_ERROR';
+      let message = `AI generation failed (${aiRes.status}): ${errText}`;
+      if (aiRes.status === 402) {
+        errorCode = 'AI_CREDITS_EXHAUSTED';
+        message = hasCustomProvider
+          ? 'Your AI provider returned "payment required". Check billing on your provider account.'
+          : 'Lovable AI credits are exhausted. Top up in Workspace → Plans & credits, or add your own AI key in Settings → AI Provider Settings.';
+      } else if (aiRes.status === 429) {
+        errorCode = 'AI_RATE_LIMITED';
+        message = 'AI provider rate limit reached. Please wait a moment and try again.';
+      } else if (aiRes.status === 401 || aiRes.status === 403) {
+        errorCode = 'AI_AUTH_FAILED';
+        message = hasCustomProvider
+          ? 'Your custom AI key was rejected (401/403). Verify the key and model in Settings → AI Provider Settings.'
+          : 'Lovable AI rejected the request (auth). Try again or contact support.';
+      }
+
+      // Log to system_error_logs for admin trail
+      try {
+        await supabase.from('system_error_logs').insert({
+          action: 'generate-brand-guide',
+          error_message: message,
+          stack_trace: null,
+          metadata: {
+            project_id,
+            providerStatus: aiRes.status,
+            errorCode,
+            usingCustomProvider: hasCustomProvider,
+            raw: errText.slice(0, 1000),
+          },
+        });
+      } catch (_) { /* ignore */ }
+
+      return new Response(JSON.stringify({
+        success: false,
+        errorCode,
+        message,
+        providerStatus: aiRes.status,
+      }), {
+        status: 200,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
     const aiJson = await aiRes.json();
