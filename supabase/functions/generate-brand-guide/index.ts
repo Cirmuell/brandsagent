@@ -15,8 +15,10 @@ const TEMPLATE_GUIDANCE: Record<string, string> = {
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
 
+  let supabase: any;
+  let body: any = {};
+
   try {
-    let body: any = {};
     try {
       const text = await req.text();
       body = text ? JSON.parse(text) : {};
@@ -35,7 +37,7 @@ serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     if (body.debug_action !== 'get_error_logs' && !LOVABLE_API_KEY) throw new Error('LOVABLE_API_KEY is not configured');
 
-    const supabase = createClient(
+    supabase = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     );
