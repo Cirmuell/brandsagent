@@ -1,52 +1,38 @@
-## Goal
+## Root cause (from edge logs)
 
-Every newly generated or extracted brand strategy should become its **own** entry in Strategy Documents. Nothing should silently overwrite a previously saved strategy.
-
-## Root cause
-
-Two code paths can replace an existing strategy:
-
-1. **`BrandImageExtractor` apply** (`src/pages/Index.tsx`, lines ~125–134): finds the first existing strategy for the project and `UPDATE`s it with extracted fields, then reloads. → overwrites the prior saved doc.
-2. **`useStrategySync` (TriangleForm)**: when opened without a `loadStrategyId`, it starts blank and inserts on first save (good), but if the user re-opens the Strategy tab and edits, no `loadStrategyId` is passed and a *fresh* row is created — which is correct. However, after a Generate run, the in-memory row id is reused, so subsequent typed edits update that generated row (acceptable). No change needed here, but we should make Generate always start a new row even when one is currently in memory.
-
-The `BrandBriefForm` Generate flow and `StrategyDiffDialog` already use `insertStrategyDoc` (plain insert) — they're fine and should stay.
-
-## Changes
-
-### 1. `src/pages/Index.tsx` — stop overwriting on brand image/URL extract
-Replace the inline `select → update → reload` block in the `BrandImageExtractor.onApply` handler with a call to `insertStrategyDoc`, so each extraction creates a brand-new Strategy Document. Drop the `window.location.reload()`; instead toast and navigate to the Strategies list (or just toast — keeping current tab).
-
-```ts
-onApply={async (fields) => {
-  const { insertStrategyDoc } = await import('@/lib/strategyAutoSave');
-  await insertStrategyDoc(projectId, {
-    brand_name: fields.name,
-    target_audience: fields.audience,
-    competitors: fields.competitors,
-    differentiator: fields.differentiators,
-    tone: fields.tone_of_voice,
-  }, { /* AI-shape fields */ }, fields);
-  // toast + optionally refresh stats
-}}
+```
+AI error 402 {"type":"payment_required","message":"Not enough credits"}
+generate-brand-guide error: Error: AI generation failed (402): ...
 ```
 
-(We pass `fields` as the `overrides` arg so all extracted columns land verbatim on the new row.)
+The Guide function and its prompt are fine — it just can't call the model because **Lovable AI credits are exhausted**. The current code throws a generic 500 on any non-OK AI response, so the client displays the unhelpful "Edge Function returned a non-2xx status code."
 
-### 2. `src/components/strategy/BrandBriefForm.tsx` — keep auto-save as new row (already correct)
-No code change. Add a small clarifying comment: every Generate click intentionally creates a new Strategy Document.
+## Recommended fix
 
-### 3. `src/hooks/useStrategySync.ts` — expose a `reset()` helper
-Add a `reset()` that clears the in-memory `id` so the next `save()` inserts a new row. This lets future "start a new strategy from blank" buttons work without reload. Not wired to UI yet (no UI change requested), just provided for completeness.
+You have two unblock paths. Both are supported by the current code with no architecture change.
 
-### 4. Verification
-- Generate a strategy → confirm a new row appears in `strategies`.
-- Generate a second one → confirm two distinct rows in Strategy Documents (not 1).
-- Apply a URL-extracted brand → confirm a third distinct row, prior rows untouched.
-- TriangleForm edits on an opened existing strategy (`loadStrategyId` set) still update that one row (expected — explicit edit, not generation).
+**A. Top up Lovable AI credits** — Workspace → Plans & credits → buy credits. Nothing else to change; generation works again immediately.
 
-## Files touched
-- `src/pages/Index.tsx` (extractor onApply handler)
-- `src/components/strategy/BrandBriefForm.tsx` (comment only)
-- `src/hooks/useStrategySync.ts` (add `reset` helper)
+**B. Use your own AI key (already wired in this app)** — Settings → AI Provider Settings → paste an OpenAI / Gemini / Anthropic key + model. The Guide function already branches to `customProvider` when present (`supabase/functions/generate-brand-guide/index.ts` lines 65–84), bypassing the Lovable Gateway, so it works independent of Lovable credit balance.
 
-No DB migrations needed.
+In parallel, make the error surface clearly so this is never opaque again.
+
+## Code changes (presentation-only, no business logic)
+
+1. `supabase/functions/generate-brand-guide/index.ts`
+   - At the `if (!aiRes.ok)` branch (line 269), inspect `aiRes.status`. Instead of throwing a generic error, return HTTP 200 with a structured payload — same pattern we used in `send-invite-email`:
+     - `402` → `{ success: false, errorCode: "AI_CREDITS_EXHAUSTED", message: "Lovable AI credits are exhausted. Top up in Workspace → Plans & credits, or add your own AI key in Settings → AI Provider Settings.", providerStatus: 402 }`
+     - `429` → `AI_RATE_LIMITED` with a "try again shortly" message.
+     - `401` / `403` → `AI_AUTH_FAILED` with a "check your custom AI key" message (only meaningful when `hasCustomProvider`).
+     - other → `AI_ERROR` with the raw provider message.
+   - Keep the existing `system_error_logs` insert so admins still see the trail.
+
+2. `src/components/guide/BrandGuide.tsx`
+   - Where it calls `supabase.functions.invoke('generate-brand-guide', ...)`, read `data.errorCode`. When it equals `AI_CREDITS_EXHAUSTED`, show a toast with the actionable copy and an "Open AI Provider Settings" hint. Fall back to a generic toast otherwise.
+
+No DB, RLS, prompt, schema, or generation-pipeline changes. Strictly: clearer error surfacing + the two recovery paths above.
+
+## Verification
+
+- With credits still empty → trigger "Generate brand style guide": user sees a clear, named error pointing to the two recovery paths, not "non-2xx status code".
+- After topping up credits **or** adding a custom AI key in Settings → generation completes end-to-end with no other code changes.
