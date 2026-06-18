@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Download, Loader2, Sparkles, FileText, Wand2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { GuidePdfPages, type BrandGuideContent } from './BrandGuidePDF';
+import { getCustomProviderParams } from '@/components/settings/AIProviderSettings';
 
 
 interface BrandGuideProps {
@@ -226,12 +227,14 @@ export function BrandGuide({ projectId }: BrandGuideProps) {
     }
     setLoading(true);
     try {
+      const customProvider = getCustomProviderParams();
       const { data, error } = await supabase.functions.invoke('generate-brand-guide', {
         body: {
           project_id: selectedProjectId,
           sections: Array.from(sections),
           template,
           concept_id: selectedConceptId || undefined,
+          ...(customProvider || {}),
         },
       });
       if (error) throw error;

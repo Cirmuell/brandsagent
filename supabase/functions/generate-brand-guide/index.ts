@@ -27,6 +27,7 @@ serve(async (req) => {
     }
     const project_id: string | undefined = body.project_id;
     const concept_id: string | undefined = body.concept_id;
+    const customProvider: any = body.customProvider;
     const sections: string[] = Array.isArray(body.sections) && body.sections.length
       ? body.sections
       : ['strategy', 'visual', 'usage', 'voice'];
@@ -35,7 +36,10 @@ serve(async (req) => {
     if (body.debug_action !== 'get_error_logs' && !project_id) throw new Error('project_id required');
 
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
-    if (body.debug_action !== 'get_error_logs' && !LOVABLE_API_KEY) throw new Error('LOVABLE_API_KEY is not configured');
+    const hasCustomProvider = !!(customProvider?.apiKey && customProvider?.provider && customProvider?.model);
+    if (body.debug_action !== 'get_error_logs' && !hasCustomProvider && !LOVABLE_API_KEY) {
+      throw new Error('LOVABLE_API_KEY is not configured');
+    }
 
     supabase = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
@@ -51,6 +55,32 @@ serve(async (req) => {
       return new Response(JSON.stringify({ success: true, logs, dbError: err?.message }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
+    }
+
+    // Resolve AI provider
+    let aiUrl: string;
+    let aiHeaders: Record<string, string>;
+    let aiModel: string;
+
+    if (hasCustomProvider) {
+      const { provider, apiKey, model } = customProvider;
+      aiModel = model;
+      if (provider === 'openai') {
+        aiUrl = 'https://api.openai.com/v1/chat/completions';
+        aiHeaders = { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' };
+      } else if (provider === 'google') {
+        aiUrl = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions';
+        aiHeaders = { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' };
+      } else if (provider === 'anthropic') {
+        aiUrl = 'https://api.anthropic.com/v1/messages';
+        aiHeaders = { 'x-api-key': apiKey, 'Content-Type': 'application/json', 'anthropic-version': '2023-06-01' };
+      } else {
+        throw new Error(`Unsupported provider: ${provider}`);
+      }
+    } else {
+      aiUrl = 'https://ai.gateway.lovable.dev/v1/chat/completions';
+      aiHeaders = { 'Authorization': `Bearer ${LOVABLE_API_KEY}`, 'Content-Type': 'application/json' };
+      aiModel = 'google/gemini-2.5-pro';
     }
 
     // A project may have multiple strategy docs — always use the most recently updated one.
@@ -213,17 +243,27 @@ ${sampleContext ? `STYLE GUIDE REFERENCE SAMPLES (mirror structure & depth, not 
 
 Generate the Brand Style Guide JSON now. Sections requested: ${sectionList}. Template: ${template}.`;
 
-    const aiRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+    const isAnthropic = customProvider?.provider === 'anthropic';
+    const requestBody = isAnthropic ? {
+      model: aiModel,
+      max_tokens: 4000,
+      system: systemPrompt,
+      messages: [
+        { role: 'user', content: userPrompt }
+      ]
+    } : {
+      model: aiModel,
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userPrompt },
+      ],
+      response_format: { type: 'json_object' },
+    };
+
+    const aiRes = await fetch(aiUrl, {
       method: 'POST',
-      headers: { 'Authorization': `Bearer ${LOVABLE_API_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: 'google/gemini-2.5-pro',
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt },
-        ],
-        response_format: { type: 'json_object' },
-      }),
+      headers: aiHeaders,
+      body: JSON.stringify(requestBody),
     });
 
     if (!aiRes.ok) {
@@ -233,7 +273,12 @@ Generate the Brand Style Guide JSON now. Sections requested: ${sectionList}. Tem
     }
 
     const aiJson = await aiRes.json();
-    const raw = aiJson.choices?.[0]?.message?.content || '{}';
+    let raw = '{}';
+    if (isAnthropic) {
+      raw = aiJson.content?.[0]?.text || '{}';
+    } else {
+      raw = aiJson.choices?.[0]?.message?.content || '{}';
+    }
     const cleaned = raw.replace(/```json\s*|\s*```/g, '').trim();
     let content: any;
     try { content = JSON.parse(cleaned); } catch (e) {
