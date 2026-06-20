@@ -1,5 +1,4 @@
-import { Font } from '@react-pdf/renderer';
-
+// Dynamically import Font when needed instead of statically to prevent react-pdf from crashing Vite builds
 const registeredFonts = new Set<string>();
 
 const standardFonts = [
@@ -129,6 +128,7 @@ export const registerGoogleFont = async (fontFamily: string) => {
 
 
   try {
+    const { Font } = await import('@react-pdf/renderer');
     Font.register({
       family: cleanName,
       fonts: [
@@ -159,6 +159,7 @@ export const registerGoogleFont = async (fontFamily: string) => {
       e
     );
     try {
+      const { Font } = await import('@react-pdf/renderer');
       (Font as any).clear?.(cleanName);
     } catch {}
     registeredFonts.delete(cleanName);
