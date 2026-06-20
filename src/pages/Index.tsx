@@ -15,6 +15,7 @@ import { UIUXGenerator } from '@/components/uiux/UIUXGenerator';
 import { BrandGuide } from '@/components/guide/BrandGuide';
 import { ContentGenerator } from '@/components/content/ContentGenerator';
 import { TeamSettings } from '@/components/settings/TeamSettings';
+import { CustomFontsSettings } from '@/components/settings/CustomFontsSettings';
 import { BottomNav } from '@/components/BottomNav';
 import { AIProviderSettings } from '@/components/settings/AIProviderSettings';
 import type { NavTab } from '@/types';
@@ -282,6 +283,11 @@ export default function Index() {
             <div className="animate-fade-in-up animate-stagger-2 opacity-0" style={{ animationFillMode: 'forwards' }}>
               <TeamSettings />
             </div>
+
+            <div className="animate-fade-in-up animate-stagger-3 opacity-0" style={{ animationFillMode: 'forwards' }}>
+              <CustomFontsSettings />
+            </div>
+
           </div>
         )}
       </div>

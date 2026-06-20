@@ -102,13 +102,31 @@ export const registerGoogleFont = async (fontFamily: string) => {
     return;
   }
 
-  const fontDataUrl = await fetchGoogleFontTtfDataUrl(cleanName);
+  let fontDataUrl = null;
+  if (typeof window !== 'undefined') {
+    const customFontUrl = localStorage.getItem(`custom_font_${cleanName}`);
+    if (customFontUrl) {
+      try {
+        console.log(`[react-pdf] Loading custom uploaded font for "${cleanName}" from: ${customFontUrl}`);
+        const rawDataUrl = await fetchAsDataUrl(customFontUrl);
+        fontDataUrl = buildFontDataUrl(rawDataUrl, 'ttf');
+      } catch (e) {
+        console.error(`[react-pdf] Failed to fetch custom uploaded font for "${cleanName}":`, e);
+      }
+    }
+  }
+
+  if (!fontDataUrl) {
+    fontDataUrl = await fetchGoogleFontTtfDataUrl(cleanName);
+  }
+
   if (!fontDataUrl) {
     console.warn(
       `[react-pdf] Could not fetch font binary for "${cleanName}". It will fall back to Helvetica.`
     );
     return;
   }
+
 
   try {
     Font.register({
