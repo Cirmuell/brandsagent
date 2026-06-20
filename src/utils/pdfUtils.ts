@@ -53,6 +53,47 @@ export const isFontRegistered = (fontFamily: string): boolean => {
  * Fetches the font file, base64 encodes it with an explicit font MIME type, and registers
  * it for all common weights to prevent resolution crashes in react-pdf.
  */
+/**
+ * Try to fetch a Google Font's regular (400) TTF as a data URL.
+ * Returns null on any failure so the caller can safely fall back to a standard font.
+ */
+const fetchGoogleFontTtfDataUrl = async (cleanName: string): Promise<string | null> => {
+  // 1. google-webfonts-helper (GWFH) – direct TTF URLs
+  try {
+    const fontId = cleanName.toLowerCase().replace(/\s+/g, '-');
+    const response = await fetch(`https://gwfh.mranftl.com/api/fonts/${fontId}`);
+    if (response.ok) {
+      const data = await response.json();
+      const variant =
+        data.variants?.find((v: any) => v.id === 'regular' || v.fontWeight === '400') ||
+        data.variants?.[0];
+      if (variant?.ttf) {
+        const rawDataUrl = await fetchAsDataUrl(variant.ttf);
+        return buildFontDataUrl(rawDataUrl, 'ttf');
+      }
+    }
+  } catch (e) {
+    console.warn(`[react-pdf] GWFH lookup failed for "${cleanName}"`, e);
+  }
+
+  // 2. Scrape Google Fonts CSS endpoint
+  try {
+    const response = await fetch(
+      `https://fonts.googleapis.com/css?family=${encodeURIComponent(cleanName)}`
+    );
+    const css = await response.text();
+    const ttfMatch = css.match(/url\((https:\/\/fonts\.gstatic\.com\/[^)]+\.ttf)\)/i);
+    if (ttfMatch?.[1]) {
+      const rawDataUrl = await fetchAsDataUrl(ttfMatch[1]);
+      return buildFontDataUrl(rawDataUrl, 'ttf');
+    }
+  } catch (e) {
+    console.warn(`[react-pdf] CSS scrape failed for "${cleanName}"`, e);
+  }
+
+  return null;
+};
+
 export const registerGoogleFont = async (fontFamily: string) => {
   if (!fontFamily) return;
   const cleanName = fontFamily.split(',')[0].replace(/['"]/g, '').trim();
@@ -61,94 +102,48 @@ export const registerGoogleFont = async (fontFamily: string) => {
     return;
   }
 
-  // 1. Try google-webfonts-helper (GWFH) API first - direct reliable TTF URLs
-  try {
-    const fontId = cleanName.toLowerCase().replace(/\s+/g, '-');
-    const response = await fetch(`https://gwfh.mranftl.com/api/fonts/${fontId}`);
-    if (response.ok) {
-      const data = await response.json();
-      const variant = data.variants.find((v: any) => v.id === 'regular' || v.fontWeight === '400') || data.variants[0];
-      if (variant && variant.ttf) {
-        console.log(`[react-pdf] Fetching and base64-encoding font binary for "${cleanName}"...`);
-        const rawDataUrl = await fetchAsDataUrl(variant.ttf);
-        const fontDataUrl = buildFontDataUrl(rawDataUrl, 'ttf');
-        
-        Font.register({
-          family: cleanName,
-          fonts: [
-            { src: fontDataUrl, fontWeight: 400, fontStyle: 'normal' },
-            { src: fontDataUrl, fontWeight: 500, fontStyle: 'normal' },
-            { src: fontDataUrl, fontWeight: 600, fontStyle: 'normal' },
-            { src: fontDataUrl, fontWeight: 700, fontStyle: 'normal' },
-            { src: fontDataUrl, fontWeight: 800, fontStyle: 'normal' },
-            { src: fontDataUrl, fontWeight: 'normal', fontStyle: 'normal' },
-            { src: fontDataUrl, fontWeight: 'bold', fontStyle: 'normal' }
-          ]
-        });
-        registeredFonts.add(cleanName);
-        console.log(`[react-pdf] Registered custom Google Font via base64 GWFH: "${cleanName}"`);
-        return;
-      }
-    }
-  } catch (e) {
-    console.warn(`[react-pdf] Base64 GWFH registry failed for: "${cleanName}", trying CSS scraping.`, e);
+  const fontDataUrl = await fetchGoogleFontTtfDataUrl(cleanName);
+  if (!fontDataUrl) {
+    console.warn(
+      `[react-pdf] Could not fetch font binary for "${cleanName}". It will fall back to Helvetica.`
+    );
+    return;
   }
 
-  // 2. Fallback to scraping Google Fonts CSS endpoint
   try {
-    const response = await fetch(`https://fonts.googleapis.com/css?family=${encodeURIComponent(cleanName)}`);
-    const css = await response.text();
-    // Regular expression to match TTF url
-    const match = css.match(/url\((https:\/\/fonts\.gstatic\.com\/[^)]+\.ttf)\)/i);
-    
-    if (match && match[1]) {
-      const rawDataUrl = await fetchAsDataUrl(match[1]);
-      const fontDataUrl = buildFontDataUrl(rawDataUrl, 'ttf');
-      
-      Font.register({
-        family: cleanName,
-        fonts: [
-          { src: fontDataUrl, fontWeight: 400, fontStyle: 'normal' },
-          { src: fontDataUrl, fontWeight: 500, fontStyle: 'normal' },
-          { src: fontDataUrl, fontWeight: 600, fontStyle: 'normal' },
-          { src: fontDataUrl, fontWeight: 700, fontStyle: 'normal' },
-          { src: fontDataUrl, fontWeight: 800, fontStyle: 'normal' },
-          { src: fontDataUrl, fontWeight: 'normal', fontStyle: 'normal' },
-          { src: fontDataUrl, fontWeight: 'bold', fontStyle: 'normal' }
-        ]
-      });
-      registeredFonts.add(cleanName);
-      console.log(`[react-pdf] Registered Google Font via base64 CSS Scraping: "${cleanName}"`);
-      return;
+    Font.register({
+      family: cleanName,
+      fonts: [
+        { src: fontDataUrl, fontWeight: 100 },
+        { src: fontDataUrl, fontWeight: 200 },
+        { src: fontDataUrl, fontWeight: 300 },
+        { src: fontDataUrl, fontWeight: 400 },
+        { src: fontDataUrl, fontWeight: 500 },
+        { src: fontDataUrl, fontWeight: 600 },
+        { src: fontDataUrl, fontWeight: 700 },
+        { src: fontDataUrl, fontWeight: 800 },
+        { src: fontDataUrl, fontWeight: 900 },
+      ],
+    });
+
+    // Verify the font actually loads. react-pdf throws "Could not resolve font ..."
+    // at render time if the binary is invalid – do that check up-front so we can
+    // safely fall back to a standard font instead of failing the whole export.
+    if (typeof (Font as any).load === 'function') {
+      await (Font as any).load({ fontFamily: cleanName, fontWeight: 400 });
     }
 
-    // Check if there is a woff/woff2 URL in the CSS we can try as a last resort
-    const anyUrlMatch = css.match(/url\((https:\/\/fonts\.gstatic\.com\/[^)]+\.(woff2|woff|ttf))\)/i);
-    if (anyUrlMatch && anyUrlMatch[1]) {
-      const extension = anyUrlMatch[2].toLowerCase(); // 'woff2', 'woff', or 'ttf'
-      const rawDataUrl = await fetchAsDataUrl(anyUrlMatch[1]);
-      const fontDataUrl = buildFontDataUrl(rawDataUrl, extension);
-      
-      Font.register({
-        family: cleanName,
-        fonts: [
-          { src: fontDataUrl, fontWeight: 400, fontStyle: 'normal' },
-          { src: fontDataUrl, fontWeight: 500, fontStyle: 'normal' },
-          { src: fontDataUrl, fontWeight: 600, fontStyle: 'normal' },
-          { src: fontDataUrl, fontWeight: 700, fontStyle: 'normal' },
-          { src: fontDataUrl, fontWeight: 800, fontStyle: 'normal' },
-          { src: fontDataUrl, fontWeight: 'normal', fontStyle: 'normal' },
-          { src: fontDataUrl, fontWeight: 'bold', fontStyle: 'normal' }
-        ]
-      });
-      registeredFonts.add(cleanName);
-      console.log(`[react-pdf] Registered Google Font (${extension}) via base64 CSS Scraping: "${cleanName}"`);
-      return;
-    }
-
-    console.warn(`[react-pdf] Could not find TTF/WOFF url for: "${cleanName}". Falling back to system fonts.`);
+    registeredFonts.add(cleanName);
+    console.log(`[react-pdf] Registered Google Font: "${cleanName}"`);
   } catch (e) {
-    console.error(`[react-pdf] Error in fallback registering font "${cleanName}":`, e);
+    console.warn(
+      `[react-pdf] Font.register/load failed for "${cleanName}", falling back to Helvetica.`,
+      e
+    );
+    try {
+      (Font as any).clear?.(cleanName);
+    } catch {}
+    registeredFonts.delete(cleanName);
   }
 };
 
