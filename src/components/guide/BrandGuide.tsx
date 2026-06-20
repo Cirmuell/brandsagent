@@ -366,7 +366,7 @@ export function BrandGuide({ projectId, onNavigate }: BrandGuideProps) {
   };
 
   return (
-    <ErrorBoundary fallback={<div className="p-4 border border-destructive/50 bg-destructive/10 text-destructive text-xs space-y-2 rounded"><p className="font-bold">CRITICAL UI ERROR IN BRAND GUIDE:</p><pre className="whitespace-pre-wrap">{/* Error will be injected by ErrorBoundary state, but we can't easily pass it here without modifying ErrorBoundary. Actually ErrorBoundary already renders the error if fallback is undefined! */}</pre></div>}>
+    <ErrorBoundary>
     <div className="space-y-6">
       {onNavigate && (
         <div className="mb-2">
