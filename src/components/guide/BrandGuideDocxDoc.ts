@@ -3,6 +3,22 @@ import { type BrandGuideContent } from './BrandGuidePDF';
 
 const cleanHex = (hex?: string) => hex ? hex.replace('#', '') : '000000';
 
+function hexToRgb(hex?: any): { r: number; g: number; b: number } {
+  if (!hex) return { r: 0, g: 0, b: 0 };
+  const h = String(hex).replace('#', '');
+  const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h.padEnd(6, '0').slice(0, 6);
+  return {
+    r: parseInt(full.slice(0, 2), 16) || 0,
+    g: parseInt(full.slice(2, 4), 16) || 0,
+    b: parseInt(full.slice(4, 6), 16) || 0,
+  };
+}
+
+function rgbStr(hex?: string) {
+  const { r, g, b } = hexToRgb(hex);
+  return `${r}, ${g}, ${b}`;
+}
+
 const formatItem = (item: any) => {
   if (!item) return '';
   if (typeof item === 'object') {
