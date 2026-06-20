@@ -335,47 +335,80 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
 
     if (!concepts || concepts.length === 0) {
       setSavedConcepts([]);
-      setBatchGroups([]);
       return;
     }
     setSavedConcepts(concepts as SavedConcept[]);
+  };
 
-    // Group by batch
-    const sorted = [...concepts].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+  // Group concepts into batches reactively based on savedConcepts and strategies
+  useEffect(() => {
+    if (savedConcepts.length === 0) {
+      setBatchGroups([]);
+      return;
+    }
+
+    const sorted = [...savedConcepts].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
     const batches: BatchGroup[] = [];
     let currentBatch: SavedConcept[] = [];
     let batchStart = 0;
+
+    const getStrategyNameForBatch = (batch: SavedConcept[]) => {
+      for (const c of batch) {
+        const sId = c.vector_data?.strategy_id;
+        if (sId) {
+          const matched = strategies.find(s => s.id === sId);
+          if (matched?.name) return matched.name;
+        }
+      }
+      for (const c of batch) {
+        const sName = c.vector_data?.strategy_name;
+        if (sName) return sName;
+      }
+      if (strategies.length === 1 && strategies[0].name) {
+        return strategies[0].name;
+      }
+      return null;
+    };
 
     for (const c of sorted) {
       const ts = new Date(c.created_at).getTime();
       if (currentBatch.length === 0) {
         batchStart = ts;
-        currentBatch.push(c as SavedConcept);
+        currentBatch.push(c);
       } else if (ts - batchStart < 60000) {
-        currentBatch.push(c as SavedConcept);
+        currentBatch.push(c);
       } else {
+        const sName = getStrategyNameForBatch(currentBatch);
         batches.push({
           batchKey: String(batchStart),
-          batchLabel: `Batch — ${new Date(batchStart).toLocaleDateString()} ${new Date(batchStart).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+          batchLabel: `${sName ? `[${sName}] ` : ''}Batch — ${new Date(batchStart).toLocaleDateString()} ${new Date(batchStart).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
           concepts: currentBatch.reverse(),
         });
         batchStart = ts;
-        currentBatch = [c as SavedConcept];
+        currentBatch = [c];
       }
     }
     if (currentBatch.length > 0) {
+      const sName = getStrategyNameForBatch(currentBatch);
       batches.push({
         batchKey: String(batchStart),
-        batchLabel: `Batch — ${new Date(batchStart).toLocaleDateString()} ${new Date(batchStart).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+        batchLabel: `${sName ? `[${sName}] ` : ''}Batch — ${new Date(batchStart).toLocaleDateString()} ${new Date(batchStart).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
         concepts: currentBatch.reverse(),
       });
     }
 
-    setBatchGroups(batches.reverse());
-    if (batches.length > 0) {
-      setExpandedGroups({ [batches[0].batchKey]: true });
+    const reversedBatches = batches.reverse();
+    setBatchGroups(reversedBatches);
+
+    // Expand the newest batch if it's not already in expandedGroups
+    if (reversedBatches.length > 0) {
+      const newestKey = reversedBatches[0].batchKey;
+      setExpandedGroups(prev => {
+        if (prev[newestKey]) return prev;
+        return { ...prev, [newestKey]: true };
+      });
     }
-  };
+  }, [savedConcepts, strategies]);
 
   // Load strategies
   useEffect(() => {
@@ -423,6 +456,7 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
 
       // Save concepts with full metadata
       if (data?.concepts) {
+        const currentStrategy = strategies.find(s => s.id === selectedStrategyId);
         const rows = data.concepts.map((c: any) => ({
           project_id: projectId,
           type: 'logo',
@@ -438,6 +472,8 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
             visual_elements: c.visual_elements,
             psychological_impact: c.psychological_impact,
             use_cases: c.use_cases,
+            strategy_id: selectedStrategyId,
+            strategy_name: currentStrategy?.name || 'Unknown Strategy',
           },
         }));
         await supabase.from('design_concepts').insert(rows);
