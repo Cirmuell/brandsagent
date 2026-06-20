@@ -17,7 +17,7 @@ import { TeamSettings } from '@/components/settings/TeamSettings';
 import { CustomFontsSettings } from '@/components/settings/CustomFontsSettings';
 import { AIProviderSettings } from '@/components/settings/AIProviderSettings';
 import { Sidebar, MobileBottomNav } from '@/components/Sidebar';
-import { NextStepPill } from '@/components/WorkflowBreadcrumb';
+import { WorkflowBreadcrumb, NextStepPill } from '@/components/WorkflowBreadcrumb';
 import { cn } from '@/lib/utils';
 import type { NavTab } from '@/types';
 
@@ -372,6 +372,9 @@ export default function Index() {
             {/* Strategy */}
             {!showStrategiesList && !showBrandScore && activeTab === 'strategy' && projectId && (
               <div className="space-y-6 animate-fade-in-up opacity-0" style={{ animationFillMode: 'forwards' }}>
+                <div className="mb-2">
+                  <WorkflowBreadcrumb current="strategy" onNavigate={handleNavigate} />
+                </div>
                 <div className="animate-fade-in-up animate-stagger-1 opacity-0" style={{ animationFillMode: 'forwards' }}>
                   <BrandImageExtractor onApply={(fields: any) => {
                     strategyEditorRef.current?.applyData(fields);
