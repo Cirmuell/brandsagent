@@ -321,17 +321,6 @@ export function BrandGuide({ projectId, onNavigate }: BrandGuideProps) {
     }
   };
 
-  const handleFetchDebugLogs = async () => {
-    try {
-      const { data, error } = await supabase.functions.invoke('generate-brand-guide', {
-        body: { debug_action: 'get_error_logs' }
-      });
-      if (error) throw error;
-      setDebugLogs(data);
-    } catch (err: any) {
-      setDebugLogs({ error: err.message });
-    }
-  };
 
   return (
     <ErrorBoundary>
@@ -341,20 +330,6 @@ export function BrandGuide({ projectId, onNavigate }: BrandGuideProps) {
           <WorkflowBreadcrumb current="guide" onNavigate={onNavigate} />
         </div>
       )}
-
-      <div className="p-4 border border-dashed border-destructive bg-destructive/10 text-xs rounded space-y-2">
-        <div className="flex items-center justify-between">
-          <span className="font-bold text-destructive">Debug Mode: Edge Function Error Logs</span>
-          <Button onClick={handleFetchDebugLogs} variant="destructive" size="sm" className="h-7 text-[10px]">
-            Fetch Error Logs
-          </Button>
-        </div>
-        {debugLogs && (
-          <pre className="mt-2 p-2 bg-black text-green-400 overflow-auto max-h-60 text-[10px] font-mono whitespace-pre-wrap rounded">
-            {JSON.stringify(debugLogs, null, 2)}
-          </pre>
-        )}
-      </div>
 
       {brands.length === 0 ? (
         <EmptyState
