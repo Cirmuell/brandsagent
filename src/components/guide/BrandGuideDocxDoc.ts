@@ -365,12 +365,13 @@ export const generateBrandGuideDocx = async (
           spacing: { before: 200, after: 200 },
           children: [
             new ImageRun({
+              type: "png",
               data: logoBuffer,
               transformation: {
                 width: 250,
                 height: 250,
               },
-            }),
+            } as any),
           ],
         })
       );
