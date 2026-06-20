@@ -245,9 +245,10 @@ interface PageShellProps {
   num: string;
   brand: string;
   fullBleed?: boolean;
+  autoHeight?: boolean;
 }
 
-const PageShell = ({ children, bg, ink, num, brand, fullBleed = false }: PageShellProps) => {
+const PageShell = ({ children, bg, ink, num, brand, fullBleed = false, autoHeight = false }: PageShellProps) => {
   return (
     <Page size="A4" orientation="landscape" wrap={true} style={{
       backgroundColor: bg,
@@ -256,8 +257,9 @@ const PageShell = ({ children, bg, ink, num, brand, fullBleed = false }: PageShe
       position: 'relative',
       display: 'flex',
       flexDirection: 'column',
+      height: autoHeight ? undefined : '100%',
     }}>
-      <View style={{ display: 'flex', flexDirection: 'column', paddingBottom: '32pt' }}>
+      <View style={{ flex: autoHeight ? undefined : 1, display: 'flex', flexDirection: 'column', paddingBottom: autoHeight ? '32pt' : 0 }}>
         {children}
       </View>
       <View style={{
@@ -585,7 +587,7 @@ export function BrandGuidePdfDoc({ guide }: { guide: BrandGuideContent }) {
       {/* 3. BRAND STRATEGY */}
       {guide.strategy ? (
         <>
-          <PageShell bg={cfg.pageBg} ink={cfg.inkOnPage} num={pn()} brand={brand}>
+          <PageShell bg={cfg.pageBg} ink={cfg.inkOnPage} num={pn()} brand={brand} autoHeight>
             {renderSectionHeader('01 — Brand Strategy')}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginTop: '12pt' }}>
               {guide.strategy.mission && <Block label="Mission" text={guide.strategy.mission} labelStyle={styles.label} bodyStyle={styles.body} accent={accent} tpl={tpl} />}
@@ -865,7 +867,7 @@ export function BrandGuidePdfDoc({ guide }: { guide: BrandGuideContent }) {
 
       {/* 7. USAGE GUIDELINES */}
       {guide.usage && (guide.usage.color_usage_rules || guide.usage.color_dos?.length || guide.usage.typography_rules) ? (
-        <PageShell bg={cfg.pageBg} ink={cfg.inkOnPage} num={pn()} brand={brand}>
+        <PageShell bg={cfg.pageBg} ink={cfg.inkOnPage} num={pn()} brand={brand} autoHeight>
           {renderSectionHeader('05 — Usage Guidelines')}
           {guide.usage.color_usage_rules ? (
             <View style={{ marginBottom: '20pt' }}>
@@ -907,7 +909,7 @@ export function BrandGuidePdfDoc({ guide }: { guide: BrandGuideContent }) {
       {/* 8. VOICE & MESSAGING */}
       {guide.voice ? (
         <>
-          <PageShell bg={cfg.pageBg} ink={cfg.inkOnPage} num={pn()} brand={brand}>
+          <PageShell bg={cfg.pageBg} ink={cfg.inkOnPage} num={pn()} brand={brand} autoHeight>
             {renderSectionHeader('06 — Voice & Messaging')}
             {guide.voice.tagline ? (
               <View style={{ marginTop: '24pt' }}>
@@ -928,7 +930,7 @@ export function BrandGuidePdfDoc({ guide }: { guide: BrandGuideContent }) {
           </PageShell>
 
           {/* SAMPLES & PRINCIPLES */}
-          <PageShell bg={cfg.pageBg} ink={cfg.inkOnPage} num={pn()} brand={brand}>
+          <PageShell bg={cfg.pageBg} ink={cfg.inkOnPage} num={pn()} brand={brand} autoHeight>
             {renderSectionHeader('Voice in Action')}
             {guide.voice.voice_principles?.length ? (
               <View style={{ marginBottom: '20pt' }}>
