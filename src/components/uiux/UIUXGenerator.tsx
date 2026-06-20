@@ -1,10 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Loader2, Sparkles, Copy, Check, Palette, Type } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Loader2, Sparkles, Copy, Check, Palette, Type, Sliders, Eye, Code, Sun, Moon, Info, Settings } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { getCustomProviderParams } from '@/components/settings/AIProviderSettings';
 
@@ -20,6 +23,19 @@ export function UIUXGenerator({ projectId }: { projectId: string }) {
   const [generating, setGenerating] = useState(false);
   const [result, setResult] = useState<any>(null);
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  
+  // Custom Overrides & Design Token States
+  const [primaryColor, setPrimaryColor] = useState('#0f172a');
+  const [secondaryColor, setSecondaryColor] = useState('#f1f5f9');
+  const [accentColor, setAccentColor] = useState('#3b82f6');
+  const [borderRadius, setBorderRadius] = useState('8px');
+  const [shadowStyle, setShadowStyle] = useState('0 4px 6px -1px rgba(0,0,0,0.1)');
+  const [headerFont, setHeaderFont] = useState('Outfit');
+  const [bodyFont, setBodyFont] = useState('Inter');
+  const [baseSize, setBaseSize] = useState('16px');
+  const [scaleRatio, setScaleRatio] = useState('1.25');
+  const [previewTheme, setPreviewTheme] = useState<'light' | 'dark'>('light');
+
   const { toast } = useToast();
 
   useEffect(() => {
@@ -36,6 +52,25 @@ export function UIUXGenerator({ projectId }: { projectId: string }) {
     load();
   }, [projectId]);
 
+  // Load Google Fonts into the DOM dynamically when result changes
+  useEffect(() => {
+    if (headerFont || bodyFont) {
+      const fonts = Array.from(new Set([headerFont, bodyFont])).filter(Boolean);
+      if (fonts.length > 0) {
+        const linkId = 'dynamic-google-fonts-uiux';
+        let link = document.getElementById(linkId) as HTMLLinkElement;
+        if (!link) {
+          link = document.createElement('link');
+          link.id = linkId;
+          link.rel = 'stylesheet';
+          document.head.appendChild(link);
+        }
+        const fontQuery = fonts.map(f => f.replace(/\s+/g, '+')).join('|');
+        link.href = `https://fonts.googleapis.com/css?family=${fontQuery}:300,400,500,600,700,800&display=swap`;
+      }
+    }
+  }, [headerFont, bodyFont]);
+
   const handleGenerate = async () => {
     if (!selectedStrategyId) {
       toast({ title: 'Select a Strategy', description: 'Choose a brand strategy to generate UI config from.', variant: 'destructive' });
@@ -49,8 +84,21 @@ export function UIUXGenerator({ projectId }: { projectId: string }) {
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
+      
       setResult(data);
-      toast({ title: 'UI Config Generated', description: 'Tailwind configuration ready for export.' });
+      
+      // Seed the design token customizer
+      setPrimaryColor(data.color_tokens?.primary || '#0f172a');
+      setSecondaryColor(data.color_tokens?.secondary || '#f1f5f9');
+      setAccentColor(data.color_tokens?.accent || '#3b82f6');
+      setBorderRadius(data.border_radius || '8px');
+      setShadowStyle(data.shadow_style || '0 4px 6px -1px rgba(0,0,0,0.1)');
+      setHeaderFont(data.typography_tokens?.header_font || 'Outfit');
+      setBodyFont(data.typography_tokens?.body_font || 'Inter');
+      setBaseSize(data.typography_tokens?.base_size || '16px');
+      setScaleRatio(data.typography_tokens?.scale_ratio || '1.25');
+
+      toast({ title: 'UI Config Generated', description: 'Design tokens successfully parsed.' });
     } catch (err: any) {
       toast({ title: 'Generation Failed', description: err.message, variant: 'destructive' });
     } finally {
@@ -65,20 +113,87 @@ export function UIUXGenerator({ projectId }: { projectId: string }) {
     toast({ title: 'Copied!', description: `${field} copied to clipboard.` });
   };
 
+  // Re-generate configs dynamically based on user overrides
+  const generateDynamicTailwindConfig = () => {
+    return `/** @type {import('tailwindcss').Config} */
+module.exports = {
+  theme: {
+    extend: {
+      colors: {
+        background: '${previewTheme === 'light' ? '#ffffff' : '#09090b'}',
+        foreground: '${previewTheme === 'light' ? '#09090b' : '#ffffff'}',
+        primary: {
+          DEFAULT: '${primaryColor}',
+          foreground: '#ffffff',
+        },
+        secondary: {
+          DEFAULT: '${secondaryColor}',
+          foreground: '#0f172a',
+        },
+        accent: {
+          DEFAULT: '${accentColor}',
+          foreground: '#ffffff',
+        },
+      },
+      borderRadius: {
+        brand: '${borderRadius}',
+      },
+      boxShadow: {
+        brand: '${shadowStyle}',
+      },
+      fontFamily: {
+        header: ['${headerFont}', 'sans-serif'],
+        body: ['${bodyFont}', 'sans-serif'],
+      },
+    },
+  },
+};`;
+  };
+
+  const generateDynamicThemeCss = () => {
+    return `@theme {
+  --color-background: ${previewTheme === 'light' ? '#ffffff' : '#09090b'};
+  --color-foreground: ${previewTheme === 'light' ? '#09090b' : '#ffffff'};
+  --color-primary: ${primaryColor};
+  --color-secondary: ${secondaryColor};
+  --color-accent: ${accentColor};
+  
+  --radius-brand: ${borderRadius};
+  --shadow-brand: ${shadowStyle};
+  
+  --font-header: "${headerFont}", sans-serif;
+  --font-body: "${bodyFont}", sans-serif;
+}`;
+  };
+
+  // Custom preview variables
+  const previewStyles = {
+    '--preview-primary': primaryColor,
+    '--preview-secondary': secondaryColor,
+    '--preview-accent': accentColor,
+    '--preview-radius': borderRadius,
+    '--preview-shadow': shadowStyle,
+  } as React.CSSProperties;
+
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-black tracking-tight">UI/UX Config</h2>
-        <p className="text-xs text-muted-foreground uppercase tracking-[0.2em] mt-1">
-          Convert brand strategy to production-ready Tailwind CSS
-        </p>
-      </div>
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-black tracking-tight flex items-center gap-2">
+            <Palette className="h-6 w-6 text-primary" />
+            UI/UX Design System Workspace
+          </h2>
+          <p className="text-xs text-muted-foreground uppercase tracking-[0.2em] mt-1">
+            Convert brand strategy to dynamic components and production code
+          </p>
+        </div>
 
-      <Card>
-        <CardHeader><CardTitle className="text-sm font-bold uppercase tracking-widest">Select Brand Strategy</CardTitle></CardHeader>
-        <CardContent className="space-y-4">
+        <div className="flex items-center gap-2 self-start md:self-auto min-w-[240px]">
+          <Label htmlFor="strategy-select" className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground whitespace-nowrap">Strategy Context:</Label>
           <Select value={selectedStrategyId} onValueChange={setSelectedStrategyId}>
-            <SelectTrigger><SelectValue placeholder="Choose a strategy..." /></SelectTrigger>
+            <SelectTrigger id="strategy-select" className="w-full bg-background border-border/80">
+              <SelectValue placeholder="Choose strategy" />
+            </SelectTrigger>
             <SelectContent>
               {strategies.map(s => (
                 <SelectItem key={s.id} value={s.id}>
@@ -87,113 +202,388 @@ export function UIUXGenerator({ projectId }: { projectId: string }) {
               ))}
             </SelectContent>
           </Select>
+        </div>
+      </div>
 
-          <Button className="w-full gap-2" onClick={handleGenerate} disabled={generating || !selectedStrategyId}>
-            {generating ? (
-              <><Loader2 className="h-4 w-4 animate-spin" /> Generating UI Config...</>
-            ) : (
-              <><Sparkles className="h-4 w-4" /> Generate Tailwind Config</>
-            )}
-          </Button>
-        </CardContent>
-      </Card>
-
-      {result && (
-        <div className="space-y-4">
-          {/* Color Tokens */}
-          {result.color_tokens && (
-            <Card>
-              <CardHeader><CardTitle className="text-sm font-bold uppercase tracking-widest flex items-center gap-1.5"><Palette className="h-3.5 w-3.5" /> Color Tokens (60-30-10)</CardTitle></CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-3 gap-3">
-                  {[
-                    { label: 'Primary (60%)', hex: result.color_tokens.primary, token: 'bg-main' },
-                    { label: 'Brand (30%)', hex: result.color_tokens.secondary, token: 'text-brand' },
-                    { label: 'Accent (10%)', hex: result.color_tokens.accent, token: 'btn-accent' },
-                  ].map(c => (
-                    <div key={c.token} className="text-center space-y-1.5">
-                      <div className="w-full aspect-square border border-border rounded-sm" style={{ backgroundColor: c.hex }} />
-                      <p className="text-[10px] font-mono text-muted-foreground">{c.hex}</p>
-                      <Badge variant="outline" className="text-[8px]">{c.token}</Badge>
-                      <p className="text-[9px] text-muted-foreground">{c.label}</p>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Typography Tokens */}
-          {result.typography_tokens && (
-            <Card>
-              <CardHeader><CardTitle className="text-sm font-bold uppercase tracking-widest flex items-center gap-1.5"><Type className="h-3.5 w-3.5" /> Typography Scale</CardTitle></CardHeader>
-              <CardContent className="space-y-2">
-                <div className="grid grid-cols-2 gap-3 text-sm">
-                  <div><span className="text-[10px] text-muted-foreground uppercase">Header</span><p className="font-semibold">{result.typography_tokens.header_font}</p></div>
-                  <div><span className="text-[10px] text-muted-foreground uppercase">Body</span><p className="font-semibold">{result.typography_tokens.body_font}</p></div>
-                  <div><span className="text-[10px] text-muted-foreground uppercase">Base Size</span><p>{result.typography_tokens.base_size}</p></div>
-                  <div><span className="text-[10px] text-muted-foreground uppercase">Scale Ratio</span><p>{result.typography_tokens.scale_ratio}</p></div>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Archetype Styling */}
-          <Card>
-            <CardHeader><CardTitle className="text-sm font-bold uppercase tracking-widest">Archetype UI Rules</CardTitle></CardHeader>
-            <CardContent className="space-y-2">
-              <div className="flex gap-4">
-                <div><span className="text-[10px] text-muted-foreground uppercase">Border Radius</span><p className="text-sm font-mono">{result.border_radius}</p></div>
-                <div><span className="text-[10px] text-muted-foreground uppercase">Shadow Style</span><p className="text-sm font-mono">{result.shadow_style}</p></div>
-              </div>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left Column: Selectors, Customizers & Token Editors */}
+        <div className="lg:col-span-5 space-y-6">
+          {/* Strategy Load Action */}
+          <Card className="border border-border shadow-sm">
+            <CardHeader className="bg-muted/30 border-b border-border py-4">
+              <CardTitle className="text-xs font-bold uppercase tracking-wider">Initialize Workspace</CardTitle>
+              <CardDescription className="text-[11px]">Load archetype styling from the selected strategy</CardDescription>
+            </CardHeader>
+            <CardContent className="pt-4">
+              <Button className="w-full gap-2 shadow-sm text-xs font-bold" onClick={handleGenerate} disabled={generating || !selectedStrategyId}>
+                {generating ? (
+                  <><Loader2 className="h-4 w-4 animate-spin" /> Synthesizing Tokens...</>
+                ) : (
+                  <><Sparkles className="h-4 w-4" /> Load Strategy & Build System</>
+                )}
+              </Button>
             </CardContent>
           </Card>
 
-          {/* Handoff Note */}
-          {result.handoff_note && (
-            <Card>
-              <CardHeader><CardTitle className="text-sm font-bold uppercase tracking-widest">Handoff Note</CardTitle></CardHeader>
-              <CardContent><p className="text-sm leading-relaxed text-muted-foreground">{result.handoff_note}</p></CardContent>
-            </Card>
-          )}
-
-          {/* tailwind.config.js */}
-          {result.tailwind_config && (
-            <Card>
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-sm font-bold uppercase tracking-widest">tailwind.config.js</CardTitle>
-                  <Button variant="ghost" size="sm" className="gap-1.5 h-7" onClick={() => copyToClipboard(result.tailwind_config, 'tailwind.config.js')}>
-                    {copiedField === 'tailwind.config.js' ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-                    {copiedField === 'tailwind.config.js' ? 'Copied' : 'Copy'}
-                  </Button>
-                </div>
+          {result && (
+            <Card className="border border-border shadow-sm animate-fade-in-up">
+              <CardHeader className="bg-muted/30 border-b border-border py-4">
+                <CardTitle className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
+                  <Sliders className="h-3.5 w-3.5 text-primary" /> Token Customizer
+                </CardTitle>
+                <CardDescription className="text-[10px]">Customize tokens to instantly update previews and code</CardDescription>
               </CardHeader>
-              <CardContent>
-                <pre className="bg-muted/50 p-4 rounded-sm text-xs font-mono overflow-x-auto max-h-80 overflow-y-auto whitespace-pre-wrap break-words">{result.tailwind_config}</pre>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* @theme CSS */}
-          {result.theme_css && (
-            <Card>
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-sm font-bold uppercase tracking-widest">@theme CSS (Tailwind v4)</CardTitle>
-                  <Button variant="ghost" size="sm" className="gap-1.5 h-7" onClick={() => copyToClipboard(result.theme_css, '@theme CSS')}>
-                    {copiedField === '@theme CSS' ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-                    {copiedField === '@theme CSS' ? 'Copied' : 'Copy'}
-                  </Button>
+              <CardContent className="space-y-4 pt-4">
+                {/* Colors */}
+                <div className="space-y-2.5">
+                  <Label className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Color Palette (60-30-10 Rule)</Label>
+                  <div className="space-y-2">
+                    {/* Primary */}
+                    <div className="flex items-center justify-between gap-4">
+                      <span className="text-xs font-semibold">Primary (60%):</span>
+                      <div className="flex items-center gap-1.5">
+                        <input 
+                          type="color" 
+                          value={primaryColor} 
+                          onChange={e => setPrimaryColor(e.target.value)} 
+                          className="h-7 w-7 rounded border border-border cursor-pointer bg-transparent" 
+                        />
+                        <Input 
+                          type="text" 
+                          value={primaryColor} 
+                          onChange={e => setPrimaryColor(e.target.value)} 
+                          className="h-7 text-[11px] font-mono w-20 px-1.5 py-0" 
+                        />
+                      </div>
+                    </div>
+                    {/* Secondary */}
+                    <div className="flex items-center justify-between gap-4">
+                      <span className="text-xs font-semibold">Secondary (30%):</span>
+                      <div className="flex items-center gap-1.5">
+                        <input 
+                          type="color" 
+                          value={secondaryColor} 
+                          onChange={e => setSecondaryColor(e.target.value)} 
+                          className="h-7 w-7 rounded border border-border cursor-pointer bg-transparent" 
+                        />
+                        <Input 
+                          type="text" 
+                          value={secondaryColor} 
+                          onChange={e => setSecondaryColor(e.target.value)} 
+                          className="h-7 text-[11px] font-mono w-20 px-1.5 py-0" 
+                        />
+                      </div>
+                    </div>
+                    {/* Accent */}
+                    <div className="flex items-center justify-between gap-4">
+                      <span className="text-xs font-semibold">Accent (10%):</span>
+                      <div className="flex items-center gap-1.5">
+                        <input 
+                          type="color" 
+                          value={accentColor} 
+                          onChange={e => setAccentColor(e.target.value)} 
+                          className="h-7 w-7 rounded border border-border cursor-pointer bg-transparent" 
+                        />
+                        <Input 
+                          type="text" 
+                          value={accentColor} 
+                          onChange={e => setAccentColor(e.target.value)} 
+                          className="h-7 text-[11px] font-mono w-20 px-1.5 py-0" 
+                        />
+                      </div>
+                    </div>
+                  </div>
                 </div>
-              </CardHeader>
-              <CardContent>
-                <pre className="bg-muted/50 p-4 rounded-sm text-xs font-mono overflow-x-auto max-h-80 overflow-y-auto whitespace-pre-wrap break-words">{result.theme_css}</pre>
+
+                <hr className="border-border/60" />
+
+                {/* Typography */}
+                <div className="space-y-2.5">
+                  <Label className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Typography Scale</Label>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <Label htmlFor="header-font" className="text-[10px] text-muted-foreground">Header Font</Label>
+                      <Input id="header-font" value={headerFont} onChange={e => setHeaderFont(e.target.value)} className="h-8 text-xs" />
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="body-font" className="text-[10px] text-muted-foreground">Body Font</Label>
+                      <Input id="body-font" value={bodyFont} onChange={e => setBodyFont(e.target.value)} className="h-8 text-xs" />
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="base-size" className="text-[10px] text-muted-foreground">Base Size</Label>
+                      <Input id="base-size" value={baseSize} onChange={e => setBaseSize(e.target.value)} className="h-8 text-xs" />
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="scale-ratio" className="text-[10px] text-muted-foreground">Scale Ratio</Label>
+                      <Input id="scale-ratio" value={scaleRatio} onChange={e => setScaleRatio(e.target.value)} className="h-8 text-xs" />
+                    </div>
+                  </div>
+                </div>
+
+                <hr className="border-border/60" />
+
+                {/* Layout Attributes */}
+                <div className="space-y-2.5">
+                  <Label className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Layout & Borders</Label>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <Label htmlFor="radius-select" className="text-[10px] text-muted-foreground">Border Radius</Label>
+                      <Select value={borderRadius} onValueChange={setBorderRadius}>
+                        <SelectTrigger id="radius-select" className="h-8 text-xs">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="0px">0px (Sharp)</SelectItem>
+                          <SelectItem value="4px">4px (Subtle)</SelectItem>
+                          <SelectItem value="8px">8px (Standard)</SelectItem>
+                          <SelectItem value="16px">16px (Soft)</SelectItem>
+                          <SelectItem value="9999px">Pill (Circular)</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-1">
+                      <Label htmlFor="shadow-select" className="text-[10px] text-muted-foreground">Shadow Style</Label>
+                      <Select value={shadowStyle} onValueChange={setShadowStyle}>
+                        <SelectTrigger id="shadow-select" className="h-8 text-xs">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="none">None</SelectItem>
+                          <SelectItem value="0 1px 2px 0 rgba(0,0,0,0.05)">Subtle (SM)</SelectItem>
+                          <SelectItem value="0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06)">Modern (MD)</SelectItem>
+                          <SelectItem value="0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05)">Soft (LG)</SelectItem>
+                          <SelectItem value="0 20px 25px -5px rgba(0,0,0,0.15), 0 10px 10px -5px rgba(0,0,0,0.05)">Bold (XL)</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </div>
               </CardContent>
             </Card>
           )}
         </div>
-      )}
+
+        {/* Right Column: Component Sandbox or Code Output */}
+        <div className="lg:col-span-7 space-y-6">
+          {!result ? (
+            <Card className="border border-dashed border-border/80 h-[500px] flex flex-col items-center justify-center text-center p-6 bg-muted/5 rounded-xl shadow-none">
+              <div className="p-4 bg-muted/40 rounded-full border border-border/60 mb-4 animate-pulse">
+                <Palette className="h-8 w-8 text-muted-foreground/60" />
+              </div>
+              <h3 className="text-sm font-bold tracking-tight mb-1 text-foreground/80">Design System Playground</h3>
+              <p className="text-xs text-muted-foreground max-w-xs mb-6">
+                Please click **"Load Strategy & Build System"** on the left to start compiling your visual design system.
+              </p>
+              <div className="max-w-xs text-left bg-muted/20 border border-border/50 rounded-lg p-3 text-[11px] text-muted-foreground space-y-2">
+                <p className="font-bold text-foreground/70 flex items-center gap-1">
+                  <Info className="h-3 w-3 text-primary" /> Visual Harmony
+                </p>
+                <p className="italic">"We translate archetypes (like 'Hero', 'Creator', or 'Sage') into tangible design variables: rounded borders for friendly brands, and sharp, flat styles for brutalist or corporate brands."</p>
+              </div>
+            </Card>
+          ) : (
+            <Tabs defaultValue="sandbox" className="w-full">
+              <TabsList className="grid grid-cols-3 w-full h-10 border border-border/60">
+                <TabsTrigger value="sandbox" className="text-xs font-bold gap-1.5"><Eye className="h-3.5 w-3.5" /> Component Playground</TabsTrigger>
+                <TabsTrigger value="v3" className="text-xs font-bold gap-1.5"><Code className="h-3.5 w-3.5" /> Tailwind v3</TabsTrigger>
+                <TabsTrigger value="v4" className="text-xs font-bold gap-1.5"><Settings className="h-3.5 w-3.5" /> Tailwind v4 / @theme</TabsTrigger>
+              </TabsList>
+
+              {/* Tab 1: Live Interactive Component Playground */}
+              <TabsContent value="sandbox" className="mt-4 space-y-6">
+                <Card className="border border-border shadow-sm">
+                  <CardHeader className="flex flex-row items-center justify-between border-b border-border py-3 bg-muted/20">
+                    <div>
+                      <CardTitle className="text-xs font-bold uppercase tracking-wider">Live Preview Workspace</CardTitle>
+                      <CardDescription className="text-[10px]">Observe how elements respond in light or dark contexts</CardDescription>
+                    </div>
+                    {/* Theme Toggle */}
+                    <div className="flex border border-border rounded-full p-0.5 bg-background">
+                      <Button 
+                        variant={previewTheme === 'light' ? 'secondary' : 'ghost'} 
+                        size="icon" 
+                        onClick={() => setPreviewTheme('light')} 
+                        className="h-6 w-6 rounded-full p-0"
+                      >
+                        <Sun className="h-3 w-3" />
+                      </Button>
+                      <Button 
+                        variant={previewTheme === 'dark' ? 'secondary' : 'ghost'} 
+                        size="icon" 
+                        onClick={() => setPreviewTheme('dark')} 
+                        className="h-6 w-6 rounded-full p-0"
+                      >
+                        <Moon className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  </CardHeader>
+
+                  <CardContent className="p-0">
+                    {/* Inject styles dynamically into sandbox */}
+                    <div 
+                      style={previewStyles} 
+                      className={`p-6 transition-colors duration-300 ${
+                        previewTheme === 'light' 
+                          ? 'bg-white text-slate-900' 
+                          : 'bg-slate-950 text-slate-50'
+                      }`}
+                    >
+                      <style>{`
+                        .font-custom-header { font-family: '${headerFont}', sans-serif; }
+                        .font-custom-body { font-family: '${bodyFont}', sans-serif; }
+                      `}</style>
+
+                      <div className="space-y-6 font-custom-body">
+                        {/* Typography Specimen */}
+                        <div className="border-b border-slate-200 dark:border-slate-800 pb-5">
+                          <span className="text-[9px] font-mono tracking-widest text-slate-400 block mb-2 uppercase">Typography Specimen</span>
+                          <h1 className="font-custom-header text-3xl font-black leading-tight tracking-tight mb-2" style={{ color: 'var(--preview-primary)' }}>
+                            The quick brown fox jumps over the lazy dog
+                          </h1>
+                          <p className="text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+                            Body text is rendered in **{bodyFont}** at base size {baseSize} with a typography scale ratio of {scaleRatio}. It ensures text remains legible, balanced, and visually matching the brand guideline's core voice.
+                          </p>
+                        </div>
+
+                        {/* Interactive Widgets */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          {/* Widget 1: Mock Hero Card */}
+                          <div 
+                            className="p-5 border border-slate-100 dark:border-slate-800 flex flex-col justify-between"
+                            style={{ 
+                              borderRadius: 'var(--preview-radius)', 
+                              boxShadow: 'var(--preview-shadow)',
+                              backgroundColor: previewTheme === 'light' ? '#fafafa' : '#0e0e11'
+                            }}
+                          >
+                            <div>
+                              <Badge className="mb-3 text-[9px] uppercase tracking-wider font-bold" style={{ backgroundColor: 'var(--preview-accent)', color: '#ffffff' }}>
+                                Featured Banner
+                              </Badge>
+                              <h3 className="font-custom-header text-lg font-bold mb-1" style={{ color: 'var(--preview-primary)' }}>
+                                Build Faster Brands
+                              </h3>
+                              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mb-4">
+                                Experience client-side vector synthesis, token overrides, and live prototyping.
+                              </p>
+                            </div>
+                            <div className="flex gap-2">
+                              <Button 
+                                size="sm" 
+                                className="text-xs font-bold h-8 transition-transform active:scale-95" 
+                                style={{ 
+                                  backgroundColor: 'var(--preview-primary)', 
+                                  color: '#ffffff',
+                                  borderRadius: 'var(--preview-radius)' 
+                                }}
+                              >
+                                Primary Action
+                              </Button>
+                              <Button 
+                                size="sm" 
+                                variant="outline" 
+                                className="text-xs font-bold h-8 border-slate-300 dark:border-slate-700 bg-transparent"
+                                style={{ 
+                                  borderRadius: 'var(--preview-radius)'
+                                }}
+                              >
+                                Secondary
+                              </Button>
+                            </div>
+                          </div>
+
+                          {/* Widget 2: Form/Sign In Card */}
+                          <div 
+                            className="p-5 border border-slate-100 dark:border-slate-800 space-y-3.5"
+                            style={{ 
+                              borderRadius: 'var(--preview-radius)', 
+                              boxShadow: 'var(--preview-shadow)',
+                              backgroundColor: previewTheme === 'light' ? '#fafafa' : '#0e0e11'
+                            }}
+                          >
+                            <span className="text-[9px] font-mono tracking-widest text-slate-400 uppercase">Input & Interactive Controls</span>
+                            <div className="space-y-2">
+                              <Label className="text-[10px] font-bold uppercase tracking-wider block">Campaign Name</Label>
+                              <input 
+                                type="text"
+                                placeholder="Enter campaign theme..." 
+                                className="w-full text-xs p-2 bg-background border border-slate-300 dark:border-slate-800 focus:outline-none focus:ring-1 focus:ring-slate-500"
+                                style={{ borderRadius: 'var(--preview-radius)' }}
+                              />
+                            </div>
+                            <Button 
+                              size="sm" 
+                              className="w-full text-xs font-bold h-8 text-white transition-transform active:scale-95" 
+                              style={{ 
+                                backgroundColor: 'var(--preview-accent)', 
+                                borderRadius: 'var(--preview-radius)' 
+                              }}
+                            >
+                              Launch Concept
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Strategy Handoff Note */}
+                {result.handoff_note && (
+                  <Card className="border border-border shadow-sm">
+                    <CardHeader className="py-3 bg-muted/20 border-b border-border">
+                      <CardTitle className="text-xs font-bold uppercase tracking-wider">Handoff Instructions</CardTitle>
+                    </CardHeader>
+                    <CardContent className="pt-4">
+                      <p className="text-xs leading-relaxed text-muted-foreground">{result.handoff_note}</p>
+                    </CardContent>
+                  </Card>
+                )}
+              </TabsContent>
+
+              {/* Tab 2: tailwind.config.js Export */}
+              <TabsContent value="v3" className="mt-4">
+                <Card className="border border-border shadow-sm">
+                  <CardHeader className="flex flex-row items-center justify-between border-b border-border py-3 bg-muted/20">
+                    <div>
+                      <CardTitle className="text-xs font-bold uppercase tracking-wider">tailwind.config.js</CardTitle>
+                      <CardDescription className="text-[10px]">Add this extend section inside your Tailwind v3 project configuration</CardDescription>
+                    </div>
+                    <Button variant="outline" size="sm" className="gap-1.5 h-8 text-xs font-bold" onClick={() => copyToClipboard(generateDynamicTailwindConfig(), 'tailwind.config.js')}>
+                      {copiedField === 'tailwind.config.js' ? <Check className="h-3 w-3 text-green-500" /> : <Copy className="h-3 w-3" />}
+                      {copiedField === 'tailwind.config.js' ? 'Copied' : 'Copy'}
+                    </Button>
+                  </CardHeader>
+                  <CardContent className="pt-4">
+                    <pre className="bg-muted/50 p-4 rounded-lg text-xs font-mono overflow-x-auto max-h-96 overflow-y-auto whitespace-pre-wrap break-words border border-border/40 select-all">{generateDynamicTailwindConfig()}</pre>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+
+              {/* Tab 3: Tailwind v4 @theme CSS Export */}
+              <TabsContent value="v4" className="mt-4">
+                <Card className="border border-border shadow-sm">
+                  <CardHeader className="flex flex-row items-center justify-between border-b border-border py-3 bg-muted/20">
+                    <div>
+                      <CardTitle className="text-xs font-bold uppercase tracking-wider">@theme CSS (Tailwind v4)</CardTitle>
+                      <CardDescription className="text-[10px]">Insert this @theme block inside your main global CSS stylesheet</CardDescription>
+                    </div>
+                    <Button variant="outline" size="sm" className="gap-1.5 h-8 text-xs font-bold" onClick={() => copyToClipboard(generateDynamicThemeCss(), '@theme CSS')}>
+                      {copiedField === '@theme CSS' ? <Check className="h-3 w-3 text-green-500" /> : <Copy className="h-3 w-3" />}
+                      {copiedField === '@theme CSS' ? 'Copied' : 'Copy'}
+                    </Button>
+                  </CardHeader>
+                  <CardContent className="pt-4">
+                    <pre className="bg-muted/50 p-4 rounded-lg text-xs font-mono overflow-x-auto max-h-96 overflow-y-auto whitespace-pre-wrap break-words border border-border/40 select-all">{generateDynamicThemeCss()}</pre>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+            </Tabs>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
+
