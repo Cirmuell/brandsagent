@@ -2,7 +2,7 @@ import React from 'react';
 import { Document, Page, Text, View, Image, StyleSheet, Font } from '@react-pdf/renderer';
 import { isFontRegistered } from '../../utils/pdfUtils';
 
-export type TemplateId = 'editorial' | 'minimal' | 'magazine';
+export type TemplateId = 'editorial' | 'minimal' | 'magazine' | 'corporate' | 'dark-luxury' | 'startup';
 
 interface PaletteColor {
   name?: string;
@@ -111,9 +111,15 @@ function resolvePalette(palette?: PaletteColor[]) {
 }
 
 const getFontConfig = (tpl: TemplateId, brandTypography?: { display?: string; body?: string }) => {
-  const displayFont = brandTypography?.display?.split(',')[0].replace(/['"]/g, '').trim() || (
-    tpl === 'editorial' ? 'Playfair Display' : tpl === 'magazine' ? 'Archivo Black' : 'Helvetica'
-  );
+  const tplDisplayDefaults: Record<TemplateId, string> = {
+    editorial: 'Playfair Display',
+    minimal: 'Helvetica',
+    magazine: 'Archivo Black',
+    corporate: 'Merriweather',
+    'dark-luxury': 'Cormorant Garamond',
+    startup: 'Space Grotesk',
+  };
+  const displayFont = brandTypography?.display?.split(',')[0].replace(/['"]/g, '').trim() || tplDisplayDefaults[tpl] || 'Helvetica';
   const bodyFont = brandTypography?.body?.split(',')[0].replace(/['"]/g, '').trim() || 'Helvetica';
   
   return {
@@ -133,8 +139,9 @@ interface TplConfig {
   displayWeight: number;
   letterTight: number;
   ruleWeight: number;
-  coverStyle: 'fullbleed' | 'minimal' | 'editorial';
+  coverStyle: 'fullbleed' | 'minimal' | 'editorial' | 'corporate' | 'dark-luxury' | 'startup';
   showAccentStripe: boolean;
+  accentColor?: string; // explicit override (luxury gold, startup gradient start)
 }
 
 function tplConfig(tpl: TemplateId, brandTypography?: { display?: string; body?: string }, palette?: any): TplConfig {
@@ -170,6 +177,52 @@ function tplConfig(tpl: TemplateId, brandTypography?: { display?: string; body?:
       showAccentStripe: false,
     };
   }
+  if (tpl === 'corporate') {
+    return {
+      pageBg: '#f8f9fb',
+      inkOnPage: '#1a2235',
+      displayFont: fonts.display,
+      bodyFont: fonts.body,
+      labelFont: fonts.body,
+      displayWeight: 700,
+      letterTight: -0.01,
+      ruleWeight: 2,
+      coverStyle: 'corporate',
+      showAccentStripe: true,
+      accentColor: '#1e3a6e',
+    };
+  }
+  if (tpl === 'dark-luxury') {
+    return {
+      pageBg: '#0d0d0d',
+      inkOnPage: '#f5ead0',
+      displayFont: fonts.display,
+      bodyFont: fonts.body,
+      labelFont: fonts.body,
+      displayWeight: 300,
+      letterTight: 0.04,
+      ruleWeight: 1,
+      coverStyle: 'dark-luxury',
+      showAccentStripe: false,
+      accentColor: '#c9a84c',
+    };
+  }
+  if (tpl === 'startup') {
+    return {
+      pageBg: '#ffffff',
+      inkOnPage: '#0f0f0f',
+      displayFont: fonts.display,
+      bodyFont: fonts.body,
+      labelFont: fonts.body,
+      displayWeight: 800,
+      letterTight: -0.03,
+      ruleWeight: 3,
+      coverStyle: 'startup',
+      showAccentStripe: false,
+      accentColor: '#6c47ff',
+    };
+  }
+  // editorial (default)
   return {
     pageBg: lightColor,
     inkOnPage: darkColor,
@@ -374,6 +427,96 @@ export function BrandGuidePdfDoc({ guide }: { guide: BrandGuideContent }) {
             <View>
               <Text style={styles.label}>Date</Text>
               <Text style={{ ...styles.body, fontSize: '12pt', fontWeight: 600 }}>{date}</Text>
+            </View>
+          </View>
+        </Page>
+      ) : cfg.coverStyle === 'corporate' ? (
+        <Page size="A4" orientation="landscape" style={{ backgroundColor: cfg.pageBg, color: cfg.inkOnPage, position: 'relative' }}>
+          <View style={{ position: 'absolute', top: 0, left: 0, width: '8pt', bottom: 0, backgroundColor: cfg.accentColor || '#1e3a6e' }} />
+          <View style={{ flexDirection: 'row', height: '100%', padding: '48pt 56pt 48pt 72pt' }}>
+            <View style={{ flex: 1, justifyContent: 'space-between' }}>
+              <View>
+                <Text style={{ fontSize: '8pt', letterSpacing: '3pt', textTransform: 'uppercase', color: cfg.accentColor || '#1e3a6e', fontWeight: 700, marginBottom: '32pt' }}>
+                  Brand Identity Guidelines
+                </Text>
+                <Text style={{ fontFamily: cfg.displayFont, fontSize: '44pt', fontWeight: cfg.displayWeight, lineHeight: 1.0, color: cfg.inkOnPage }}>
+                  {brand}
+                </Text>
+                {tagline ? (
+                  <Text style={{ fontFamily: cfg.bodyFont, fontSize: '12pt', marginTop: '16pt', color: cfg.inkOnPage, opacity: 0.65, lineHeight: 1.5, maxWidth: '380pt' }}>
+                    {tagline}
+                  </Text>
+                ) : null}
+              </View>
+              <View style={{ borderTop: `1pt solid ${cfg.accentColor || '#1e3a6e'}44`, paddingTop: '16pt', flexDirection: 'row', gap: '32pt' }}>
+                <View>
+                  <Text style={{ fontSize: '7pt', letterSpacing: '1.5pt', textTransform: 'uppercase', opacity: 0.5, marginBottom: '4pt' }}>Version</Text>
+                  <Text style={{ fontFamily: cfg.bodyFont, fontSize: '10pt', fontWeight: 700, color: cfg.accentColor || '#1e3a6e' }}>{version}</Text>
+                </View>
+                <View>
+                  <Text style={{ fontSize: '7pt', letterSpacing: '1.5pt', textTransform: 'uppercase', opacity: 0.5, marginBottom: '4pt' }}>Issued</Text>
+                  <Text style={{ fontFamily: cfg.bodyFont, fontSize: '10pt', fontWeight: 700 }}>{date}</Text>
+                </View>
+                <View>
+                  <Text style={{ fontSize: '7pt', letterSpacing: '1.5pt', textTransform: 'uppercase', opacity: 0.5, marginBottom: '4pt' }}>Prepared by</Text>
+                  <Text style={{ fontFamily: cfg.bodyFont, fontSize: '10pt', fontWeight: 700 }}>BrandsAgent</Text>
+                </View>
+              </View>
+            </View>
+            <View style={{ width: '120pt', backgroundColor: `${cfg.accentColor || '#1e3a6e'}12`, marginLeft: '32pt', padding: '24pt', justifyContent: 'center', alignItems: 'center' }}>
+              <View style={{ width: '48pt', height: '48pt', backgroundColor: cfg.accentColor || '#1e3a6e', marginBottom: '16pt' }} />
+              <Text style={{ fontSize: '7pt', letterSpacing: '1.5pt', textTransform: 'uppercase', textAlign: 'center', color: cfg.accentColor || '#1e3a6e', fontWeight: 700, opacity: 0.7 }}>Confidential</Text>
+            </View>
+          </View>
+        </Page>
+      ) : cfg.coverStyle === 'dark-luxury' ? (
+        <Page size="A4" orientation="landscape" style={{ backgroundColor: '#0d0d0d', color: '#f5ead0', padding: '0', position: 'relative' }}>
+          <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '1pt', backgroundColor: '#c9a84c' }} />
+          <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: '1pt', backgroundColor: '#c9a84c' }} />
+          <View style={{ flex: 1, justifyContent: 'center', padding: '72pt 96pt' }}>
+            <Text style={{ fontSize: '8pt', letterSpacing: '5pt', textTransform: 'uppercase', color: '#c9a84c', marginBottom: '48pt', opacity: 0.9 }}>
+              Brand Identity System
+            </Text>
+            <Text style={{ fontFamily: cfg.displayFont, fontSize: '56pt', fontWeight: cfg.displayWeight, letterSpacing: '4pt', color: '#f5ead0', lineHeight: 1.1 }}>
+              {brand}
+            </Text>
+            {tagline ? (
+              <Text style={{ fontFamily: cfg.bodyFont, fontSize: '12pt', marginTop: '28pt', color: '#f5ead0', opacity: 0.55, letterSpacing: '1pt', lineHeight: 1.6, maxWidth: '480pt' }}>
+                {tagline}
+              </Text>
+            ) : null}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: '16pt', marginTop: '56pt' }}>
+              <View style={{ height: '1pt', width: '32pt', backgroundColor: '#c9a84c' }} />
+              <Text style={{ fontSize: '7pt', letterSpacing: '3pt', textTransform: 'uppercase', color: '#c9a84c', opacity: 0.7 }}>
+                v{version} · {date}
+              </Text>
+            </View>
+          </View>
+        </Page>
+      ) : cfg.coverStyle === 'startup' ? (
+        <Page size="A4" orientation="landscape" style={{ backgroundColor: '#ffffff', position: 'relative' }}>
+          <View style={{ position: 'absolute', top: 0, right: 0, width: '220pt', bottom: 0, backgroundColor: '#6c47ff' }} />
+          <View style={{ position: 'absolute', top: '40pt', right: '40pt', width: '80pt', height: '80pt', borderRadius: '40pt', backgroundColor: '#8b6cff', opacity: 0.4 }} />
+          <View style={{ position: 'absolute', bottom: '30pt', right: '160pt', width: '40pt', height: '40pt', borderRadius: '20pt', backgroundColor: '#6c47ff', opacity: 0.15 }} />
+          <View style={{ flex: 1, padding: '56pt 72pt', justifyContent: 'center', maxWidth: '560pt' }}>
+            <Text style={{ fontSize: '9pt', letterSpacing: '3pt', textTransform: 'uppercase', color: '#6c47ff', fontWeight: 700, marginBottom: '28pt' }}>
+              Brand Guidelines
+            </Text>
+            <Text style={{ fontFamily: cfg.displayFont, fontSize: '52pt', fontWeight: cfg.displayWeight, color: '#0f0f0f', lineHeight: 0.92 }}>
+              {brand}
+            </Text>
+            {tagline ? (
+              <Text style={{ fontFamily: cfg.bodyFont, fontSize: '13pt', marginTop: '20pt', color: '#444', lineHeight: 1.55, maxWidth: '340pt' }}>
+                {tagline}
+              </Text>
+            ) : null}
+            <View style={{ flexDirection: 'row', gap: '24pt', marginTop: '48pt' }}>
+              <View style={{ paddingVertical: '8pt', paddingHorizontal: '16pt', backgroundColor: '#6c47ff' }}>
+                <Text style={{ fontSize: '9pt', color: '#fff', fontWeight: 700 }}>v{version}</Text>
+              </View>
+              <View style={{ paddingVertical: '8pt', borderBottom: '2pt solid #6c47ff' }}>
+                <Text style={{ fontSize: '9pt', color: '#0f0f0f', fontWeight: 600 }}>{date}</Text>
+              </View>
             </View>
           </View>
         </Page>

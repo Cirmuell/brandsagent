@@ -15,7 +15,7 @@ interface BrandGuideProps {
   projectId: string;
 }
 
-type TemplateId = 'editorial' | 'minimal' | 'magazine';
+type TemplateId = 'editorial' | 'minimal' | 'magazine' | 'corporate' | 'dark-luxury' | 'startup';
 type SectionId = 'strategy' | 'visual' | 'usage' | 'voice';
 
 const SECTIONS: { id: SectionId; label: string; desc: string }[] = [
@@ -25,10 +25,13 @@ const SECTIONS: { id: SectionId; label: string; desc: string }[] = [
   { id: 'voice', label: 'Voice & Messaging', desc: 'Tagline, pitch, sample copy, vocabulary' },
 ];
 
-const TEMPLATES: { id: TemplateId; label: string; desc: string }[] = [
+const TEMPLATES: { id: TemplateId; label: string; desc: string; badge?: string }[] = [
   { id: 'editorial', label: 'Editorial Swiss', desc: 'Calm, structured, magazine-grade. Long-form, considered.' },
   { id: 'minimal', label: 'Modern Minimal', desc: 'Crisp, bullet-led, scannable. Every line earns its place.' },
   { id: 'magazine', label: 'Bold Magazine', desc: 'Confident, expressive, brand-led storytelling.' },
+  { id: 'corporate', label: 'Corporate Report', desc: 'Formal, trustworthy, investor-ready. Professional serif layout.', badge: 'New' },
+  { id: 'dark-luxury', label: 'Dark Luxury', desc: 'High-contrast dark pages, gold accents. Premium & exclusive.', badge: 'New' },
+  { id: 'startup', label: 'Startup Bold', desc: 'Vibrant, energetic, gradient-accented. Built to disrupt.', badge: 'New' },
 ];
 
 // BrandGuideContent type is imported from BrandGuidePDF.tsx
@@ -83,6 +86,15 @@ interface SavedConfig {
   template: TemplateId;
   conceptId?: string;
 }
+
+const TEMPLATE_FONT_DEFAULTS: Record<TemplateId, { display: string; body: string }> = {
+  editorial: { display: 'Playfair Display', body: 'Helvetica' },
+  minimal: { display: 'Helvetica', body: 'Helvetica' },
+  magazine: { display: 'Archivo Black', body: 'Helvetica' },
+  corporate: { display: 'Merriweather', body: 'Source Sans Pro' },
+  'dark-luxury': { display: 'Cormorant Garamond', body: 'Montserrat' },
+  startup: { display: 'Space Grotesk', body: 'Inter' },
+};
 
 function loadConfig(): SavedConfig | null {
   try {
@@ -291,11 +303,10 @@ export function BrandGuide({ projectId }: BrandGuideProps) {
       const name = String(guide?.cover?.brand_name || 'brand').replace(/\s+/g, '-').toLowerCase();
       
       // Register fonts dynamically
-      const tpl = guide.template || 'editorial';
-      const displayFont = guide.visual?.typography?.display || (
-        tpl === 'editorial' ? 'Playfair Display' : tpl === 'magazine' ? 'Archivo Black' : 'Helvetica'
-      );
-      const bodyFont = guide.visual?.typography?.body || 'Helvetica';
+      const tpl = (guide.template || 'editorial') as TemplateId;
+      const fontDefaults = TEMPLATE_FONT_DEFAULTS[tpl] || TEMPLATE_FONT_DEFAULTS.editorial;
+      const displayFont = guide.visual?.typography?.display || fontDefaults.display;
+      const bodyFont = guide.visual?.typography?.body || fontDefaults.body;
 
       await registerGoogleFont(displayFont);
       await registerGoogleFont(bodyFont);
@@ -504,9 +515,14 @@ export function BrandGuide({ projectId }: BrandGuideProps) {
                   type="button"
                   key={t.id}
                   onClick={() => setTemplate(t.id)}
-                  className={`text-left border p-3 transition-colors ${active ? 'border-foreground bg-foreground text-background' : 'border-border hover:border-foreground/40'}`}
+                  className={`text-left border p-3 transition-colors relative ${active ? 'border-foreground bg-foreground text-background' : 'border-border hover:border-foreground/40'}`}
                 >
-                  <p className="text-xs font-bold">{t.label}</p>
+                  {t.badge && (
+                    <span className={`absolute top-2 right-2 text-[8px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-sm ${
+                      active ? 'bg-background/20 text-background' : 'bg-foreground text-background'
+                    }`}>{t.badge}</span>
+                  )}
+                  <p className="text-xs font-bold pr-8">{t.label}</p>
                   <p className={`text-[10px] leading-snug mt-0.5 ${active ? 'text-background/80' : 'text-muted-foreground'}`}>{t.desc}</p>
                 </button>
               );
@@ -569,57 +585,130 @@ export function BrandGuide({ projectId }: BrandGuideProps) {
 function TemplatePreview({
   template, brandName, sections,
 }: { template: TemplateId; brandName: string; sections: Set<SectionId> }) {
-  const accent = template === 'magazine' ? '#e8472b' : '#0a0a0a';
-
-  const sectionHeader = (label: string): React.CSSProperties =>
-    template === 'minimal'
-      ? { fontSize: '7px', letterSpacing: '0.3em', textTransform: 'uppercase', color: '#0a0a0a', fontWeight: 700, borderBottom: '1px solid #d4d4d4', paddingBottom: '4px', marginBottom: '10px' }
-      : template === 'magazine'
-      ? { fontSize: '7px', letterSpacing: '0.32em', textTransform: 'uppercase', color: '#fff', backgroundColor: accent, fontWeight: 900, padding: '5px 8px', marginBottom: '10px' }
-      : { fontSize: '7px', letterSpacing: '0.3em', textTransform: 'uppercase', color: '#0a0a0a', fontWeight: 800, borderBottom: '1.5px solid #0a0a0a', paddingBottom: '4px', marginBottom: '10px' };
+  const cfg: Record<TemplateId, { accent: string; pageBg: string; ink: string; headerStyle: React.CSSProperties }> = {
+    editorial: {
+      accent: '#0a0a0a', pageBg: '#fff', ink: '#0a0a0a',
+      headerStyle: { fontSize: '7px', letterSpacing: '0.3em', textTransform: 'uppercase', color: '#0a0a0a', fontWeight: 800, borderBottom: '1.5px solid #0a0a0a', paddingBottom: '4px', marginBottom: '10px' },
+    },
+    minimal: {
+      accent: '#0a0a0a', pageBg: '#fff', ink: '#0a0a0a',
+      headerStyle: { fontSize: '7px', letterSpacing: '0.3em', textTransform: 'uppercase', color: '#0a0a0a', fontWeight: 700, borderBottom: '1px solid #d4d4d4', paddingBottom: '4px', marginBottom: '10px' },
+    },
+    magazine: {
+      accent: '#e8472b', pageBg: '#0a0a0a', ink: '#fff',
+      headerStyle: { fontSize: '7px', letterSpacing: '0.32em', textTransform: 'uppercase', color: '#fff', backgroundColor: '#e8472b', fontWeight: 900, padding: '5px 8px', marginBottom: '10px' },
+    },
+    corporate: {
+      accent: '#1e3a6e', pageBg: '#f8f9fb', ink: '#1a2235',
+      headerStyle: { fontSize: '7px', letterSpacing: '0.28em', textTransform: 'uppercase', color: '#1e3a6e', fontWeight: 700, borderLeft: '2px solid #1e3a6e', paddingLeft: '6px', marginBottom: '10px' },
+    },
+    'dark-luxury': {
+      accent: '#c9a84c', pageBg: '#0d0d0d', ink: '#f5ead0',
+      headerStyle: { fontSize: '7px', letterSpacing: '0.5em', textTransform: 'uppercase', color: '#c9a84c', fontWeight: 400, borderBottom: '0.5px solid #c9a84c55', paddingBottom: '4px', marginBottom: '10px' },
+    },
+    startup: {
+      accent: '#6c47ff', pageBg: '#fff', ink: '#0f0f0f',
+      headerStyle: { fontSize: '7px', letterSpacing: '0.22em', textTransform: 'uppercase', color: '#6c47ff', fontWeight: 800, backgroundColor: '#6c47ff15', padding: '4px 6px', marginBottom: '10px' },
+    },
+  };
+  const { accent, pageBg, ink, headerStyle } = cfg[template];
 
   // mini A4 landscape page (297x210 → ~240x170)
   const Page: React.FC<{ children: React.ReactNode }> = ({ children }) => (
     <div style={{
-      width: '240px', height: '170px', backgroundColor: '#fff',
+      width: '240px', height: '170px', backgroundColor: pageBg,
       boxShadow: '0 1px 0 rgba(0,0,0,0.08), 0 8px 24px -8px rgba(0,0,0,0.18)',
       padding: '12px 16px', boxSizing: 'border-box', overflow: 'hidden',
-      fontFamily: 'Helvetica, Arial, sans-serif', color: '#0a0a0a',
+      fontFamily: 'Helvetica, Arial, sans-serif', color: ink,
       position: 'relative', flexShrink: 0,
     }}>{children}</div>
   );
 
-  const dim = '#d4d4d4';
+  const dim = template === 'dark-luxury' ? '#444' : template === 'magazine' ? '#444' : '#d4d4d4';
   const line = (w: string, c = dim, h = '3px', mt = '4px') => (
     <div style={{ width: w, height: h, backgroundColor: c, marginTop: mt }} />
   );
+
+  const CoverPage = () => {
+    if (template === 'corporate') return (
+      <Page>
+        <div style={{ position: 'absolute', top: 0, left: 0, width: '4px', bottom: 0, backgroundColor: accent }} />
+        <div style={{ paddingLeft: '10px' }}>
+          <p style={{ fontSize: '5px', letterSpacing: '0.3em', textTransform: 'uppercase', color: accent, fontWeight: 700, margin: '0 0 10px' }}>Brand Identity Guidelines</p>
+          <p style={{ fontSize: '18px', fontWeight: 700, margin: 0, lineHeight: 1.0, color: ink }}>
+            {brandName.length > 14 ? brandName.slice(0, 14) + '…' : brandName}
+          </p>
+          <p style={{ fontSize: '6px', color: ink, opacity: 0.5, margin: '4px 0 0' }}>Identity · Voice · Usage</p>
+          <div style={{ position: 'absolute', bottom: '12px', left: '26px', right: '16px', borderTop: `1px solid ${accent}44`, paddingTop: '5px', display: 'flex', gap: '16px' }}>
+            {['Version', 'Issued', 'By'].map(l => <div key={l}><p style={{ fontSize: '4px', letterSpacing: '0.15em', textTransform: 'uppercase', color: '#888', margin: '0 0 2px' }}>{l}</p><p style={{ fontSize: '6px', fontWeight: 700, color: accent, margin: 0 }}>—</p></div>)}
+          </div>
+        </div>
+      </Page>
+    );
+    if (template === 'dark-luxury') return (
+      <Page>
+        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '1px', backgroundColor: accent }} />
+        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: '1px', backgroundColor: accent }} />
+        <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', height: '100%', padding: '0 8px' }}>
+          <p style={{ fontSize: '5px', letterSpacing: '0.5em', textTransform: 'uppercase', color: accent, margin: '0 0 14px', opacity: 0.9 }}>Brand Identity System</p>
+          <p style={{ fontSize: '20px', fontWeight: 300, margin: 0, letterSpacing: '2px', lineHeight: 0.95, color: '#f5ead0' }}>
+            {brandName.length > 14 ? brandName.slice(0, 14) + '…' : brandName}
+          </p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '18px' }}>
+            <div style={{ height: '1px', width: '16px', backgroundColor: accent }} />
+            <p style={{ fontSize: '5px', letterSpacing: '0.3em', textTransform: 'uppercase', color: accent, margin: 0, opacity: 0.7 }}>v1.0 · 2025</p>
+          </div>
+        </div>
+      </Page>
+    );
+    if (template === 'startup') return (
+      <Page>
+        <div style={{ position: 'absolute', top: 0, right: 0, width: '72px', bottom: 0, backgroundColor: accent }} />
+        <div style={{ position: 'absolute', top: '20px', right: '10px', width: '32px', height: '32px', borderRadius: '50%', backgroundColor: '#8b6cff', opacity: 0.4 }} />
+        <div style={{ position: 'relative', zIndex: 1, paddingRight: '80px' }}>
+          <p style={{ fontSize: '5px', letterSpacing: '0.3em', textTransform: 'uppercase', color: accent, fontWeight: 800, margin: '0 0 12px' }}>Brand Guidelines</p>
+          <p style={{ fontSize: '18px', fontWeight: 800, margin: 0, lineHeight: 0.92, color: '#0f0f0f' }}>
+            {brandName.length > 12 ? brandName.slice(0, 12) + '…' : brandName}
+          </p>
+          <p style={{ fontSize: '6px', color: '#444', margin: '5px 0 0', lineHeight: 1.4 }}>Identity · Voice · Usage</p>
+          <div style={{ display: 'flex', gap: '6px', marginTop: '14px' }}>
+            <div style={{ padding: '3px 8px', backgroundColor: accent }}><p style={{ fontSize: '5px', color: '#fff', fontWeight: 700, margin: 0 }}>v1.0</p></div>
+          </div>
+        </div>
+      </Page>
+    );
+    // Default: editorial / minimal / magazine
+    return (
+      <Page>
+        <p style={{ fontSize: '6px', letterSpacing: '0.28em', textTransform: 'uppercase', color: template === 'magazine' ? '#ffffff88' : '#8a8a8a', fontWeight: 700, margin: 0 }}>Brand Style Guide</p>
+        <div style={{ height: template === 'magazine' ? '3px' : '1.5px', backgroundColor: accent, width: template === 'magazine' ? '36px' : '20px', margin: '6px 0 14px' }} />
+        <div style={{ position: 'absolute', top: '50%', left: '16px', right: '16px', transform: 'translateY(-50%)' }}>
+          <p style={{ fontSize: '20px', fontWeight: 900, margin: 0, letterSpacing: '-0.6px', lineHeight: 0.95 }}>
+            {brandName.length > 14 ? brandName.slice(0, 14) + '…' : brandName}
+          </p>
+          <p style={{ fontSize: '7px', color: template === 'magazine' ? '#ffffff88' : '#555', margin: '4px 0 0', fontWeight: 300 }}>Identity · Voice · Usage</p>
+        </div>
+        <div style={{ position: 'absolute', bottom: '14px', left: '16px', right: '16px', borderTop: `1px solid ${template === 'magazine' ? '#ffffff22' : '#e5e5e5'}`, paddingTop: '6px', display: 'flex', justifyContent: 'space-between' }}>
+          <span style={{ fontSize: '5px', letterSpacing: '0.2em', textTransform: 'uppercase', color: template === 'magazine' ? '#ffffff66' : '#999' }}>v1.0</span>
+          <span style={{ fontSize: '5px', letterSpacing: '0.2em', textTransform: 'uppercase', color: template === 'magazine' ? '#ffffff66' : '#999' }}>01</span>
+        </div>
+      </Page>
+    );
+  };
 
   return (
     <div className="border border-border bg-muted/30 p-4 overflow-x-auto">
       <div className="flex gap-4 min-w-min">
         {/* Cover */}
-        <Page>
-          <p style={{ fontSize: '6px', letterSpacing: '0.28em', textTransform: 'uppercase', color: '#8a8a8a', fontWeight: 700, margin: 0 }}>Brand Style Guide</p>
-          <div style={{ height: template === 'magazine' ? '3px' : '1.5px', backgroundColor: accent, width: template === 'magazine' ? '36px' : '20px', margin: '6px 0 14px' }} />
-          <div style={{ position: 'absolute', top: '50%', left: '16px', right: '16px', transform: 'translateY(-50%)' }}>
-            <p style={{ fontSize: '20px', fontWeight: 900, margin: 0, letterSpacing: '-0.6px', lineHeight: 0.95 }}>
-              {brandName.length > 14 ? brandName.slice(0, 14) + '…' : brandName}
-            </p>
-            <p style={{ fontSize: '7px', color: '#555', margin: '4px 0 0', fontWeight: 300 }}>Identity · Voice · Usage</p>
-          </div>
-          <div style={{ position: 'absolute', bottom: '14px', left: '16px', right: '16px', borderTop: '1px solid #e5e5e5', paddingTop: '6px', display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: '5px', letterSpacing: '0.2em', textTransform: 'uppercase', color: '#999' }}>v1.0</span>
-            <span style={{ fontSize: '5px', letterSpacing: '0.2em', textTransform: 'uppercase', color: '#999' }}>01</span>
-          </div>
-        </Page>
+        <CoverPage />
 
         {/* Strategy */}
         {sections.has('strategy') && (
           <Page>
-            <div style={sectionHeader('Strategy')}>Brand Strategy</div>
+            <div style={headerStyle}>Brand Strategy</div>
             {['Mission', 'Vision', 'Positioning'].map((l, i) => (
               <div key={i} style={{ marginBottom: '10px' }}>
-                <p style={{ fontSize: '5px', letterSpacing: '0.22em', textTransform: 'uppercase', color: '#999', fontWeight: 700, margin: 0 }}>{l}</p>
+                <p style={{ fontSize: '5px', letterSpacing: '0.22em', textTransform: 'uppercase', color: template === 'dark-luxury' ? '#c9a84c99' : template === 'magazine' ? '#ffffff77' : '#999', fontWeight: 700, margin: 0 }}>{l}</p>
                 {line('100%')}{line('92%')}{line('60%')}
               </div>
             ))}
@@ -629,38 +718,34 @@ function TemplatePreview({
         {/* Visual */}
         {sections.has('visual') && (
           <Page>
-            <div style={sectionHeader('Visual')}>Visual Identity</div>
-            <div style={{ width: '60px', height: '60px', border: '1px solid #ececec', backgroundColor: '#fafafa', marginBottom: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <div style={{ width: '32px', height: '32px', backgroundColor: '#0a0a0a' }} />
+            <div style={headerStyle}>Visual Identity</div>
+            <div style={{ width: '60px', height: '60px', border: `1px solid ${template === 'dark-luxury' ? '#333' : '#ececec'}`, backgroundColor: template === 'dark-luxury' ? '#1a1a1a' : '#fafafa', marginBottom: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <div style={{ width: '32px', height: '32px', backgroundColor: template === 'dark-luxury' ? '#c9a84c' : '#0a0a0a' }} />
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '4px', marginBottom: '8px' }}>
               <div style={{ aspectRatio: '1', backgroundColor: accent }} />
-              <div style={{ aspectRatio: '1', backgroundColor: '#0a0a0a' }} />
+              <div style={{ aspectRatio: '1', backgroundColor: ink }} />
               <div style={{ aspectRatio: '1', backgroundColor: '#888' }} />
-              <div style={{ aspectRatio: '1', backgroundColor: '#e5e5e5' }} />
+              <div style={{ aspectRatio: '1', backgroundColor: template === 'dark-luxury' ? '#222' : '#e5e5e5' }} />
             </div>
-            <p style={{ fontSize: '14px', fontWeight: 800, margin: '4px 0 0', letterSpacing: '-0.3px' }}>Aa</p>
-            <p style={{ fontSize: '8px', fontWeight: 400, margin: 0 }}>Body sample</p>
+            <p style={{ fontSize: '14px', fontWeight: 800, margin: '4px 0 0', letterSpacing: '-0.3px', color: ink }}>Aa</p>
+            <p style={{ fontSize: '8px', fontWeight: 400, margin: 0, color: ink, opacity: 0.6 }}>Body sample</p>
           </Page>
         )}
 
         {/* Usage */}
         {sections.has('usage') && (
           <Page>
-            <div style={sectionHeader('Usage')}>Usage Guidelines</div>
+            <div style={headerStyle}>Usage Guidelines</div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
-              <div style={{ border: '1px solid #ececec', padding: '6px' }}>
-                <p style={{ fontSize: '5px', fontWeight: 700, letterSpacing: '0.22em', textTransform: 'uppercase', margin: 0, color: '#0a0a0a' }}>Do's</p>
-                {line('100%', '#0a0a0a')}{line('80%', '#0a0a0a')}{line('70%', '#0a0a0a')}
+              <div style={{ border: `1px solid ${template === 'dark-luxury' ? '#333' : '#ececec'}`, padding: '6px' }}>
+                <p style={{ fontSize: '5px', fontWeight: 700, letterSpacing: '0.22em', textTransform: 'uppercase', margin: 0, color: ink }}>Do's</p>
+                {line('100%', accent)}{line('80%', accent)}{line('70%', accent)}
               </div>
-              <div style={{ border: '1px solid #ececec', padding: '6px', backgroundColor: '#fafafa' }}>
-                <p style={{ fontSize: '5px', fontWeight: 700, letterSpacing: '0.22em', textTransform: 'uppercase', margin: 0, color: '#0a0a0a' }}>Don'ts</p>
+              <div style={{ border: `1px solid ${template === 'dark-luxury' ? '#333' : '#ececec'}`, padding: '6px', backgroundColor: template === 'dark-luxury' ? '#1a1a1a' : '#fafafa' }}>
+                <p style={{ fontSize: '5px', fontWeight: 700, letterSpacing: '0.22em', textTransform: 'uppercase', margin: 0, color: ink }}>Don'ts</p>
                 {line('100%')}{line('70%')}{line('85%')}
               </div>
-            </div>
-            <div style={{ marginTop: '10px' }}>
-              <p style={{ fontSize: '5px', letterSpacing: '0.22em', textTransform: 'uppercase', color: '#999', fontWeight: 700, margin: 0 }}>Clear Space</p>
-              {line('100%')}{line('80%')}
             </div>
           </Page>
         )}
@@ -668,10 +753,10 @@ function TemplatePreview({
         {/* Voice */}
         {sections.has('voice') && (
           <Page>
-            <div style={sectionHeader('Voice')}>Voice & Messaging</div>
-            <p style={{ fontSize: '5px', letterSpacing: '0.22em', textTransform: 'uppercase', color: '#999', fontWeight: 700, margin: 0 }}>Tagline</p>
-            <p style={{ fontSize: '11px', fontWeight: 700, margin: '2px 0 10px', lineHeight: 1.2 }}>Bold words.<br/>Bigger ideas.</p>
-            <p style={{ fontSize: '5px', letterSpacing: '0.22em', textTransform: 'uppercase', color: '#999', fontWeight: 700, margin: 0 }}>Elevator</p>
+            <div style={headerStyle}>Voice & Messaging</div>
+            <p style={{ fontSize: '5px', letterSpacing: '0.22em', textTransform: 'uppercase', color: template === 'dark-luxury' ? '#c9a84c99' : '#999', fontWeight: 700, margin: 0 }}>Tagline</p>
+            <p style={{ fontSize: '11px', fontWeight: 700, margin: '2px 0 10px', lineHeight: 1.2, color: ink }}>Bold words.<br/>Bigger ideas.</p>
+            <p style={{ fontSize: '5px', letterSpacing: '0.22em', textTransform: 'uppercase', color: template === 'dark-luxury' ? '#c9a84c99' : '#999', fontWeight: 700, margin: 0 }}>Elevator</p>
             {line('100%')}{line('95%')}{line('88%')}{line('60%')}
           </Page>
         )}
@@ -682,6 +767,7 @@ function TemplatePreview({
     </div>
   );
 }
+
 
 
 
