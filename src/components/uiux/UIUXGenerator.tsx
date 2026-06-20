@@ -172,10 +172,13 @@ export function UIUXGenerator({ projectId, onNavigate }: { projectId: string; on
         .limit(1)
         .maybeSingle();
 
+      const colors = latestConcept?.colors as any[];
+      const typography = latestConcept?.typography as any;
+
       const visualContext = latestConcept ? `
 Visual Identity Reference:
-- Colors: ${latestConcept.colors?.map((c: any) => c.name + ' (' + c.hex + ')').join(', ') || 'N/A'}
-- Typography: Display - ${latestConcept.typography?.display || 'N/A'}, Body - ${latestConcept.typography?.body || 'N/A'}
+- Colors: ${colors?.map((c: any) => c.name + ' (' + c.hex + ')').join(', ') || 'N/A'}
+- Typography: Display - ${typography?.display || 'N/A'}, Body - ${typography?.body || 'N/A'}
 - Visual Theme: ${latestConcept.title || ''} - ${latestConcept.description || ''}
 ` : 'Visual Identity Reference: Not yet defined.';
 
