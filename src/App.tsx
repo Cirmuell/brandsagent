@@ -9,6 +9,7 @@ import { Loader2 } from "lucide-react";
 
 import Index from "./pages/Index";
 import AuthPage from "./pages/Auth";
+import LandingPage from "./pages/Landing";
 import AdminDashboard from "./pages/AdminDashboard";
 import Onboarding from "./pages/Onboarding";
 import AcceptInvite from "./pages/AcceptInvite";
@@ -111,6 +112,7 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <Routes>
+          <Route path="/welcome" element={<LandingPage />} />
           <Route path="/auth" element={<AuthPage />} />
           <Route path="/onboarding" element={<Onboarding />} />
           <Route path="/invite" element={<AcceptInvite />} />
