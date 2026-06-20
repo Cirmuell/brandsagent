@@ -543,7 +543,16 @@ export function BrandGuide({ projectId, onNavigate }: BrandGuideProps) {
         </div>
       </div>
 
-      {guide && <GeneratedGuidePreview guide={guide} />}
+      {guide && (
+        <>
+          <GeneratedGuidePreview guide={guide} />
+          {onNavigate && (
+            <div className="flex justify-end pt-4">
+              <NextStepPill current="guide" onNavigate={onNavigate} />
+            </div>
+          )}
+        </>
+      )}
 
       {/* Hidden PDF render target */}
       {guide && <div ref={guideRef} style={{ display: 'none' }}><ErrorBoundary fallback={null}><GuidePdfPages guide={guide} /></ErrorBoundary></div>}
@@ -742,12 +751,6 @@ function TemplatePreview({
         Approximate preview of the chosen template — actual output uses your brand's real content.
       </p>
 
-      {/* Next Step pill */}
-      {guide && onNavigate && (
-        <div className="flex justify-end pt-4">
-          <NextStepPill current="guide" onNavigate={onNavigate} />
-        </div>
-      )}
     </div>
   );
 }
