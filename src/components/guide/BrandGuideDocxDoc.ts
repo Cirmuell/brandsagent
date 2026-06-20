@@ -93,7 +93,7 @@ export const generateBrandGuideDocx = async (
           new TextRun({
             text: `“${tagline}”`,
             size: 28, // 14pt
-            italic: true,
+            italics: true,
             color: "444444",
           }),
         ],
@@ -155,7 +155,7 @@ export const generateBrandGuideDocx = async (
           text: "Prepared with BrandsAgent",
           size: 18,
           color: "999999",
-          italic: true,
+          italics: true,
         }),
       ],
     })
@@ -230,7 +230,7 @@ export const generateBrandGuideDocx = async (
             new TextRun({
               text: `“${s.brand_promise}”`,
               size: 24,
-              italic: true,
+              italics: true,
               color: "111111",
             }),
           ],
@@ -393,7 +393,7 @@ export const generateBrandGuideDocx = async (
             new TextRun({
               text: `Design Rationale: ${logo.rationale}`,
               size: 20,
-              italic: true,
+              italics: true,
               color: "555555",
             }),
           ],
@@ -663,7 +663,7 @@ export const generateBrandGuideDocx = async (
       children.push(
         new Paragraph({
           spacing: { after: 200 },
-          children: [new TextRun({ text: t.rationale, size: 22, italic: true })],
+          children: [new TextRun({ text: t.rationale, size: 22, italics: true })],
         })
       );
     }
@@ -723,7 +723,7 @@ export const generateBrandGuideDocx = async (
               text: `“${v.tagline}”`,
               size: 28,
               bold: true,
-              italic: true,
+              italics: true,
               color: "111111",
             }),
           ],
