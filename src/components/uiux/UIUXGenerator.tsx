@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Loader2, Sparkles, Copy, Check, Palette, Type, Sliders, Eye, Code, Sun, Moon, Info, Settings, FileText, Terminal, CheckSquare, ListTodo } from 'lucide-react';
+import { Loader2, Sparkles, Copy, Check, Palette, Type, Sliders, Eye, Code, Sun, Moon, Info, Settings, FileText, Terminal, CheckSquare, ListTodo, RefreshCw } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { getCustomProviderParams } from '@/components/settings/AIProviderSettings';
 import { cn } from '@/lib/utils';
@@ -97,13 +97,14 @@ export function UIUXGenerator({ projectId }: { projectId: string }) {
     const typo = preferredConcept.typography || {};
     
     // Find colors by role
-    const primaryObj = colors.find(c => c.role?.toLowerCase() === 'primary' || c.role?.toLowerCase() === 'dominant');
-    const secondaryObj = colors.find(c => c.role?.toLowerCase() === 'secondary' || c.role?.toLowerCase() === 'subdominant');
-    const accentObj = colors.find(c => c.role?.toLowerCase() === 'accent');
+    const primaryObj = colors.find(c => c?.role?.toLowerCase() === 'primary' || c?.role?.toLowerCase() === 'dominant');
+    const secondaryObj = colors.find(c => c?.role?.toLowerCase() === 'secondary' || c?.role?.toLowerCase() === 'subdominant');
+    const accentObj = colors.find(c => c?.role?.toLowerCase() === 'accent');
     
     const newPrimary = primaryObj?.hex || colors[0]?.hex || primaryColor;
     const newSecondary = secondaryObj?.hex || colors[1]?.hex || secondaryColor;
     const newAccent = accentObj?.hex || colors[2]?.hex || accentColor;
+
     
     setPrimaryColor(newPrimary);
     setSecondaryColor(newSecondary);
@@ -287,15 +288,15 @@ Include the following sections in clean Markdown format:
       setResult(data);
       
       // Seed the design token customizer
-      setPrimaryColor(data.color_tokens?.primary || '#0f172a');
-      setSecondaryColor(data.color_tokens?.secondary || '#f1f5f9');
-      setAccentColor(data.color_tokens?.accent || '#3b82f6');
-      setBorderRadius(data.border_radius || '8px');
-      setShadowStyle(data.shadow_style || '0 4px 6px -1px rgba(0,0,0,0.1)');
-      setHeaderFont(data.typography_tokens?.header_font || 'Outfit');
-      setBodyFont(data.typography_tokens?.body_font || 'Inter');
-      setBaseSize(data.typography_tokens?.base_size || '16px');
-      setScaleRatio(data.typography_tokens?.scale_ratio || '1.25');
+      setPrimaryColor(data?.color_tokens?.primary || '#0f172a');
+      setSecondaryColor(data?.color_tokens?.secondary || '#f1f5f9');
+      setAccentColor(data?.color_tokens?.accent || '#3b82f6');
+      setBorderRadius(data?.border_radius || '8px');
+      setShadowStyle(data?.shadow_style || '0 4px 6px -1px rgba(0,0,0,0.1)');
+      setHeaderFont(data?.typography_tokens?.header_font || 'Outfit');
+      setBodyFont(data?.typography_tokens?.body_font || 'Inter');
+      setBaseSize(data?.typography_tokens?.base_size || '16px');
+      setScaleRatio(data?.typography_tokens?.scale_ratio || '1.25');
 
       toast({ title: 'UI Config Generated', description: 'Design tokens successfully parsed.' });
     } catch (err: any) {
@@ -907,7 +908,7 @@ module.exports = {
                           <div className="flex-1 flex flex-col justify-between space-y-4">
                             <div className="flex items-center justify-between border-b border-border pb-3">
                               <h4 className="text-xs font-bold uppercase tracking-wider text-primary">
-                                {DOC_TYPES.find(d => d.id === activeDocType)?.label} Draft Spec
+                                {DOC_TYPES.find(d => d.id === activeDocType)?.label || 'Document'} Draft Spec
                               </h4>
                               <div className="flex gap-2">
                                 <Button 
@@ -946,10 +947,10 @@ module.exports = {
                               })()}
                             </div>
                             <h4 className="text-xs font-bold text-foreground/80 mb-1">
-                              Generate {DOC_TYPES.find(d => d.id === activeDocType)?.label} Spec
+                              Generate {DOC_TYPES.find(d => d.id === activeDocType)?.label || 'Document'} Spec
                             </h4>
                             <p className="text-[10px] text-muted-foreground max-w-xs mb-5">
-                              Build a tailored {DOC_TYPES.find(d => d.id === activeDocType)?.desc.toLowerCase()} spec aligned to this strategy's tone and archetypes.
+                              Build a tailored {DOC_TYPES.find(d => d.id === activeDocType)?.desc?.toLowerCase() || 'document'} spec aligned to this strategy's tone and archetypes.
                             </p>
                             <Button 
                               onClick={() => handleGenerateDoc(activeDocType)} 
