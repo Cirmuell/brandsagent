@@ -14,6 +14,7 @@ import type { GeneratedVisuals, LoadingPhase } from './types';
 
 interface ConceptGenerationProps {
   projectId: string;
+  onNavigate?: (tab: string) => void;
 }
 
 interface SavedConcept {
@@ -47,7 +48,7 @@ interface BatchGroup {
   concepts: SavedConcept[];
 }
 
-export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
+export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationProps) {
   const [phase, setPhase] = useState<LoadingPhase>('idle');
   const [visuals, setVisuals] = useState<GeneratedVisuals | null>(null);
   const [savedConcepts, setSavedConcepts] = useState<SavedConcept[]>([]);
@@ -472,6 +473,15 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
   };
 
   const generate = async () => {
+    if (strategies.length === 0 || !selectedStrategyId) {
+      toast({
+        title: 'Strategy Required',
+        description: 'You need to create a Brand Strategy first before generating design concepts.',
+        variant: 'destructive',
+      });
+      onNavigate?.('strategy');
+      return;
+    }
     setPhase('fetching-strategy');
     try {
       await delay(800);

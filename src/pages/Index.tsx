@@ -234,7 +234,7 @@ export default function Index() {
 
         {!showStrategiesList && !showBrandScore && activeTab === 'studio' && projectId && (
           <div className="animate-fade-in-up opacity-0" style={{ animationFillMode: 'forwards' }}>
-            <DesignStudio projectId={projectId} />
+            <DesignStudio projectId={projectId} onNavigate={handleNavigate} />
           </div>
         )}
 

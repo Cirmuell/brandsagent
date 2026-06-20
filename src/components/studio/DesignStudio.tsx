@@ -3,9 +3,10 @@ import { ConceptGeneration } from './ConceptGeneration';
 
 interface DesignStudioProps {
   projectId: string;
+  onNavigate?: (tab: string) => void;
 }
 
-export function DesignStudio({ projectId }: DesignStudioProps) {
+export function DesignStudio({ projectId, onNavigate }: DesignStudioProps) {
   return (
     <div className="space-y-6">
       <div>
@@ -14,7 +15,7 @@ export function DesignStudio({ projectId }: DesignStudioProps) {
           AI-powered visual identity generation
         </p>
       </div>
-      <ConceptGeneration projectId={projectId} />
+      <ConceptGeneration projectId={projectId} onNavigate={onNavigate} />
     </div>
   );
 }
