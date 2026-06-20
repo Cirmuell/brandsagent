@@ -10,6 +10,7 @@ import { Sparkles, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { getCustomProviderParams } from '@/components/settings/AIProviderSettings';
+import { NextStepPill } from '@/components/WorkflowBreadcrumb';
 
 const ARCHETYPES = [
   'Innocent', 'Sage', 'Explorer', 'Outlaw', 'Magician', 'Hero',
@@ -41,8 +42,8 @@ export interface StrategyEditorRef {
   applyData: (fields: any) => void;
 }
 
-export const StrategyEditor = forwardRef<StrategyEditorRef, { projectId: string; loadStrategyId?: string | null; onCreated?: (id: string) => void }>(
-  ({ projectId, loadStrategyId, onCreated }, ref) => {
+export const StrategyEditor = forwardRef<StrategyEditorRef, { projectId: string; loadStrategyId?: string | null; onCreated?: (id: string) => void; onNavigate?: (tab: string) => void }>(
+  ({ projectId, loadStrategyId, onCreated, onNavigate }, ref) => {
   const { data, updateField, saveToDb, status } = useStrategySync(projectId, loadStrategyId);
   const [generating, setGenerating] = useState(false);
   const [aiSuggestions, setAiSuggestions] = useState<any>(null);
@@ -447,11 +448,16 @@ export const StrategyEditor = forwardRef<StrategyEditorRef, { projectId: string;
         </div>
       )}
 
-      {/* Manual Save Button */}
-      <div className="pt-8 border-t border-border flex justify-end">
+      {/* Save + Next Step */}
+      <div className="pt-8 border-t border-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          {status === 'saved' && onNavigate && (
+            <NextStepPill current="strategy" onNavigate={onNavigate} />
+          )}
+        </div>
         <Button onClick={saveToDb} size="lg" className="w-full sm:w-auto px-8 shadow-lg justify-center">
           {status === 'saving' ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-          Save Strategy
+          {status === 'saved' ? 'Saved ✓' : 'Save Strategy'}
         </Button>
       </div>
 

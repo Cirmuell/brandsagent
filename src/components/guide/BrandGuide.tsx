@@ -3,15 +3,18 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Download, Loader2, Sparkles, FileText, Wand2 } from 'lucide-react';
+import { Download, Loader2, Sparkles, FileText, Wand2, Target } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { GuidePdfPages, type BrandGuideContent } from './BrandGuidePDF';
 import { getCustomProviderParams, getFallbackProviderParams } from '@/components/settings/AIProviderSettings';
 import { registerGoogleFont, prefetchImageToDataUrl } from '@/utils/pdfUtils';
+import { EmptyState } from '@/components/EmptyState';
+import { WorkflowBreadcrumb, NextStepPill } from '@/components/WorkflowBreadcrumb';
 
 
 interface BrandGuideProps {
   projectId: string;
+  onNavigate?: (tab: string) => void;
 }
 
 type TemplateId = 'editorial' | 'minimal' | 'magazine' | 'corporate' | 'dark-luxury' | 'startup';
@@ -105,7 +108,7 @@ function saveConfig(c: SavedConfig) {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(c)); } catch {}
 }
 
-export function BrandGuide({ projectId }: BrandGuideProps) {
+export function BrandGuide({ projectId, onNavigate }: BrandGuideProps) {
   const initial = loadConfig();
   const [guide, setGuide] = useState<BrandGuideContent | null>(null);
   const [loading, setLoading] = useState(false);
@@ -361,6 +364,12 @@ export function BrandGuide({ projectId }: BrandGuideProps) {
 
   return (
     <div className="space-y-6">
+      {onNavigate && (
+        <div className="mb-2">
+          <WorkflowBreadcrumb current="guide" onNavigate={onNavigate} />
+        </div>
+      )}
+
       <div className="p-4 border border-dashed border-destructive bg-destructive/10 text-xs rounded space-y-2">
         <div className="flex items-center justify-between">
           <span className="font-bold text-destructive">Debug Mode: Edge Function Error Logs</span>
@@ -375,26 +384,34 @@ export function BrandGuide({ projectId }: BrandGuideProps) {
         )}
       </div>
 
-      <div>
-        <h2 className="text-xl font-black tracking-tight">Brand Style Guide</h2>
-        <p className="text-xs text-muted-foreground uppercase tracking-[0.2em] mt-1">
-          Comprehensive brand identity document
-        </p>
-      </div>
-
-      <div className="border border-border p-6 space-y-6">
-        <div className="flex items-start gap-3">
-          <div className="w-10 h-10 bg-foreground text-background flex items-center justify-center shrink-0">
-            <FileText className="h-5 w-5" />
-          </div>
-          <div className="flex-1">
-            <h3 className="font-bold text-sm">Configure & Generate</h3>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Choose the brand, the sections to include, and the output template.
+      {brands.length === 0 ? (
+        <EmptyState
+          icon={Target}
+          title="No brand strategy found"
+          description="Your brand guide compiles strategy and visual identity into a shareable document. Create your strategy first."
+          action={{ label: 'Create Brand Strategy', onClick: () => onNavigate?.('strategy') }}
+        />
+      ) : (
+        <>
+          <div>
+            <h2 className="text-xl font-black tracking-tight">Brand Style Guide</h2>
+            <p className="text-xs text-muted-foreground uppercase tracking-[0.2em] mt-1">
+              Comprehensive brand identity document
             </p>
           </div>
-        </div>
 
+          <div className="border border-border p-6 space-y-6">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 bg-foreground text-background flex items-center justify-center shrink-0">
+                <FileText className="h-5 w-5" />
+              </div>
+              <div className="flex-1">
+                <h3 className="font-bold text-sm">Configure & Generate</h3>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Choose the brand, the sections to include, and the output template.
+                </p>
+              </div>
+            </div>
         {/* Brand selector */}
         <div className="space-y-2">
           <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-muted-foreground">1. Brand</p>
@@ -527,6 +544,8 @@ export function BrandGuide({ projectId }: BrandGuideProps) {
       {/* Hidden PDF render target */}
       {guide && <div ref={guideRef} style={{ display: 'none' }}><ErrorBoundary fallback={null}><GuidePdfPages guide={guide} /></ErrorBoundary></div>}
 
+      </>
+      )}
     </div>
   );
 }
@@ -717,6 +736,13 @@ function TemplatePreview({
       <p className="text-[10px] text-muted-foreground mt-3 italic">
         Approximate preview of the chosen template — actual output uses your brand's real content.
       </p>
+
+      {/* Next Step pill */}
+      {guide && onNavigate && (
+        <div className="flex justify-end pt-4">
+          <NextStepPill current="guide" onNavigate={onNavigate} />
+        </div>
+      )}
     </div>
   );
 }

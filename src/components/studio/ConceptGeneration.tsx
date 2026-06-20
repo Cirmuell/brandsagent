@@ -11,6 +11,8 @@ import { GenerationLoader } from './GenerationLoader';
 import { StyleGuideExport } from './StyleGuideExport';
 import { LogoAnalysisView } from './LogoAnalysisView';
 import type { GeneratedVisuals, LoadingPhase } from './types';
+import { EmptyState } from '@/components/EmptyState';
+import { NextStepPill } from '@/components/WorkflowBreadcrumb';
 
 interface ConceptGenerationProps {
   projectId: string;
@@ -1417,15 +1419,26 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
         </Card>
       )}
 
-      {/* Generate Button */}
-      {!visuals && savedConcepts.length === 0 && (
+      {/* When no strategy exists — proper empty state */}
+      {strategies.length === 0 && (
+        <EmptyState
+          icon={Target}
+          title="No brand strategy found"
+          description="Design concepts are built on top of your brand strategy. Create your strategy first, then come back to generate your visual identity."
+          action={{ label: 'Create Brand Strategy', onClick: () => onNavigate?.('strategy') }}
+          note="Strategy → Design Studio → UI/UX → Brand Guide"
+        />
+      )}
+
+      {/* Generate Button — strategy exists, no concepts yet */}
+      {!visuals && strategies.length > 0 && savedConcepts.length === 0 && (
         <Card className="border-dashed">
           <CardContent className="flex flex-col items-center justify-center py-12 space-y-4">
             <Sparkles className="h-10 w-10 text-muted-foreground" strokeWidth={1} />
             <div className="text-center space-y-1">
-              <p className="text-sm font-bold">Generate Logo Concepts</p>
+              <p className="text-sm font-bold">Ready to generate your visual identity?</p>
               <p className="text-xs text-muted-foreground max-w-[280px]">
-                The AI will analyze your brand strategy and training data to create detailed logo concepts, a color palette, and typography direction.
+                The AI will analyze your brand strategy to create logo concepts, a colour palette, and typography direction.
               </p>
             </div>
             <Button onClick={generate} className="gap-2">
@@ -1653,6 +1666,13 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
             ))}
           </div>
         </>
+      )}
+
+      {/* Next Step pill — when concepts exist */}
+      {savedConcepts.length > 0 && onNavigate && (
+        <div className="flex justify-end pt-2">
+          <NextStepPill current="studio" onNavigate={onNavigate} />
+        </div>
       )}
     </div>
   );

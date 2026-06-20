@@ -14,14 +14,22 @@ import {
 import type { NavTab } from "@/types";
 import { cn } from "@/lib/utils";
 
-const tabs: { id: NavTab; label: string; icon: typeof LayoutDashboard; group?: string }[] = [
-  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, group: "main" },
-  { id: "strategy", label: "Strategy", icon: Target, group: "brand" },
-  { id: "studio", label: "Design Studio", icon: PenTool, group: "brand" },
-  { id: "uiux", label: "UI / UX", icon: Monitor, group: "brand" },
-  { id: "guide", label: "Brand Guide", icon: BookOpen, group: "brand" },
-  { id: "content", label: "Content", icon: MessageSquareText, group: "brand" },
-  { id: "settings", label: "Settings", icon: Settings, group: "system" },
+interface TabDef {
+  id: NavTab;
+  label: string;
+  icon: typeof LayoutDashboard;
+  group: "main" | "brand" | "system";
+  step?: number; // workflow step number
+}
+
+const tabs: TabDef[] = [
+  { id: "dashboard",  label: "Dashboard",     icon: LayoutDashboard,    group: "main"   },
+  { id: "strategy",   label: "Strategy",      icon: Target,             group: "brand", step: 1 },
+  { id: "studio",     label: "Design Studio", icon: PenTool,            group: "brand", step: 2 },
+  { id: "uiux",       label: "UI / UX",       icon: Monitor,            group: "brand", step: 3 },
+  { id: "guide",      label: "Brand Guide",   icon: BookOpen,           group: "brand", step: 4 },
+  { id: "content",    label: "Content",       icon: MessageSquareText,  group: "brand", step: 5 },
+  { id: "settings",   label: "Settings",      icon: Settings,           group: "system" },
 ];
 
 interface SidebarProps {
@@ -32,15 +40,14 @@ interface SidebarProps {
 export function Sidebar({ active, onChange }: SidebarProps) {
   const [collapsed, setCollapsed] = useState(false);
 
-  const mainTabs = tabs.filter((t) => t.group === "main");
-  const brandTabs = tabs.filter((t) => t.group === "brand");
+  const mainTabs   = tabs.filter((t) => t.group === "main");
+  const brandTabs  = tabs.filter((t) => t.group === "brand");
   const systemTabs = tabs.filter((t) => t.group === "system");
 
-  const NavItem = ({ id, label, icon: Icon }: typeof tabs[number]) => {
+  const NavItem = ({ id, label, icon: Icon, step }: TabDef) => {
     const isActive = active === id;
     return (
       <button
-        key={id}
         onClick={() => onChange(id)}
         title={collapsed ? label : undefined}
         className={cn(
@@ -50,24 +57,42 @@ export function Sidebar({ active, onChange }: SidebarProps) {
             : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
         )}
       >
+        {/* Step number badge — only in expanded mode */}
+        {step && !collapsed && (
+          <span
+            className={cn(
+              "absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-black flex-shrink-0 transition-all",
+              isActive
+                ? "bg-primary-foreground/20 text-primary-foreground"
+                : "bg-muted text-muted-foreground/60 group-hover:bg-muted/80"
+            )}
+          >
+            {step}
+          </span>
+        )}
+
         <Icon
           className={cn(
             "flex-shrink-0 transition-transform duration-200",
             collapsed ? "w-5 h-5" : "w-4 h-4",
-            isActive ? "" : "group-hover:scale-110"
+            step && !collapsed ? "ml-6" : "",
+            !isActive && "group-hover:scale-110"
           )}
         />
+
         {!collapsed && (
           <span className="truncate tracking-tight">{label}</span>
         )}
-        {/* Active indicator dot when collapsed */}
+
+        {/* Active dot when collapsed */}
         {collapsed && isActive && (
           <span className="absolute right-1.5 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-primary-foreground" />
         )}
+
         {/* Tooltip on collapse */}
         {collapsed && (
           <span className="absolute left-full ml-3 px-2.5 py-1.5 bg-popover border border-border text-popover-foreground text-xs font-medium rounded-md shadow-lg opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity duration-150 whitespace-nowrap z-50">
-            {label}
+            {step ? `${step}. ${label}` : label}
           </span>
         )}
       </button>
@@ -76,7 +101,7 @@ export function Sidebar({ active, onChange }: SidebarProps) {
 
   const SectionLabel = ({ label }: { label: string }) =>
     !collapsed ? (
-      <p className="px-3 mb-1 text-[10px] font-bold tracking-[0.15em] uppercase text-muted-foreground/60 select-none">
+      <p className="px-3 mb-1.5 text-[10px] font-bold tracking-[0.15em] uppercase text-muted-foreground/60 select-none">
         {label}
       </p>
     ) : (
@@ -90,7 +115,7 @@ export function Sidebar({ active, onChange }: SidebarProps) {
         collapsed ? "w-[64px]" : "w-[220px]"
       )}
     >
-      {/* Logo / Brand */}
+      {/* Logo */}
       <div
         className={cn(
           "flex items-center h-16 px-4 border-b border-sidebar-border flex-shrink-0",
@@ -108,8 +133,8 @@ export function Sidebar({ active, onChange }: SidebarProps) {
       </div>
 
       {/* Nav groups */}
-      <div className="flex-1 overflow-y-auto overflow-x-hidden py-4 px-2 space-y-5 scrollbar-thin">
-        {/* Main */}
+      <div className="flex-1 overflow-y-auto overflow-x-hidden py-4 px-2 space-y-5">
+        {/* Overview */}
         <div>
           <SectionLabel label="Overview" />
           <div className="space-y-0.5">
@@ -117,15 +142,26 @@ export function Sidebar({ active, onChange }: SidebarProps) {
           </div>
         </div>
 
-        {/* Brand */}
+        {/* Brand Workflow */}
         <div>
-          <SectionLabel label="Brand Workspace" />
-          <div className="space-y-0.5">
-            {brandTabs.map((t) => <NavItem key={t.id} {...t} />)}
-          </div>
+          <SectionLabel label={collapsed ? "" : "Brand Workflow"} />
+          {/* Subtle connecting flow line between steps (expanded only) */}
+          {!collapsed && (
+            <div className="relative">
+              <div className="absolute left-[22px] top-5 bottom-5 w-px bg-gradient-to-b from-primary/20 via-primary/10 to-transparent pointer-events-none" />
+              <div className="space-y-0.5">
+                {brandTabs.map((t) => <NavItem key={t.id} {...t} />)}
+              </div>
+            </div>
+          )}
+          {collapsed && (
+            <div className="space-y-0.5">
+              {brandTabs.map((t) => <NavItem key={t.id} {...t} />)}
+            </div>
+          )}
         </div>
 
-        {/* System */}
+        {/* Account */}
         <div>
           <SectionLabel label="Account" />
           <div className="space-y-0.5">
@@ -155,40 +191,35 @@ export function Sidebar({ active, onChange }: SidebarProps) {
   );
 }
 
-/* ── Mobile nav bar (bottom) — shown only on < md ── */
+/* ── Mobile bottom nav ── */
 export function MobileBottomNav({ active, onChange }: SidebarProps) {
-  // Show only the most important tabs on mobile
   const mobileTabs = tabs.filter((t) =>
     ["dashboard", "strategy", "studio", "guide", "settings"].includes(t.id)
   );
 
   return (
-    <nav className="md:hidden fixed bottom-0 inset-x-0 z-50 bg-background/95 backdrop-blur-md border-t border-border flex items-center justify-around px-2 py-1.5 safe-area-pb">
-      {mobileTabs.map(({ id, label, icon: Icon }) => {
+    <nav className="md:hidden fixed bottom-0 inset-x-0 z-50 bg-background/95 backdrop-blur-md border-t border-border flex items-center justify-around px-2 py-1.5">
+      {mobileTabs.map(({ id, label, icon: Icon, step }) => {
         const isActive = active === id;
         return (
           <button
             key={id}
             onClick={() => onChange(id)}
             className={cn(
-              "flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl transition-all duration-200",
-              isActive
-                ? "text-primary"
-                : "text-muted-foreground hover:text-foreground"
+              "flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl transition-all duration-200 relative",
+              isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
             )}
           >
-            <Icon
-              className={cn(
-                "w-5 h-5 transition-transform duration-200",
-                isActive ? "scale-110" : ""
-              )}
-            />
-            <span
-              className={cn(
-                "text-[10px] font-semibold tracking-wide",
-                isActive ? "opacity-100" : "opacity-70"
-              )}
-            >
+            {step && (
+              <span className={cn(
+                "absolute -top-0.5 right-1 text-[8px] font-black",
+                isActive ? "text-primary" : "text-muted-foreground/40"
+              )}>
+                {step}
+              </span>
+            )}
+            <Icon className={cn("w-5 h-5 transition-transform duration-200", isActive ? "scale-110" : "")} />
+            <span className={cn("text-[10px] font-semibold tracking-wide", isActive ? "opacity-100" : "opacity-70")}>
               {label}
             </span>
           </button>

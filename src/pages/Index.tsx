@@ -17,18 +17,32 @@ import { TeamSettings } from '@/components/settings/TeamSettings';
 import { CustomFontsSettings } from '@/components/settings/CustomFontsSettings';
 import { AIProviderSettings } from '@/components/settings/AIProviderSettings';
 import { Sidebar, MobileBottomNav } from '@/components/Sidebar';
+import { NextStepPill } from '@/components/WorkflowBreadcrumb';
 import { cn } from '@/lib/utils';
 import type { NavTab } from '@/types';
 
 const PAGE_TITLES: Record<string, string> = {
-  dashboard: 'Dashboard',
-  strategy: 'Brand Strategy',
-  studio: 'Design Studio',
-  uiux: 'UI / UX Generator',
-  guide: 'Brand Guide',
-  content: 'Content Generator',
-  settings: 'Settings',
+  dashboard:  'Dashboard',
+  strategy:   'Brand Strategy',
+  studio:     'Design Studio',
+  uiux:       'UI / UX',
+  guide:      'Brand Guide',
+  content:    'Content',
+  settings:   'Settings',
 };
+
+const PAGE_SUBTITLES: Record<string, string> = {
+  dashboard: 'Your brand command centre',
+  strategy:  'Step 1 · The foundation of everything',
+  studio:    'Step 2 · Visual identity generation',
+  uiux:      'Step 3 · Product specs & blueprints',
+  guide:     'Step 4 · Compile & export your brand guide',
+  content:   'Step 5 · On-brand copy for every channel',
+  settings:  'Account, team & custom fonts',
+};
+
+// Tabs that participate in the workflow next-step pill
+const WORKFLOW_TABS: NavTab[] = ['strategy', 'studio', 'uiux', 'guide', 'content'];
 
 export default function Index() {
   const [projectId, setProjectId] = useState<string | null>(null);
@@ -261,35 +275,45 @@ export default function Index() {
       <div className="flex-1 flex flex-col min-w-0 md:pl-[220px] transition-all duration-300">
         {/* ── Top header bar ── */}
         <header className="flex-shrink-0 flex items-center justify-between h-16 px-5 sm:px-8 border-b border-border bg-background/95 backdrop-blur-sm sticky top-0 z-30">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             {/* Mobile hamburger */}
             <button
-              className="md:hidden p-2 rounded-lg hover:bg-muted/60 transition-colors -ml-1"
+              className="md:hidden p-2 rounded-lg hover:bg-muted/60 transition-colors -ml-1 flex-shrink-0"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open menu"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <div>
-              <h1 className="text-base sm:text-lg font-black tracking-tight">{currentTitle}</h1>
-              {stats.orgName && (
-                <p className="text-[11px] text-muted-foreground hidden sm:block">{stats.orgName}</p>
-              )}
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-base sm:text-lg font-black tracking-tight whitespace-nowrap">{currentTitle}</h1>
+                {/* Next Step pill — only on workflow tabs, desktop only */}
+                {WORKFLOW_TABS.includes(activeTab) && !showStrategiesList && !showBrandScore && (
+                  <NextStepPill
+                    current={activeTab}
+                    onNavigate={handleNavigate}
+                    className="hidden lg:inline-flex"
+                  />
+                )}
+              </div>
+              <p className="text-[11px] text-muted-foreground hidden sm:block truncate">
+                {showStrategiesList ? 'All saved brand strategies' : showBrandScore ? 'Your brand strength score' : PAGE_SUBTITLES[activeTab]}
+              </p>
             </div>
           </div>
 
           {/* Header right actions */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-shrink-0">
             {isAdmin && (
               <Button variant="outline" size="sm" onClick={() => navigate('/admin')} className="hidden sm:flex">
                 <ShieldAlert className="h-4 w-4 mr-2" /> Admin
               </Button>
             )}
             <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-muted/40 border border-border">
-              <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-[10px] font-bold">
+              <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-[10px] font-bold flex-shrink-0">
                 {userEmail?.[0]?.toUpperCase() || 'U'}
               </div>
-              <span className="text-xs text-muted-foreground max-w-[140px] truncate">{userEmail}</span>
+              <span className="text-xs text-muted-foreground max-w-[120px] truncate">{userEmail}</span>
             </div>
             <Button
               variant="ghost"
@@ -368,6 +392,7 @@ export default function Index() {
                       projectId={projectId}
                       loadStrategyId={editingStrategyId}
                       onCreated={(id) => setEditingStrategyId(id)}
+                      onNavigate={handleNavigate}
                     />
                   </div>
                   <div className="xl:col-span-1 xl:sticky xl:top-24 space-y-6 animate-fade-in-up animate-stagger-3 opacity-0" style={{ animationFillMode: 'forwards' }}>
@@ -387,21 +412,21 @@ export default function Index() {
             {/* UI/UX */}
             {!showStrategiesList && !showBrandScore && activeTab === 'uiux' && projectId && (
               <div className="animate-fade-in-up opacity-0" style={{ animationFillMode: 'forwards' }}>
-                <UIUXGenerator projectId={projectId} />
+                <UIUXGenerator projectId={projectId} onNavigate={handleNavigate} />
               </div>
             )}
 
             {/* Brand Guide */}
             {!showStrategiesList && !showBrandScore && activeTab === 'guide' && projectId && (
               <div className="animate-fade-in-up opacity-0" style={{ animationFillMode: 'forwards' }}>
-                <BrandGuide projectId={projectId} />
+                <BrandGuide projectId={projectId} onNavigate={handleNavigate} />
               </div>
             )}
 
             {/* Content */}
             {!showStrategiesList && !showBrandScore && activeTab === 'content' && projectId && (
               <div className="animate-fade-in-up opacity-0" style={{ animationFillMode: 'forwards' }}>
-                <ContentGenerator projectId={projectId} />
+                <ContentGenerator projectId={projectId} onNavigate={handleNavigate} />
               </div>
             )}
 

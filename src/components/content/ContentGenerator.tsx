@@ -7,9 +7,11 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, Sparkles, Copy, Check, MessageSquareText, RefreshCw, Send, CheckCircle2, AlertCircle, History, Info, ChevronLeft, ChevronRight, Wand2 } from 'lucide-react';
+import { Loader2, Sparkles, Copy, Check, MessageSquareText, RefreshCw, Send, CheckCircle2, AlertCircle, History, Info, ChevronLeft, ChevronRight, Wand2, Target } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { getCustomProviderParams } from '@/components/settings/AIProviderSettings';
+import { EmptyState } from '@/components/EmptyState';
+import { WorkflowBreadcrumb, NextStepPill } from '@/components/WorkflowBreadcrumb';
 
 interface BrandOption {
   project_id: string;
@@ -44,7 +46,7 @@ const TONES = [
   { id: 'empathetic', label: 'Empathetic & Supportive' },
 ];
 
-export function ContentGenerator({ projectId }: { projectId: string }) {
+export function ContentGenerator({ projectId, onNavigate }: { projectId: string; onNavigate?: (tab: string) => void }) {
   const [brands, setBrands] = useState<BrandOption[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState<string>(projectId);
   const [channel, setChannel] = useState<string>('instagram_post');
@@ -233,16 +235,31 @@ Do not include conversational filler. Output ONLY the updated content.`;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-          <h2 className="text-xl md:text-2xl font-black tracking-tight flex items-center gap-2">
-            <MessageSquareText className="h-6 w-6 text-primary shrink-0" />
-            Content Strategist Workspace
-          </h2>
-          <p className="text-xs text-muted-foreground uppercase tracking-[0.2em] mt-1">
-            Generate, refine, and grade high-converting marketing copy
-          </p>
+      {onNavigate && (
+        <div className="mb-2">
+          <WorkflowBreadcrumb current="content" onNavigate={onNavigate} />
         </div>
+      )}
+
+      {brands.length === 0 ? (
+        <EmptyState
+          icon={Target}
+          title="No brand strategy found"
+          description="Content generation requires a brand strategy to define your tone of voice and archetype. Create your strategy first."
+          action={{ label: 'Create Brand Strategy', onClick: () => onNavigate?.('strategy') }}
+        />
+      ) : (
+        <>
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div>
+              <h2 className="text-xl md:text-2xl font-black tracking-tight flex items-center gap-2">
+                <MessageSquareText className="h-6 w-6 text-primary shrink-0" />
+                Content Strategist Workspace
+              </h2>
+              <p className="text-xs text-muted-foreground uppercase tracking-[0.2em] mt-1">
+                Generate, refine, and grade high-converting marketing copy
+              </p>
+            </div>
 
         <div className="flex items-center gap-2 self-stretch md:self-auto min-w-0 w-full md:w-72">
           <Label htmlFor="brand-select" className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground whitespace-nowrap">Brand:</Label>
@@ -545,7 +562,8 @@ Do not include conversational filler. Output ONLY the updated content.`;
           )}
         </div>
       </div>
+      </>
+      )}
     </div>
   );
 }
-

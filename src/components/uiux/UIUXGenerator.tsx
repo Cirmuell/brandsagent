@@ -7,9 +7,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Loader2, Sparkles, Copy, Check, Palette, Type, Sliders, Eye, Code, Sun, Moon, Info, Settings, FileText, Terminal, CheckSquare, ListTodo, RefreshCw } from 'lucide-react';
+import { Loader2, Sparkles, Copy, Check, Palette, Type, Sliders, Eye, Code, Sun, Moon, Info, Settings, FileText, Terminal, CheckSquare, ListTodo, RefreshCw, Target } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { getCustomProviderParams } from '@/components/settings/AIProviderSettings';
+import { EmptyState } from '@/components/EmptyState';
+import { WorkflowBreadcrumb, NextStepPill } from '@/components/WorkflowBreadcrumb';
 import { cn } from '@/lib/utils';
 
 interface StrategyOption {
@@ -21,7 +23,7 @@ interface StrategyOption {
 }
 
 
-export function UIUXGenerator({ projectId }: { projectId: string }) {
+export function UIUXGenerator({ projectId, onNavigate }: { projectId: string; onNavigate?: (tab: string) => void }) {
   const [strategies, setStrategies] = useState<StrategyOption[]>([]);
   const [selectedStrategyId, setSelectedStrategyId] = useState('');
   const [generating, setGenerating] = useState(false);
@@ -162,6 +164,28 @@ export function UIUXGenerator({ projectId }: { projectId: string }) {
 
     setGeneratingDoc(true);
     try {
+      const { data: latestConcept } = await supabase
+        .from('design_concepts')
+        .select('*')
+        .eq('project_id', strategyProjectId)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      const visualContext = latestConcept ? `
+Visual Identity Reference:
+- Colors: ${latestConcept.colors?.map((c: any) => c.name + ' (' + c.hex + ')').join(', ') || 'N/A'}
+- Typography: Display - ${latestConcept.typography?.display || 'N/A'}, Body - ${latestConcept.typography?.body || 'N/A'}
+- Visual Theme: ${latestConcept.title || ''} - ${latestConcept.description || ''}
+` : 'Visual Identity Reference: Not yet defined.';
+
+      const strategyContext = `
+Strategy Reference:
+- Archetype: ${strategy?.archetype_primary || 'N/A'}
+- Vision: ${strategy?.vision || 'N/A'}
+- Audience: ${strategy?.audience || 'N/A'}
+`;
+
       let docPrompt = '';
       const docLabel = DOC_TYPES.find(d => d.id === docId)?.label || docId;
       
@@ -169,6 +193,9 @@ export function UIUXGenerator({ projectId }: { projectId: string }) {
         case 'prd':
           docPrompt = `Act as a Principal Product Manager. Write a comprehensive Product Requirements Document (PRD) for the brand's core digital product (website, webapp, or mobile app) aligned with the brand strategy "${strategyName}".
 The goal is to translate the brand archetype, voice, and visual assets (colors, fonts, logo concepts) directly into the product experience, layouts, and style definitions so the developer or AI knows what to do exactly.
+
+${strategyContext}
+${visualContext}
 
 Include the following sections in clean Markdown format:
 # Product Requirements Document (PRD): [App/Website Name]
@@ -189,6 +216,9 @@ Include the following sections in clean Markdown format:
           docPrompt = `Act as a Lead Systems Architect. Write an API Specification document for the core features of the website/webapp/app aligned with the brand strategy "${strategyName}".
 The API must support fetching and delivering brand assets, custom themes, and content matching the brand voice.
 
+${strategyContext}
+${visualContext}
+
 Include the following sections in clean Markdown format:
 # API Specification: [App/Website Name]
 ## 1. Authentication & Security
@@ -202,6 +232,9 @@ Include the following sections in clean Markdown format:
           break;
         case 'swr':
           docPrompt = `Act as a Senior Technical Product Manager. Write a Software Requirements Specification (SWR/SRS) document detailing the technology stack and system architecture for the brand's website/webapp/app, aligned with the brand strategy "${strategyName}".
+
+${strategyContext}
+${visualContext}
 
 Include the following sections in clean Markdown format:
 # Software Requirements Specification (SWR)
@@ -220,6 +253,9 @@ Include the following sections in clean Markdown format:
           docPrompt = `Act as an Agile Scrum Master and Product Owner. Generate a list of Agile User Stories for the core user flows of the website/webapp/app aligned with the brand strategy "${strategyName}".
 Each scenario must reflect how a user interacts with a brand-tailored, cohesive UI.
 
+${strategyContext}
+${visualContext}
+
 Include the following in clean Markdown format:
 # Agile User Stories: [App/Website Name]
 ## 1. User Story Backlog
@@ -234,6 +270,9 @@ Add detailed Acceptance Criteria (Given/When/Then format) for at least 3 major s
         case 'backlog':
           docPrompt = `Act as a Product Manager. Write a prioritized MVP Product Backlog for building the website/webapp/app aligned with the brand strategy "${strategyName}".
 The backlog must prioritize initial visual token setup and launching a fully branded experience.
+
+${strategyContext}
+${visualContext}
 
 Include the following sections in clean Markdown format:
 # MVP Product Backlog: [App/Website Name]
@@ -420,16 +459,31 @@ module.exports = {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-black tracking-tight flex items-center gap-2">
-            <Palette className="h-6 w-6 text-primary" />
-            UI/UX Design System Workspace
-          </h2>
-          <p className="text-xs text-muted-foreground uppercase tracking-[0.2em] mt-1">
-            Convert brand strategy to dynamic components and production code
-          </p>
+      {onNavigate && (
+        <div className="mb-2">
+          <WorkflowBreadcrumb current="uiux" onNavigate={onNavigate} />
         </div>
+      )}
+
+      {strategies.length === 0 ? (
+        <EmptyState
+          icon={Target}
+          title="No brand strategy found"
+          description="UI/UX Specs require a brand strategy to define your design system variables. Create your strategy first."
+          action={{ label: 'Create Brand Strategy', onClick: () => onNavigate?.('strategy') }}
+        />
+      ) : (
+        <>
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div>
+              <h2 className="text-2xl font-black tracking-tight flex items-center gap-2">
+                <Palette className="h-6 w-6 text-primary" />
+                UI/UX Design System Workspace
+              </h2>
+              <p className="text-xs text-muted-foreground uppercase tracking-[0.2em] mt-1">
+                Convert brand strategy to dynamic components and production code
+              </p>
+            </div>
 
         <div className="flex items-center gap-2 self-start md:self-auto min-w-[240px]">
           <Label htmlFor="strategy-select" className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground whitespace-nowrap">Strategy Context:</Label>
@@ -1052,6 +1106,14 @@ module.exports = {
           )}
         </div>
       </div>
+          {/* Next Step pill — when UIUX config exists */}
+          {result && onNavigate && (
+            <div className="flex justify-end pt-4">
+              <NextStepPill current="uiux" onNavigate={onNavigate} />
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }
