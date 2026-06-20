@@ -10,6 +10,27 @@ const standardFonts = [
 ];
 
 /**
+ * Helper to fetch any remote URL and convert it to a base64 Data URL.
+ */
+const fetchAsDataUrl = async (url: string): Promise<string> => {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+  const blob = await response.blob();
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      if (typeof reader.result === 'string') {
+        resolve(reader.result);
+      } else {
+        reject(new Error('Failed to read blob as Data URL'));
+      }
+    };
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+};
+
+/**
  * Check if a font family is registered or a standard built-in PDF font.
  */
 export const isFontRegistered = (fontFamily: string): boolean => {
@@ -20,6 +41,7 @@ export const isFontRegistered = (fontFamily: string): boolean => {
 
 /**
  * Register a font from Google Fonts dynamically.
+ * Fetches the font file and converts to Base64 to bypass CORS and lazy loading failures in react-pdf.
  * Fallbacks to standard fonts if registry fails.
  */
 export const registerGoogleFont = async (fontFamily: string) => {
@@ -38,17 +60,19 @@ export const registerGoogleFont = async (fontFamily: string) => {
       const data = await response.json();
       const variant = data.variants.find((v: any) => v.id === 'regular' || v.fontWeight === '400') || data.variants[0];
       if (variant && variant.ttf) {
+        console.log(`[react-pdf] Fetching and encoding font binary for "${cleanName}"...`);
+        const fontDataUrl = await fetchAsDataUrl(variant.ttf);
         Font.register({
           family: cleanName,
-          src: variant.ttf,
+          src: fontDataUrl,
         });
         registeredFonts.add(cleanName);
-        console.log(`[react-pdf] Registered custom Google Font via GWFH: "${cleanName}" -> ${variant.ttf}`);
+        console.log(`[react-pdf] Registered custom Google Font via Base64 GWFH: "${cleanName}"`);
         return;
       }
     }
   } catch (e) {
-    console.warn(`[react-pdf] GWFH registry failed for: "${cleanName}", trying fallback.`, e);
+    console.warn(`[react-pdf] Base64 GWFH registry failed for: "${cleanName}", trying CSS scraping.`, e);
   }
 
   // 2. Fallback to scraping Google Fonts CSS endpoint
@@ -59,24 +83,26 @@ export const registerGoogleFont = async (fontFamily: string) => {
     const match = css.match(/url\((https:\/\/fonts\.gstatic\.com\/[^)]+\.ttf)\)/i);
     
     if (match && match[1]) {
+      const fontDataUrl = await fetchAsDataUrl(match[1]);
       Font.register({
         family: cleanName,
-        src: match[1],
+        src: fontDataUrl,
       });
       registeredFonts.add(cleanName);
-      console.log(`[react-pdf] Registered Google Font via CSS Scraping: "${cleanName}" -> ${match[1]}`);
+      console.log(`[react-pdf] Registered Google Font via Base64 CSS Scraping: "${cleanName}"`);
       return;
     }
 
     // Check if there is a woff/woff2 URL in the CSS we can try as a last resort
     const anyUrlMatch = css.match(/url\((https:\/\/fonts\.gstatic\.com\/[^)]+\.(woff2|woff|ttf))\)/i);
     if (anyUrlMatch && anyUrlMatch[1]) {
+      const fontDataUrl = await fetchAsDataUrl(anyUrlMatch[1]);
       Font.register({
         family: cleanName,
-        src: anyUrlMatch[1],
+        src: fontDataUrl,
       });
       registeredFonts.add(cleanName);
-      console.log(`[react-pdf] Registered Google Font (other format) via CSS Scraping: "${cleanName}" -> ${anyUrlMatch[1]}`);
+      console.log(`[react-pdf] Registered Google Font (other format) via Base64 CSS Scraping: "${cleanName}"`);
       return;
     }
 
@@ -94,21 +120,8 @@ export const prefetchImageToDataUrl = async (url: string): Promise<string> => {
   if (url.startsWith('data:')) return url;
 
   try {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-    const blob = await response.blob();
-    return new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        if (typeof reader.result === 'string') {
-          resolve(reader.result);
-        } else {
-          reject(new Error('Failed to read image blob as Data URL'));
-        }
-      };
-      reader.onerror = () => reject(reader.error);
-      reader.readAsDataURL(blob);
-    });
+    const fontDataUrl = await fetchAsDataUrl(url);
+    return fontDataUrl;
   } catch (e) {
     console.error(`[react-pdf] Image prefetch failed for "${url}":`, e);
     // If it fails, return original URL as a fallback
