@@ -327,7 +327,7 @@ const features = [
     icon: Palette,
     color: 'from-pink-500 to-rose-600',
     bg: 'bg-pink-50 dark:bg-pink-950/30',
-    title: 'Design Studio',
+    title: 'Visual Identity',
     desc: 'Generate typography systems, colour palettes, logo concepts, and full visual identities that are mathematically aligned to your brand personality.',
     tags: ['Typography', 'Colour Palettes', 'Visual Identity'],
   },
@@ -500,7 +500,7 @@ const plans = [
     features: [
       '1 brand workspace',
       '5 AI strategy generations',
-      'Design Studio (3 concepts)',
+      'Visual Identity generation (3 concepts)',
       'Brand guide export (PDF)',
       'Community support',
     ],
@@ -515,7 +515,7 @@ const plans = [
     features: [
       'Unlimited brand workspaces',
       'Unlimited AI strategy generations',
-      'Full Design Studio access',
+      'Full Visual Identity access',
       'UI/UX blueprint generation',
       'Custom font uploads',
       'Priority AI generation',

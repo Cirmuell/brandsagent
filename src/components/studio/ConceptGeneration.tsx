@@ -1426,7 +1426,7 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
           title="No brand strategy found"
           description="Design concepts are built on top of your brand strategy. Create your strategy first, then come back to generate your visual identity."
           action={{ label: 'Create Brand Strategy', onClick: () => onNavigate?.('strategy') }}
-          note="Strategy → Design Studio → UI/UX → Brand Guide"
+          note="Strategy → Visual Identity → Brand Guide → UI/UX"
         />
       )}
 

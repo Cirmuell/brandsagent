@@ -10,7 +10,7 @@ export function DesignStudio({ projectId, onNavigate }: DesignStudioProps) {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-black tracking-tight">Design Studio</h2>
+        <h2 className="text-xl font-black tracking-tight">Visual Identity</h2>
         <p className="text-xs text-muted-foreground uppercase tracking-[0.2em] mt-1">
           AI-powered visual identity generation
         </p>

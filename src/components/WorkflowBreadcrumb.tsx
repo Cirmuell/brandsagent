@@ -5,9 +5,9 @@ import type { NavTab } from '@/types';
 
 const STEPS: { id: NavTab; label: string; short: string }[] = [
   { id: 'strategy', label: 'Brand Strategy', short: 'Strategy' },
-  { id: 'studio',   label: 'Design Studio',  short: 'Studio'   },
-  { id: 'uiux',     label: 'UI / UX Specs',  short: 'UI/UX'    },
+  { id: 'studio',   label: 'Visual Identity',  short: 'Visuals'   },
   { id: 'guide',    label: 'Brand Guide',     short: 'Guide'    },
+  { id: 'uiux',     label: 'UI / UX Specs',  short: 'UI/UX'    },
   { id: 'content',  label: 'Content',         short: 'Content'  },
 ];
 

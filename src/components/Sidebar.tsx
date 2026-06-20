@@ -25,9 +25,9 @@ interface TabDef {
 const tabs: TabDef[] = [
   { id: "dashboard",  label: "Dashboard",     icon: LayoutDashboard,    group: "main"   },
   { id: "strategy",   label: "Strategy",      icon: Target,             group: "brand", step: 1 },
-  { id: "studio",     label: "Design Studio", icon: PenTool,            group: "brand", step: 2 },
-  { id: "uiux",       label: "UI / UX",       icon: Monitor,            group: "brand", step: 3 },
-  { id: "guide",      label: "Brand Guide",   icon: BookOpen,           group: "brand", step: 4 },
+  { id: "studio",     label: "Visual Identity", icon: PenTool,            group: "brand", step: 2 },
+  { id: "guide",      label: "Brand Guide",   icon: BookOpen,           group: "brand", step: 3 },
+  { id: "uiux",       label: "UI / UX",       icon: Monitor,            group: "brand", step: 4 },
   { id: "content",    label: "Content",       icon: MessageSquareText,  group: "brand", step: 5 },
   { id: "settings",   label: "Settings",      icon: Settings,           group: "system" },
 ];

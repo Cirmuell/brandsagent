@@ -24,9 +24,9 @@ import type { NavTab } from '@/types';
 const PAGE_TITLES: Record<string, string> = {
   dashboard:  'Dashboard',
   strategy:   'Brand Strategy',
-  studio:     'Design Studio',
-  uiux:       'UI / UX',
+  studio:     'Visual Identity',
   guide:      'Brand Guide',
+  uiux:       'UI / UX',
   content:    'Content',
   settings:   'Settings',
 };
@@ -35,14 +35,14 @@ const PAGE_SUBTITLES: Record<string, string> = {
   dashboard: 'Your brand command centre',
   strategy:  'Step 1 · The foundation of everything',
   studio:    'Step 2 · Visual identity generation',
-  uiux:      'Step 3 · Product specs & blueprints',
-  guide:     'Step 4 · Compile & export your brand guide',
+  guide:     'Step 3 · Compile & export your brand guide',
+  uiux:      'Step 4 · Product specs & blueprints',
   content:   'Step 5 · On-brand copy for every channel',
   settings:  'Account, team & custom fonts',
 };
 
 // Tabs that participate in the workflow next-step pill
-const WORKFLOW_TABS: NavTab[] = ['strategy', 'studio', 'uiux', 'guide', 'content'];
+const WORKFLOW_TABS: NavTab[] = ['strategy', 'studio', 'guide', 'uiux', 'content'];
 
 export default function Index() {
   const [projectId, setProjectId] = useState<string | null>(null);
@@ -238,9 +238,9 @@ export default function Index() {
               [
                 { id: 'dashboard', label: 'Dashboard', Icon: 'LayoutDashboard' },
                 { id: 'strategy', label: 'Strategy', Icon: 'Target' },
-                { id: 'studio', label: 'Design Studio', Icon: 'PenTool' },
-                { id: 'uiux', label: 'UI / UX', Icon: 'Monitor' },
+                { id: 'studio', label: 'Visual Identity', Icon: 'PenTool' },
                 { id: 'guide', label: 'Brand Guide', Icon: 'BookOpen' },
+                { id: 'uiux', label: 'UI / UX', Icon: 'Monitor' },
                 { id: 'content', label: 'Content', Icon: 'MessageSquareText' },
                 { id: 'settings', label: 'Settings', Icon: 'Settings' },
               ] as { id: NavTab; label: string; Icon: string }[]
@@ -287,14 +287,6 @@ export default function Index() {
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <h1 className="text-base sm:text-lg font-black tracking-tight whitespace-nowrap">{currentTitle}</h1>
-                {/* Next Step pill — only on workflow tabs, desktop only */}
-                {WORKFLOW_TABS.includes(activeTab) && !showStrategiesList && !showBrandScore && (
-                  <NextStepPill
-                    current={activeTab}
-                    onNavigate={handleNavigate}
-                    className="hidden lg:inline-flex"
-                  />
-                )}
               </div>
               <p className="text-[11px] text-muted-foreground hidden sm:block truncate">
                 {showStrategiesList ? 'All saved brand strategies' : showBrandScore ? 'Your brand strength score' : PAGE_SUBTITLES[activeTab]}
