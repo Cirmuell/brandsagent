@@ -93,7 +93,7 @@ export const generateBrandGuideDocx = async (
           new TextRun({
             text: `“${tagline}”`,
             size: 28, // 14pt
-            italic: true,
+            italics: true,
             color: "444444",
           }),
         ],
@@ -155,7 +155,7 @@ export const generateBrandGuideDocx = async (
           text: "Prepared with BrandsAgent",
           size: 18,
           color: "999999",
-          italic: true,
+          italics: true,
         }),
       ],
     })
@@ -230,7 +230,7 @@ export const generateBrandGuideDocx = async (
             new TextRun({
               text: `“${s.brand_promise}”`,
               size: 24,
-              italic: true,
+              italics: true,
               color: "111111",
             }),
           ],
@@ -365,12 +365,13 @@ export const generateBrandGuideDocx = async (
           spacing: { before: 200, after: 200 },
           children: [
             new ImageRun({
+              type: "png",
               data: logoBuffer,
               transformation: {
                 width: 250,
                 height: 250,
               },
-            }),
+            } as any),
           ],
         })
       );
@@ -393,7 +394,7 @@ export const generateBrandGuideDocx = async (
             new TextRun({
               text: `Design Rationale: ${logo.rationale}`,
               size: 20,
-              italic: true,
+              italics: true,
               color: "555555",
             }),
           ],
@@ -627,7 +628,7 @@ export const generateBrandGuideDocx = async (
           spacing: { after: 200 },
           children: [
             new TextRun({ text: t.display, bold: true, size: 24, color: "000000" }),
-            new TextRun({ text: ` (Recommended Weight: ${t.display_weight || 'Bold'}, Tracking: ${t.tracking || 'Standard'})`, size: 20, color: "666666" }),
+            new TextRun({ text: ` (Recommended Weight: ${(t as any).display_weight || 'Bold'}, Tracking: ${(t as any).tracking || 'Standard'})`, size: 20, color: "666666" }),
           ],
         })
       );
@@ -646,7 +647,7 @@ export const generateBrandGuideDocx = async (
           spacing: { after: 200 },
           children: [
             new TextRun({ text: t.body, bold: true, size: 24, color: "000000" }),
-            new TextRun({ text: ` (Recommended Weight: ${t.body_weight || 'Regular'}, Tracking: Standard)`, size: 20, color: "666666" }),
+            new TextRun({ text: ` (Recommended Weight: ${(t as any).body_weight || 'Regular'}, Tracking: Standard)`, size: 20, color: "666666" }),
           ],
         })
       );
@@ -663,7 +664,7 @@ export const generateBrandGuideDocx = async (
       children.push(
         new Paragraph({
           spacing: { after: 200 },
-          children: [new TextRun({ text: t.rationale, size: 22, italic: true })],
+          children: [new TextRun({ text: t.rationale, size: 22, italics: true })],
         })
       );
     }
@@ -723,7 +724,7 @@ export const generateBrandGuideDocx = async (
               text: `“${v.tagline}”`,
               size: 28,
               bold: true,
-              italic: true,
+              italics: true,
               color: "111111",
             }),
           ],
