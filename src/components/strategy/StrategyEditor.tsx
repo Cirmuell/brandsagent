@@ -10,7 +10,7 @@ import { Sparkles, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { getCustomProviderParams } from '@/components/settings/AIProviderSettings';
-import { NextStepPill } from '@/components/WorkflowBreadcrumb';
+import { WorkflowBreadcrumb, NextStepPill } from '@/components/WorkflowBreadcrumb';
 
 const ARCHETYPES = [
   'Innocent', 'Sage', 'Explorer', 'Outlaw', 'Magician', 'Hero',
@@ -143,6 +143,12 @@ export const StrategyEditor = forwardRef<StrategyEditorRef, { projectId: string;
 
   return (
     <div className="space-y-6">
+      {onNavigate && (
+        <div className="mb-2">
+          <WorkflowBreadcrumb current="strategy" onNavigate={onNavigate} />
+        </div>
+      )}
+
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-black tracking-tight">Brand Strategy Editor</h2>

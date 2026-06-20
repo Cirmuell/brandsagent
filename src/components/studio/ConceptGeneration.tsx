@@ -12,7 +12,7 @@ import { StyleGuideExport } from './StyleGuideExport';
 import { LogoAnalysisView } from './LogoAnalysisView';
 import type { GeneratedVisuals, LoadingPhase } from './types';
 import { EmptyState } from '@/components/EmptyState';
-import { NextStepPill } from '@/components/WorkflowBreadcrumb';
+import { WorkflowBreadcrumb, NextStepPill } from '@/components/WorkflowBreadcrumb';
 
 interface ConceptGenerationProps {
   projectId: string;
@@ -1378,6 +1378,12 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
 
   return (
     <div className="space-y-6">
+      {onNavigate && (
+        <div className="mb-2">
+          <WorkflowBreadcrumb current="studio" onNavigate={onNavigate} />
+        </div>
+      )}
+
       {/* Strategy Selector */}
       {strategies.length > 0 && (
         <Card>
