@@ -450,16 +450,21 @@ export const StrategyEditor = forwardRef<StrategyEditorRef, { projectId: string;
       )}
 
       {/* Save + Next Step */}
-      <div className="pt-8 border-t border-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          {status === 'saved' && onNavigate && (
-            <NextStepPill current="strategy" onNavigate={onNavigate} />
-          )}
-        </div>
-        <Button onClick={saveToDb} size="lg" className="w-full sm:w-auto px-8 shadow-lg justify-center">
+      <div className="pt-8 border-t border-border flex flex-col gap-4 sm:items-start">
+        <Button 
+          onClick={saveToDb} 
+          size="lg" 
+          className="w-full sm:w-auto px-8 shadow-lg justify-center"
+        >
           {status === 'saving' ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-          {status === 'saved' ? 'Saved ✓' : 'Save Strategy'}
+          {(status === 'saved' && (data as any)?.id) ? 'Saved ✓' : 'Save Strategy'}
         </Button>
+
+        {onNavigate && (
+          <div className={!(data as any)?.id ? "opacity-50 pointer-events-none grayscale" : ""}>
+            <NextStepPill current="strategy" onNavigate={onNavigate} />
+          </div>
+        )}
       </div>
 
     </div>
