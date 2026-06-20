@@ -1,7 +1,24 @@
 import { Document, Paragraph, TextRun, HeadingLevel, Table, TableRow, TableCell, WidthType, ImageRun, AlignmentType, PageBreak } from 'docx';
 import { type BrandGuideContent } from './BrandGuidePDF';
 
-const cleanHex = (hex?: string) => hex ? hex.replace('#', '') : '000000';
+// Always returns a clean, 6-char, uppercase hex string safe for OOXML shading
+const cleanHex = (hex?: string): string => {
+  if (!hex) return '000000';
+  const h = hex.replace(/^#/, '').replace(/[^0-9a-fA-F]/g, '0');
+  // expand 3-char shorthand
+  const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h.padEnd(6, '0').slice(0, 6);
+  return full.toUpperCase();
+};
+
+// Detect MIME type from ArrayBuffer magic bytes for safe ImageRun embedding
+function detectImageType(buffer: ArrayBuffer): 'png' | 'jpg' | 'gif' | 'bmp' {
+  const bytes = new Uint8Array(buffer.slice(0, 4));
+  if (bytes[0] === 0x89 && bytes[1] === 0x50) return 'png'; // PNG
+  if (bytes[0] === 0xFF && bytes[1] === 0xD8) return 'jpg'; // JPEG
+  if (bytes[0] === 0x47 && bytes[1] === 0x49) return 'gif'; // GIF
+  if (bytes[0] === 0x42 && bytes[1] === 0x4D) return 'bmp'; // BMP
+  return 'png'; // fallback
+};
 
 function hexToRgb(hex?: any): { r: number; g: number; b: number } {
   if (!hex) return { r: 0, g: 0, b: 0 };
@@ -161,7 +178,7 @@ export const generateBrandGuideDocx = async (
     })
   );
 
-  children.push(new PageBreak());
+  children.push(    new Paragraph({ children: [new PageBreak()] }));
 
   // ==========================================
   // 2. BRAND STRATEGY
@@ -326,7 +343,7 @@ export const generateBrandGuideDocx = async (
       );
     }
 
-    children.push(new PageBreak());
+    children.push(    new Paragraph({ children: [new PageBreak()] }));
   }
 
   // ==========================================
@@ -359,13 +376,14 @@ export const generateBrandGuideDocx = async (
 
     // Insert logo image if binary buffer is provided
     if (logoBuffer) {
+      const imgType = detectImageType(logoBuffer);
       children.push(
         new Paragraph({
           alignment: AlignmentType.CENTER,
           spacing: { before: 200, after: 200 },
           children: [
             new ImageRun({
-              type: "png",
+              type: imgType,
               data: logoBuffer,
               transformation: {
                 width: 250,
@@ -482,7 +500,7 @@ export const generateBrandGuideDocx = async (
       }
     }
 
-    children.push(new PageBreak());
+    children.push(    new Paragraph({ children: [new PageBreak()] }));
   }
 
   // ==========================================
@@ -592,7 +610,7 @@ export const generateBrandGuideDocx = async (
       );
     }
 
-    children.push(new PageBreak());
+    children.push(    new Paragraph({ children: [new PageBreak()] }));
   }
 
   // ==========================================
@@ -685,7 +703,7 @@ export const generateBrandGuideDocx = async (
       );
     }
 
-    children.push(new PageBreak());
+    children.push(    new Paragraph({ children: [new PageBreak()] }));
   }
 
   // ==========================================
