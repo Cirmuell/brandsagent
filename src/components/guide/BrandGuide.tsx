@@ -86,7 +86,6 @@ interface SavedConfig {
   projectId: string;
   sections: SectionId[];
   template: TemplateId;
-  conceptId?: string;
 }
 
 const TEMPLATE_FONT_DEFAULTS: Record<TemplateId, { display: string; body: string }> = {
@@ -122,9 +121,6 @@ export function BrandGuide({ projectId, onNavigate }: BrandGuideProps) {
   const [template, setTemplate] = useState<TemplateId>(
     (initial?.template && validTemplates.includes(initial.template as TemplateId)) ? initial.template as TemplateId : 'editorial'
   );
-  const [concepts, setConcepts] = useState<ConceptOption[]>([]);
-  const [selectedConceptId, setSelectedConceptId] = useState<string>(initial?.conceptId || '');
-  const [loadingConcepts, setLoadingConcepts] = useState(false);
   const [debugLogs, setDebugLogs] = useState<any>(null);
   const guideRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
@@ -134,55 +130,9 @@ export function BrandGuide({ projectId, onNavigate }: BrandGuideProps) {
     saveConfig({
       projectId: selectedProjectId,
       sections: Array.from(sections),
-      template,
-      conceptId: selectedConceptId
+      template
     });
-  }, [selectedProjectId, sections, template, selectedConceptId]);
-
-  // Load logo concepts for selected brand/project
-  useEffect(() => {
-    if (!selectedProjectId) {
-      setConcepts([]);
-      setSelectedConceptId('');
-      return;
-    }
-    setLoadingConcepts(true);
-    (async () => {
-      try {
-        const { data, error } = await supabase
-          .from('design_concepts')
-          .select('id, title, image_url')
-          .eq('project_id', selectedProjectId)
-          .eq('type', 'logo')
-          .order('created_at', { ascending: false });
-        
-        if (error) throw error;
-        
-        const opts = (data || []).map(c => ({
-          id: c.id,
-          title: c.title || 'Untitled Concept',
-          image_url: c.image_url,
-        }));
-        
-        setConcepts(opts);
-
-        // Restore saved selection if it is still valid for this project, otherwise select first or empty
-        const savedConfig = loadConfig();
-        const stillValid = opts.find(o => o.id === savedConfig?.conceptId);
-        if (stillValid) {
-          setSelectedConceptId(savedConfig!.conceptId!);
-        } else if (opts.length > 0) {
-          setSelectedConceptId(opts[0].id);
-        } else {
-          setSelectedConceptId('');
-        }
-      } catch (err: any) {
-        console.error('Failed to load logo concepts:', err);
-      } finally {
-        setLoadingConcepts(false);
-      }
-    })();
-  }, [selectedProjectId]);
+  }, [selectedProjectId, sections, template]);
 
   // Load all available brands (strategies) — one entry per brand (project)
   useEffect(() => {
@@ -250,7 +200,6 @@ export function BrandGuide({ projectId, onNavigate }: BrandGuideProps) {
         project_id: selectedProjectId,
         sections: Array.from(sections),
         template,
-        concept_id: selectedConceptId || undefined,
       };
 
       const invoke = async (extra: Record<string, any>) =>
@@ -431,36 +380,6 @@ export function BrandGuide({ projectId, onNavigate }: BrandGuideProps) {
             </SelectContent>
           </Select>
         </div>
-
-        {/* Preferred Logo Concept selector */}
-        {selectedProjectId && (
-          <div className="space-y-2">
-            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-muted-foreground">Preferred Visual Identity Concept</p>
-            <Select value={selectedConceptId} onValueChange={setSelectedConceptId} disabled={loadingConcepts}>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder={loadingConcepts ? "Loading concepts..." : "Select a logo concept"} />
-              </SelectTrigger>
-              <SelectContent>
-                {concepts.length === 0 && <SelectItem value="__none" disabled>No logo concepts found for this brand</SelectItem>}
-                {concepts.map(c => (
-                  <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {selectedConceptId && concepts.find(c => c.id === selectedConceptId)?.image_url && (
-              <div className="mt-2 p-2 border border-border flex items-center gap-3 bg-muted/20 w-full sm:w-auto min-w-0">
-                <img
-                  src={concepts.find(c => c.id === selectedConceptId)?.image_url || ''}
-                  alt="Selected concept logo"
-                  className="h-10 w-10 object-contain bg-white border border-border shrink-0"
-                />
-                <span className="text-xs font-medium text-muted-foreground truncate">
-                  Active Concept: {concepts.find(c => c.id === selectedConceptId)?.title}
-                </span>
-              </div>
-            )}
-          </div>
-        )}
 
         {/* Section selector */}
         <div className="space-y-2">
