@@ -59,6 +59,36 @@ export function UIUXGenerator({ projectId, onNavigate }: { projectId: string; on
     load();
   }, [projectId]);
 
+  useEffect(() => {
+    if (!selectedStrategyId) return;
+    const loadConceptVisuals = async () => {
+      const { data } = await supabase
+        .from('design_concepts')
+        .select('*')
+        .eq('project_id', projectId)
+        .eq('type', 'logo')
+        .eq('status', 'selected');
+      
+      const found = data?.find(c => (c.vector_data as any)?.strategy_id === selectedStrategyId);
+      
+      if (found) {
+        const colors = Array.isArray(found.colors) ? found.colors : [];
+        const typo = found.typography || {};
+        
+        const primaryObj = colors.find(c => c?.role?.toLowerCase() === 'primary' || c?.role?.toLowerCase() === 'dominant');
+        const secondaryObj = colors.find(c => c?.role?.toLowerCase() === 'secondary' || c?.role?.toLowerCase() === 'subdominant');
+        const accentObj = colors.find(c => c?.role?.toLowerCase() === 'accent');
+        
+        if (primaryObj?.hex || colors[0]?.hex) setPrimaryColor(primaryObj?.hex || colors[0]?.hex);
+        if (secondaryObj?.hex || colors[1]?.hex) setSecondaryColor(secondaryObj?.hex || colors[1]?.hex);
+        if (accentObj?.hex || colors[2]?.hex) setAccentColor(accentObj?.hex || colors[2]?.hex);
+        
+        if (typo.display) setHeaderFont(typo.display);
+        if (typo.body) setBodyFont(typo.body);
+      }
+    };
+    loadConceptVisuals();
+  }, [selectedStrategyId, projectId]);
 
   // Product Specs States
   const [activeDocType, setActiveDocType] = useState('prd');
