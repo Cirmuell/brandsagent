@@ -249,16 +249,15 @@ interface PageShellProps {
 
 const PageShell = ({ children, bg, ink, num, brand, fullBleed = false }: PageShellProps) => {
   return (
-    <Page size="A4" orientation="landscape" style={{
+    <Page size="A4" orientation="landscape" wrap={true} style={{
       backgroundColor: bg,
       color: ink,
       padding: fullBleed ? 0 : '56pt 88pt',
       position: 'relative',
       display: 'flex',
       flexDirection: 'column',
-      height: '100%',
     }}>
-      <View style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+      <View style={{ display: 'flex', flexDirection: 'column', paddingBottom: '32pt' }}>
         {children}
       </View>
       <View style={{
@@ -272,7 +271,7 @@ const PageShell = ({ children, bg, ink, num, brand, fullBleed = false }: PageShe
         fontSize: '9pt',
         textTransform: 'uppercase',
         opacity: 0.45,
-      }}>
+      }} fixed>
         <Text>{brand} • Brand Guidelines</Text>
         <Text>{num}</Text>
       </View>
@@ -551,7 +550,7 @@ export function BrandGuidePdfDoc({ guide }: { guide: BrandGuideContent }) {
       {/* 2. TABLE OF CONTENTS */}
       <PageShell bg={cfg.pageBg} ink={cfg.inkOnPage} num={pn()} brand={brand}>
         {renderSectionHeader('Contents')}
-        <View style={{ flex: 1, justifyContent: 'center' }}>
+        <View style={{ display: 'flex', flexDirection: 'column', marginTop: '24pt' }}>
           {[
             { label: 'Brand Strategy', show: !!guide.strategy },
             { label: 'Logo System', show: !!guide.visual?.logos?.length },
@@ -567,12 +566,14 @@ export function BrandGuidePdfDoc({ guide }: { guide: BrandGuideContent }) {
               paddingVertical: '12pt',
               borderBottom: `1pt solid ${cfg.inkOnPage}15`,
             }}>
-              <Text style={{ fontFamily: cfg.labelFont, fontSize: '11pt', color: accent, fontWeight: 700 }}>
-                {String(idx + 1).padStart(2, '0')}
-              </Text>
-              <Text style={{ fontFamily: cfg.displayFont, fontSize: '18pt', fontWeight: cfg.displayWeight }}>
-                {t.label}
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: '24pt', flex: 1 }}>
+                <Text style={{ fontFamily: cfg.labelFont, fontSize: '11pt', color: accent, fontWeight: 700, width: '20pt' }}>
+                  {String(idx + 1).padStart(2, '0')}
+                </Text>
+                <Text style={{ fontFamily: cfg.displayFont, fontSize: '18pt', fontWeight: cfg.displayWeight }}>
+                  {t.label}
+                </Text>
+              </View>
               <Text style={{ fontSize: '11pt', opacity: 0.5, fontFamily: cfg.labelFont }}>
                 {String(idx + 2).padStart(2, '0')}
               </Text>
