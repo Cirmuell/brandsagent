@@ -169,7 +169,10 @@ export default function Index() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="mx-auto max-w-3xl px-4 sm:px-6 pb-24 pt-8 sm:pt-12">
+      <div className={`mx-auto px-4 sm:px-6 pb-24 pt-8 sm:pt-12 transition-all duration-300 ${
+        activeTab === 'settings' ? 'max-w-3xl' : 
+        (activeTab === 'dashboard' && !showStrategiesList && !showBrandScore) ? 'max-w-4xl' : 'max-w-7xl'
+      }`}>
         {showStrategiesList && (
           <div className="animate-fade-in-up opacity-0" style={{ animationFillMode: 'forwards' }}>
             <StrategiesList
@@ -206,23 +209,25 @@ export default function Index() {
         )}
 
         {!showStrategiesList && !showBrandScore && activeTab === 'strategy' && projectId && (
-          <div className="space-y-10 animate-fade-in-up opacity-0" style={{ animationFillMode: 'forwards' }}>
+          <div className="space-y-8 animate-fade-in-up opacity-0" style={{ animationFillMode: 'forwards' }}>
             <div className="animate-fade-in-up animate-stagger-1 opacity-0" style={{ animationFillMode: 'forwards' }}>
               <BrandImageExtractor onApply={(fields: any) => {
                 // Apply directly to the current editor via ref
                 strategyEditorRef.current?.applyData(fields);
               }} />
             </div>
-            <div className="animate-fade-in-up animate-stagger-2 opacity-0" style={{ animationFillMode: 'forwards' }}>
-              <StrategyEditor 
-                ref={strategyEditorRef} 
-                projectId={projectId} 
-                loadStrategyId={editingStrategyId} 
-                onCreated={(id) => setEditingStrategyId(id)}
-              />
-            </div>
-            <div className="border-t border-border pt-8 animate-fade-in-up animate-stagger-3 opacity-0" style={{ animationFillMode: 'forwards' }}>
-              <BrandChat projectId={projectId} strategyId={editingStrategyId} />
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+              <div className="lg:col-span-2 space-y-8 animate-fade-in-up animate-stagger-2 opacity-0" style={{ animationFillMode: 'forwards' }}>
+                <StrategyEditor 
+                  ref={strategyEditorRef} 
+                  projectId={projectId} 
+                  loadStrategyId={editingStrategyId} 
+                  onCreated={(id) => setEditingStrategyId(id)}
+                />
+              </div>
+              <div className="lg:col-span-1 lg:sticky lg:top-8 space-y-8 animate-fade-in-up animate-stagger-3 opacity-0" style={{ animationFillMode: 'forwards' }}>
+                <BrandChat projectId={projectId} strategyId={editingStrategyId} />
+              </div>
             </div>
           </div>
         )}

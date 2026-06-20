@@ -235,8 +235,8 @@ Do not include conversational filler. Output ONLY the updated content.`;
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-black tracking-tight flex items-center gap-2">
-            <MessageSquareText className="h-6 w-6 text-primary" />
+          <h2 className="text-xl md:text-2xl font-black tracking-tight flex items-center gap-2">
+            <MessageSquareText className="h-6 w-6 text-primary shrink-0" />
             Content Strategist Workspace
           </h2>
           <p className="text-xs text-muted-foreground uppercase tracking-[0.2em] mt-1">
@@ -244,8 +244,8 @@ Do not include conversational filler. Output ONLY the updated content.`;
           </p>
         </div>
 
-        <div className="flex items-center gap-2 self-start md:self-auto min-w-[240px]">
-          <Label htmlFor="brand-select" className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground whitespace-nowrap">Brand Context:</Label>
+        <div className="flex items-center gap-2 self-stretch md:self-auto min-w-0 w-full md:w-72">
+          <Label htmlFor="brand-select" className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground whitespace-nowrap">Brand:</Label>
           <Select value={selectedProjectId} onValueChange={setSelectedProjectId}>
             <SelectTrigger id="brand-select" className="w-full bg-background border-border/80">
               <SelectValue placeholder="Select Brand" />

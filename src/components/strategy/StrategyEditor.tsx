@@ -147,11 +147,11 @@ export const StrategyEditor = forwardRef<StrategyEditorRef, { projectId: string;
           <h2 className="text-xl font-black tracking-tight">Brand Strategy Editor</h2>
           <p className="text-xs text-muted-foreground uppercase tracking-[0.2em] mt-1">Define the strategic core</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5 sm:justify-end">
           <span className="text-[10px] font-bold uppercase tracking-widest bg-muted text-muted-foreground px-2 py-1 rounded">
             {status}
           </span>
-          <Button onClick={handleGenerate} disabled={generating} size="sm" className="gap-2 shadow-lg shadow-primary/20">
+          <Button onClick={handleGenerate} disabled={generating} size="sm" className="gap-2 shadow-lg shadow-primary/20 w-full sm:w-auto justify-center">
             {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
             Auto-Complete with AI
           </Button>
@@ -187,8 +187,8 @@ export const StrategyEditor = forwardRef<StrategyEditorRef, { projectId: string;
       {/* Competitive Landscape */}
       <Card>
         <CardHeader><CardTitle className="text-sm font-bold uppercase tracking-widest">Competitive Landscape</CardTitle></CardHeader>
-        <CardContent className="space-y-4">
-          <div>
+        <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground">Key Competitors</Label>
             <Textarea
               value={data.competitors || ''}
@@ -197,7 +197,7 @@ export const StrategyEditor = forwardRef<StrategyEditorRef, { projectId: string;
               className="min-h-[60px]"
             />
           </div>
-          <div>
+          <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground">Key Differentiators</Label>
             <Textarea
               value={data.differentiators || ''}
@@ -409,12 +409,12 @@ export const StrategyEditor = forwardRef<StrategyEditorRef, { projectId: string;
               <CardContent className="space-y-3">
                 {aiSuggestions.tagline_options.map((tl: any, i: number) => (
                   <div key={i} className="p-3 rounded-md border border-border bg-muted/20 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <Badge variant="outline" className="text-[9px]">{tl.type}</Badge>
-                        <span className="text-sm font-semibold italic">"{tl.tagline}"</span>
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex flex-wrap items-center gap-2 min-w-0">
+                        <Badge variant="outline" className="text-[9px] shrink-0">{tl.type}</Badge>
+                        <span className="text-sm font-semibold italic break-words">"{tl.tagline}"</span>
                       </div>
-                      <Button variant="secondary" size="sm" onClick={() => updateField({ tagline: tl.tagline })}>Use Tagline</Button>
+                      <Button variant="secondary" size="sm" onClick={() => updateField({ tagline: tl.tagline })} className="w-full sm:w-auto shrink-0 justify-center">Use Tagline</Button>
                     </div>
                     <p className="text-xs text-muted-foreground">{tl.rationale}</p>
                   </div>
@@ -430,13 +430,13 @@ export const StrategyEditor = forwardRef<StrategyEditorRef, { projectId: string;
               <CardContent className="space-y-3">
                 {aiSuggestions.naming_options.map((opt: any, i: number) => (
                   <div key={i} className="p-3 rounded-md border border-border bg-muted/20 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex flex-wrap items-center gap-2 min-w-0">
                         <span className="text-sm font-bold">{opt.name}</span>
-                        <Badge variant="outline" className="text-[9px]">{opt.strategy}</Badge>
-                        <Badge variant="default" className="text-[9px]">{opt.score}/5</Badge>
+                        <Badge variant="outline" className="text-[9px] shrink-0">{opt.strategy}</Badge>
+                        <Badge variant="default" className="text-[9px] shrink-0">{opt.score}/5</Badge>
                       </div>
-                      <Button variant="secondary" size="sm" onClick={() => updateField({ name: opt.name })}>Use Name</Button>
+                      <Button variant="secondary" size="sm" onClick={() => updateField({ name: opt.name })} className="w-full sm:w-auto shrink-0 justify-center">Use Name</Button>
                     </div>
                     <p className="text-xs text-muted-foreground">{opt.rationale}</p>
                   </div>
@@ -449,7 +449,7 @@ export const StrategyEditor = forwardRef<StrategyEditorRef, { projectId: string;
 
       {/* Manual Save Button */}
       <div className="pt-8 border-t border-border flex justify-end">
-        <Button onClick={saveToDb} size="lg" className="px-8 shadow-lg">
+        <Button onClick={saveToDb} size="lg" className="w-full sm:w-auto px-8 shadow-lg justify-center">
           {status === 'saving' ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
           Save Strategy
         </Button>

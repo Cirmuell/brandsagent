@@ -228,7 +228,7 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
       const bodyWeightChanged = editingTypography.body_weight !== origTypo.body_weight;
       const trackingChanged = editingTypography.tracking !== origTypo.tracking;
       const typographyChanged = displayChanged || bodyChanged || displayWeightChanged || bodyWeightChanged || trackingChanged;
-      const rationaleUnchanged = editingTypography.rationale === origTypo.rationale;
+      const rationaleUnchanged = !editingTypography.rationale?.trim() || editingTypography.rationale === origTypo.rationale;
 
       let finalTypography = { ...editingTypography };
 
@@ -454,6 +454,7 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
       const { data } = await supabase
         .from('strategies')
         .select('id, name, archetype_primary, archetype_secondary, vision, mission, audience')
+        .eq('project_id', projectId)
         .order('updated_at', { ascending: false });
       if (data && data.length > 0) {
         setStrategies(data);
@@ -804,15 +805,15 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
         </Button>
         <Card>
           <CardContent className="p-5 space-y-4">
-            <div className="flex items-start justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
               <div>
-                <div className="flex items-center gap-2 mb-1">
+                <div className="flex items-center gap-2 mb-1 flex-wrap">
                   {meta.logo_type && <Badge variant="outline" className="text-[9px]">{meta.logo_type}</Badge>}
                   <h3 className="text-lg font-black tracking-tight">{selectedConcept.title}</h3>
                 </div>
                 <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Concept Detail</p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 self-start sm:self-auto">
                 <Button
                   size="sm"
                   variant={selectedConcept.status === 'selected' ? 'secondary' : 'default'}

@@ -170,7 +170,7 @@ export function BrandImageExtractor({ onApply }: BrandImageExtractorProps) {
         </div>
 
         {/* Image Upload */}
-        <div className="flex items-center gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3">
           <span className="text-xs text-muted-foreground">or upload a brand image (logo, packaging, etc.)</span>
           <input
             ref={fileInputRef}
@@ -190,7 +190,7 @@ export function BrandImageExtractor({ onApply }: BrandImageExtractorProps) {
             size="sm"
             onClick={() => fileInputRef.current?.click()}
             disabled={extracting}
-            className="gap-1.5"
+            className="gap-1.5 self-start sm:self-auto"
           >
             {extracting && mode === 'image' ? <Loader2 className="h-3 w-3 animate-spin" /> : <Upload className="h-3 w-3" />}
             Upload

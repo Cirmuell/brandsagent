@@ -145,7 +145,7 @@ export function BrandChat({ projectId, strategyId }: BrandChatProps) {
       </div>
 
       <Card className="overflow-hidden">
-        <div ref={scrollRef} className="h-[320px] overflow-y-auto p-4 space-y-3">
+        <div ref={scrollRef} className="h-[320px] md:h-[400px] lg:h-[480px] overflow-y-auto p-4 space-y-3">
           {messages.length === 0 && (
             <div className="flex flex-col items-center justify-center h-full text-center space-y-2">
               <Bot className="h-8 w-8 text-muted-foreground" strokeWidth={1} />
@@ -188,16 +188,16 @@ export function BrandChat({ projectId, strategyId }: BrandChatProps) {
           )}
         </div>
         <CardContent className="border-t border-border p-3">
-          <div className="flex gap-2">
+          <div className="flex items-end gap-2">
             <Textarea
               value={input}
               onChange={e => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder="Ask about your brand strategy..."
-              className="min-h-[40px] max-h-[80px] text-xs resize-none"
+              className="flex-1 min-h-[40px] max-h-[80px] text-xs resize-none"
               rows={1}
             />
-            <Button size="icon" onClick={send} disabled={loading || !input.trim()} className="shrink-0">
+            <Button size="icon" onClick={send} disabled={loading || !input.trim()} className="shrink-0 h-9 w-9">
               <Send className="h-4 w-4" />
             </Button>
           </div>

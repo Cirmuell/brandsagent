@@ -722,10 +722,10 @@ module.exports = {
           ) : (
             <Tabs defaultValue="sandbox" className="w-full">
               <TabsList className="grid grid-cols-4 w-full h-10 border border-border/60">
-                <TabsTrigger value="sandbox" className="text-xs font-bold gap-1.5"><Eye className="h-3.5 w-3.5" /> Playground</TabsTrigger>
-                <TabsTrigger value="specs" className="text-xs font-bold gap-1.5"><FileText className="h-3.5 w-3.5" /> Product Specs</TabsTrigger>
-                <TabsTrigger value="v3" className="text-xs font-bold gap-1.5"><Code className="h-3.5 w-3.5" /> Tailwind v3</TabsTrigger>
-                <TabsTrigger value="v4" className="text-xs font-bold gap-1.5"><Settings className="h-3.5 w-3.5" /> Tailwind v4</TabsTrigger>
+                <TabsTrigger value="sandbox" className="text-xs font-bold gap-1 md:gap-1.5 px-1"><Eye className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">Playground</span></TabsTrigger>
+                <TabsTrigger value="specs" className="text-xs font-bold gap-1 md:gap-1.5 px-1"><FileText className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">Specs</span></TabsTrigger>
+                <TabsTrigger value="v3" className="text-xs font-bold gap-1 md:gap-1.5 px-1"><Code className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">Tailwind v3</span></TabsTrigger>
+                <TabsTrigger value="v4" className="text-xs font-bold gap-1 md:gap-1.5 px-1"><Settings className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">Tailwind v4</span></TabsTrigger>
               </TabsList>
 
 
@@ -893,7 +893,7 @@ module.exports = {
                   <CardContent className="p-0">
                     <div className="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-border">
                       {/* Document Selector Column */}
-                      <div className="md:col-span-4 p-3 space-y-1 bg-muted/5">
+                      <div className="md:col-span-4 p-3 flex flex-row md:flex-col gap-1.5 md:gap-1 bg-muted/5 overflow-x-auto md:overflow-x-visible scrollbar-none snap-x border-b md:border-b-0 md:border-r border-border shrink-0">
                         {DOC_TYPES.map(doc => {
                           const Icon = doc.icon;
                           const isSelected = activeDocType === doc.id;
@@ -904,17 +904,17 @@ module.exports = {
                               key={doc.id}
                               onClick={() => setActiveDocType(doc.id)}
                               className={cn(
-                                "w-full flex items-center justify-between p-2.5 rounded-lg text-left transition-all text-xs",
+                                "flex items-center justify-between p-2 md:p-2.5 rounded-full md:rounded-lg text-left transition-all text-xs shrink-0 snap-align-start min-w-[85px] md:min-w-0 md:w-full gap-1.5",
                                 isSelected
                                   ? "bg-primary text-primary-foreground font-semibold shadow-sm"
-                                  : "hover:bg-muted/50 text-muted-foreground hover:text-foreground"
+                                  : "hover:bg-muted/50 text-muted-foreground hover:text-foreground bg-muted/20 md:bg-transparent"
                               )}
                             >
-                              <div className="flex items-center gap-2 min-w-0">
-                                <Icon className="h-4 w-4 shrink-0" />
+                              <div className="flex items-center gap-1.5 md:gap-2 min-w-0">
+                                <Icon className="h-3.5 w-3.5 md:h-4 md:w-4 shrink-0" />
                                 <div className="min-w-0">
-                                  <p className="truncate font-semibold">{doc.label}</p>
-                                  <p className={cn("text-[9px] truncate", isSelected ? "text-primary-foreground/75" : "text-muted-foreground")}>
+                                  <p className="font-semibold text-xs leading-none">{doc.label}</p>
+                                  <p className={cn("text-[9px] truncate hidden md:block mt-0.5", isSelected ? "text-primary-foreground/75" : "text-muted-foreground")}>
                                     {doc.desc}
                                   </p>
                                 </div>
@@ -922,7 +922,7 @@ module.exports = {
                               {hasContent && (
                                 <Badge 
                                   variant="secondary" 
-                                  className={cn("text-[8px] font-bold py-0 px-1.5 rounded-full shrink-0", 
+                                  className={cn("text-[7px] md:text-[8px] font-bold py-0 px-1 md:px-1.5 rounded-full shrink-0", 
                                     isSelected 
                                       ? "bg-primary-foreground/20 text-primary-foreground border-transparent" 
                                       : "bg-green-500/10 text-green-600 border border-green-500/20"
@@ -948,7 +948,7 @@ module.exports = {
                           </div>
                         ) : docContents[activeDocType] ? (
                           <div className="flex-1 flex flex-col justify-between space-y-4">
-                            <div className="flex items-center justify-between border-b border-border pb-3">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-3">
                               <h4 className="text-xs font-bold uppercase tracking-wider text-primary">
                                 {DOC_TYPES.find(d => d.id === activeDocType)?.label || 'Document'} Draft Spec
                               </h4>

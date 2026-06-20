@@ -427,13 +427,13 @@ export function BrandGuide({ projectId }: BrandGuideProps) {
               </SelectContent>
             </Select>
             {selectedConceptId && concepts.find(c => c.id === selectedConceptId)?.image_url && (
-              <div className="mt-2 p-2 border border-border inline-flex items-center gap-3 bg-muted/20">
+              <div className="mt-2 p-2 border border-border flex items-center gap-3 bg-muted/20 w-full sm:w-auto min-w-0">
                 <img
                   src={concepts.find(c => c.id === selectedConceptId)?.image_url || ''}
                   alt="Selected concept logo"
-                  className="h-10 w-10 object-contain bg-white border border-border"
+                  className="h-10 w-10 object-contain bg-white border border-border shrink-0"
                 />
-                <span className="text-xs font-medium text-muted-foreground">
+                <span className="text-xs font-medium text-muted-foreground truncate">
                   Active Concept: {concepts.find(c => c.id === selectedConceptId)?.title}
                 </span>
               </div>
@@ -502,19 +502,19 @@ export function BrandGuide({ projectId }: BrandGuideProps) {
         </div>
 
 
-        <div className="flex flex-wrap gap-2 pt-2 border-t border-border">
-          <Button onClick={handleGenerate} disabled={loading || !selectedProjectId} className="gap-2">
+        <div className="flex flex-col sm:flex-row flex-wrap gap-2 pt-4 border-t border-border">
+          <Button onClick={handleGenerate} disabled={loading || !selectedProjectId} className="gap-2 w-full sm:w-auto justify-center">
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
             {loading ? 'Generating...' : 'Generate Brand Guide'}
           </Button>
           {guide && !loading && (
-            <Button onClick={handleGenerate} variant="secondary" className="gap-2">
+            <Button onClick={handleGenerate} variant="secondary" className="gap-2 w-full sm:w-auto justify-center">
               <Wand2 className="h-4 w-4" />
               Regenerate
             </Button>
           )}
           {guide && (
-            <Button onClick={handleExport} disabled={exporting} variant="outline" className="gap-2">
+            <Button onClick={handleExport} disabled={exporting} variant="outline" className="gap-2 w-full sm:w-auto justify-center">
               {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
               {exporting ? 'Exporting...' : 'Export PDF (Vector)'}
             </Button>
