@@ -59,7 +59,7 @@ export function UIUXGenerator({ projectId }: { projectId: string }) {
         .eq('project_id', projectId)
         .eq('type', 'logo');
       
-      const found = data?.find(c => c.status === 'selected' && c.vector_data?.strategy_id === stratId);
+      const found = data?.find(c => c.status === 'selected' && (c.vector_data as any)?.strategy_id === stratId);
       setPreferredConcept(found || null);
     } catch (err) {
       console.error("Error loading preferred concept:", err);
@@ -73,6 +73,7 @@ export function UIUXGenerator({ projectId }: { projectId: string }) {
       const { data } = await supabase
         .from('strategies')
         .select('*')
+        .eq('project_id', projectId)
         .order('updated_at', { ascending: false });
       if (data && data.length > 0) {
         setStrategies(data);
