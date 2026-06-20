@@ -291,12 +291,14 @@ export function BrandGuide({ projectId }: BrandGuideProps) {
       const name = String(guide?.cover?.brand_name || 'brand').replace(/\s+/g, '-').toLowerCase();
       
       // Register fonts dynamically
-      if (guide.visual?.typography?.display) {
-        await registerGoogleFont(guide.visual.typography.display);
-      }
-      if (guide.visual?.typography?.body) {
-        await registerGoogleFont(guide.visual.typography.body);
-      }
+      const tpl = guide.template || 'editorial';
+      const displayFont = guide.visual?.typography?.display || (
+        tpl === 'editorial' ? 'Playfair Display' : tpl === 'magazine' ? 'Archivo Black' : 'Helvetica'
+      );
+      const bodyFont = guide.visual?.typography?.body || 'Helvetica';
+
+      await registerGoogleFont(displayFont);
+      await registerGoogleFont(bodyFont);
 
       // Prefetch images to Base64 to bypass CORS in react-pdf
       let resolvedGuide = { ...guide };

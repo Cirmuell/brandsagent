@@ -1,5 +1,6 @@
 import React from 'react';
 import { Document, Page, Text, View, Image, StyleSheet, Font } from '@react-pdf/renderer';
+import { isFontRegistered } from '../../utils/pdfUtils';
 
 export type TemplateId = 'editorial' | 'minimal' | 'magazine';
 
@@ -115,12 +116,10 @@ const getFontConfig = (tpl: TemplateId, brandTypography?: { display?: string; bo
   );
   const bodyFont = brandTypography?.body?.split(',')[0].replace(/['"]/g, '').trim() || 'Helvetica';
   
-  const standardFonts = ['Helvetica', 'Times-Roman', 'Courier', 'Arial'];
-  
   return {
-    display: standardFonts.includes(displayFont) ? displayFont : displayFont,
-    body: standardFonts.includes(bodyFont) ? bodyFont : 'Helvetica',
-    label: tpl === 'minimal' ? 'Courier' : (standardFonts.includes(bodyFont) ? bodyFont : 'Helvetica')
+    display: isFontRegistered(displayFont) ? displayFont : 'Helvetica',
+    body: isFontRegistered(bodyFont) ? bodyFont : 'Helvetica',
+    label: tpl === 'minimal' ? 'Courier' : (isFontRegistered(bodyFont) ? bodyFont : 'Helvetica')
   };
 };
 
