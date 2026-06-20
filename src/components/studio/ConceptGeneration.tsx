@@ -501,6 +501,50 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
     setDeletingId(null);
   };
 
+  const handleSelectPreferred = async (conceptId: string) => {
+    try {
+      const concept = savedConcepts.find(c => c.id === conceptId);
+      if (!concept) return;
+      const strategyId = concept.vector_data?.strategy_id;
+
+      // Update all other concepts for this strategy to draft status
+      if (strategyId) {
+        const otherConcepts = savedConcepts.filter(
+          c => c.vector_data?.strategy_id === strategyId && c.id !== conceptId
+        );
+        if (otherConcepts.length > 0) {
+          const otherIds = otherConcepts.map(c => c.id);
+          await supabase.from('design_concepts').update({ status: 'draft' }).in('id', otherIds);
+        }
+      } else {
+        const otherConcepts = savedConcepts.filter(c => c.id !== conceptId);
+        if (otherConcepts.length > 0) {
+          const otherIds = otherConcepts.map(c => c.id);
+          await supabase.from('design_concepts').update({ status: 'draft' }).in('id', otherIds);
+        }
+      }
+
+      // Set current concept to selected
+      const { error } = await supabase
+        .from('design_concepts')
+        .update({ status: 'selected' })
+        .eq('id', conceptId);
+
+      if (error) throw error;
+
+      toast({ title: 'Preferred Concept Set', description: `"${concept.title}" is now the preferred visual identity.` });
+      await loadConcepts();
+
+      // Update selected detail view if open
+      const { data: updated } = await supabase.from('design_concepts').select('*').eq('id', conceptId).maybeSingle();
+      if (updated) setSelectedConcept(updated as SavedConcept);
+    } catch (err: any) {
+      console.error(err);
+      toast({ title: 'Selection Failed', description: err.message, variant: 'destructive' });
+    }
+  };
+
+
   const handleLogoUpload = async (conceptId: string, file: File) => {
     setUploadingFor(conceptId);
     try {
@@ -730,10 +774,22 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
                 </div>
                 <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Concept Detail</p>
               </div>
-              <Badge variant={selectedConcept.status === 'selected' ? 'default' : 'outline'}>
-                {selectedConcept.status}
-              </Badge>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant={selectedConcept.status === 'selected' ? 'secondary' : 'default'}
+                  onClick={() => handleSelectPreferred(selectedConcept.id)}
+                  className="text-xs gap-1 h-7 px-2"
+                >
+                  <Sparkles className="h-3 w-3 text-amber-500" />
+                  {selectedConcept.status === 'selected' ? 'Preferred Visual' : 'Set as Preferred'}
+                </Button>
+                <Badge variant={selectedConcept.status === 'selected' ? 'default' : 'outline'}>
+                  {selectedConcept.status}
+                </Badge>
+              </div>
             </div>
+
 
             {/* Uploaded Logo Image */}
             {selectedConcept.image_url && (
@@ -1510,6 +1566,11 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
                                )}
                                <p className="text-xs font-semibold truncate">{c.title}</p>
                                {c.image_url && <Badge variant="secondary" className="text-[7px] px-1 py-0 shrink-0">IMG</Badge>}
+                               {c.status === 'selected' && (
+                                 <Badge variant="secondary" className="bg-amber-500/10 text-amber-600 border border-amber-500/20 text-[7px] px-1 py-0 shrink-0 font-bold">
+                                   PREFERRED
+                                 </Badge>
+                               )}
                              </div>
                              <p className="text-[10px] text-muted-foreground truncate">{c.description}</p>
                            </button>
