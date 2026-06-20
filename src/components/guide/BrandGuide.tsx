@@ -6,7 +6,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Download, Loader2, Sparkles, FileText, Wand2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { GuidePdfPages, type BrandGuideContent } from './BrandGuidePDF';
-import { getCustomProviderParams, getFallbackProviderParams } from '@/components/settings/AIProviderSettings';
+import { getCustomProviderParams } from '@/components/settings/AIProviderSettings';
+import { registerGoogleFont, prefetchImageToDataUrl } from '@/utils/pdfUtils';
 
 
 interface BrandGuideProps {
@@ -282,92 +283,52 @@ export function BrandGuide({ projectId }: BrandGuideProps) {
 
 
   const handleExport = async () => {
-    if (!guideRef.current) return;
+    if (!guide) return;
     setExporting(true);
     try {
-      const name = String(guide?.cover?.brand_name || 'brand').replace(/\s+/g, '-');
+      const name = String(guide?.cover?.brand_name || 'brand').replace(/\s+/g, '-').toLowerCase();
       
-      // Create hidden iframe
-      const iframe = document.createElement('iframe');
-      iframe.style.position = 'fixed';
-      iframe.style.right = '0';
-      iframe.style.bottom = '0';
-      iframe.style.width = '0';
-      iframe.style.height = '0';
-      iframe.style.border = '0';
-      document.body.appendChild(iframe);
+      // Register fonts dynamically
+      if (guide.visual?.typography?.display) {
+        await registerGoogleFont(guide.visual.typography.display);
+      }
+      if (guide.visual?.typography?.body) {
+        await registerGoogleFont(guide.visual.typography.body);
+      }
 
-      const iframeDoc = iframe.contentDocument || iframe.contentWindow!.document;
+      // Prefetch images to Base64 to bypass CORS in react-pdf
+      let resolvedGuide = { ...guide };
+      if (guide.visual?.logos) {
+        const prefetchPromises = guide.visual.logos.map(async (logo) => {
+          if (logo.image_url) {
+            const dataUrl = await prefetchImageToDataUrl(logo.image_url);
+            return { ...logo, image_url: dataUrl };
+          }
+          return logo;
+        });
+        const resolvedLogos = await Promise.all(prefetchPromises);
+        resolvedGuide.visual = { ...guide.visual, logos: resolvedLogos };
+      }
+
+      const { pdf } = await import('@react-pdf/renderer');
+      const { BrandGuidePdfDoc } = await import('./BrandGuidePdfDoc');
       
-      // Setup HTML structure with guide title
-      iframeDoc.write(`<html><head><title>${name} Brand Style Guide</title></head><body></body></html>`);
-      iframeDoc.close();
+      const blob = await pdf(<BrandGuidePdfDoc guide={resolvedGuide} />).toBlob();
+      
+      // Trigger download
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${name}-brand-guidelines.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
 
-      // Copy all document styles and links (including fonts)
-      const styles = document.querySelectorAll('link[rel="stylesheet"], style');
-      styles.forEach(style => {
-        iframeDoc.head.appendChild(style.cloneNode(true));
-      });
-
-      // Inject custom print-specific styling for landscape A4 formatting
-      const styleSheet = iframeDoc.createElement('style');
-      styleSheet.textContent = `
-        @page {
-          size: A4 landscape;
-          margin: 0;
-        }
-        @media print {
-          body {
-            margin: 0;
-            padding: 0;
-            -webkit-print-color-adjust: exact;
-            print-color-adjust: exact;
-            background-color: transparent;
-          }
-          .pdf-page {
-            width: 297mm !important;
-            height: 210mm !important;
-            page-break-after: always !important;
-            break-after: page !important;
-            box-shadow: none !important;
-            border: none !important;
-            margin: 0 !important;
-            box-sizing: border-box !important;
-            position: relative !important;
-            overflow: hidden !important;
-          }
-        }
-      `;
-      iframeDoc.head.appendChild(styleSheet);
-
-      // Copy HTML content into the iframe body
-      iframeDoc.body.innerHTML = guideRef.current.innerHTML;
-
-      // Wait for all images in the style guide to load
-      const images = Array.from(iframeDoc.querySelectorAll('img'));
-      await Promise.all(
-        images.map(img => {
-          if (img.complete) return Promise.resolve();
-          return new Promise(resolve => {
-            img.onload = resolve;
-            img.onerror = resolve;
-          });
-        })
-      );
-
-      // Trigger print dialog
-      iframe.contentWindow!.focus();
-      iframe.contentWindow!.print();
-
-      // Clean up iframe after printing
-      setTimeout(() => {
-        document.body.removeChild(iframe);
-      }, 1000);
-
-      toast({ title: 'Export Ready', description: 'Choose "Save as PDF" to save an editable vector PDF.' });
+      toast({ title: 'PDF Exported', description: 'PDF downloaded successfully.' });
     } catch (e: any) {
-      console.error(e);
-      toast({ title: 'Export Failed', description: e.message, variant: 'destructive' });
+      console.error('PDF export error:', e);
+      toast({ title: 'Export Failed', description: e.message || 'Unknown error', variant: 'destructive' });
     } finally {
       setExporting(false);
     }
