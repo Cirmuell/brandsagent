@@ -17,6 +17,7 @@ interface StrategyOption {
   project_id: string;
   name: string | null;
   archetype_primary: string | null;
+  [key: string]: any;
 }
 
 
@@ -71,7 +72,7 @@ export function UIUXGenerator({ projectId }: { projectId: string }) {
     const load = async () => {
       const { data } = await supabase
         .from('strategies')
-        .select('id, project_id, name, archetype_primary')
+        .select('*')
         .order('updated_at', { ascending: false });
       if (data && data.length > 0) {
         setStrategies(data);
@@ -165,58 +166,86 @@ export function UIUXGenerator({ projectId }: { projectId: string }) {
       
       switch(docId) {
         case 'prd':
-          docPrompt = `Act as an elite Product Manager. Write a comprehensive Product Requirements Document (PRD) for a software product aligned with our brand strategy "${strategyName}".
+          docPrompt = `Act as a Principal Product Manager. Write a comprehensive Product Requirements Document (PRD) for the brand's core digital product (website, webapp, or mobile app) aligned with the brand strategy "${strategyName}".
+The goal is to translate the brand archetype, voice, and visual assets (colors, fonts, logo concepts) directly into the product experience, layouts, and style definitions so the developer or AI knows what to do exactly.
+
 Include the following sections in clean Markdown format:
-# Product Requirements Document: [Product Name]
-## 1. Executive Summary & Objective
-- Vision & High-level Objective
-- Target User Persona & Pain Points
-## 2. Key Features & Scope
-- High priority MVP features
-- Out of scope items
-## 3. Functional Requirements
-- User interactions & core flows
+# Product Requirements Document (PRD): [App/Website Name]
+## 1. Executive Summary & Brand Alignment
+- Product Vision: How the product brings the brand vision to life.
+- Target Persona & Brand Interaction: Who the user is, and how the product voice/language engages them.
+- Visual Theme & Identity Mapping: Explicitly define how the brand's custom design tokens (primary color, secondary color, accent color, typography fonts, border radiuses, shadows) are mapped to key UI regions (headers, buttons, background states, interactive states).
+## 2. Key Features & Visual Layout
+- Core MVP Features: Functional capabilities of the website/webapp.
+- Out of Scope Items.
+- Layout and Component Styling Guide: Define how the primary logo mark, primary/secondary fonts, and custom styling rules are applied to the core pages (e.g. Landing Page, Dashboard, Forms).
+## 3. User Flows & Brand Touchpoints
+- Walk through the core user registration or navigation flow, detailing how the brand's tone of voice and aesthetics are reinforced at each step.
 ## 4. Key Performance Indicators (KPIs)
-- Success metrics (e.g. conversion, retention)`;
+- User experience and engagement metrics.`;
           break;
         case 'apispec':
-          docPrompt = `Act as a Lead Systems Architect. Write an API Specification document for the core features of the product aligned with our brand strategy "${strategyName}".
+          docPrompt = `Act as a Lead Systems Architect. Write an API Specification document for the core features of the website/webapp/app aligned with the brand strategy "${strategyName}".
+The API must support fetching and delivering brand assets, custom themes, and content matching the brand voice.
+
 Include the following sections in clean Markdown format:
-# API Specification: [Product Name]
+# API Specification: [App/Website Name]
 ## 1. Authentication & Security
-- Auth mechanism (JWT/OAuth)
-## 2. Core Endpoints
-- List at least 3 core REST endpoints (Method, Path, Description, Request Headers/Body, Response format JSON)
-## 3. Error Handling
-- Standard error response schema`;
+- Standard Auth mechanism (JWT/OAuth) aligned with security guidelines.
+## 2. Brand Asset & Theme Delivery Endpoint
+- Specify a GET /api/v1/theme endpoint that returns the brand's custom design tokens (HEX colors, typography families, border radius, shadow styling, logo URL) so the client UI can render dynamically. Provide full JSON request/response schema.
+## 3. Core Functional Endpoints
+- List at least 3 core REST endpoints (Method, Path, Description, Request Headers/Body, Response format JSON) representing the main app features.
+## 4. Error Handling & Brand Messaging
+- Standard error response schemas, ensuring error messages use friendly, helpful language consistent with the brand's tone of voice.`;
           break;
         case 'swr':
-          docPrompt = `Act as a Senior Technical Product Manager. Write a Software Requirements Specification (SWR/SRS) document for the product aligned with our brand strategy "${strategyName}".
+          docPrompt = `Act as a Senior Technical Product Manager. Write a Software Requirements Specification (SWR/SRS) document detailing the technology stack and system architecture for the brand's website/webapp/app, aligned with the brand strategy "${strategyName}".
+
 Include the following sections in clean Markdown format:
-# Software Requirements Specification
+# Software Requirements Specification (SWR)
 ## 1. System Architecture Overview
-- Client-server structure, Database, Services
-## 2. Non-Functional Requirements
-- Performance, Scalability, Availability
-- Security & Compliance
-## 3. Technology Stack Recommendation
-- Frontend, Backend, Databases, Hosting`;
+- High-level client-server structure, hosting recommendations, and database architecture.
+## 2. Design System & Frontend Implementation Spec
+- Technical requirements for implementing the exact brand styles (e.g., configuring Tailwind CSS v3/v4 extend variables, CSS custom properties, or styled-components using the brand's primary/secondary/accent colors, font family names, border radiuses, and shadows).
+- Font loading strategy for custom TrueType font (.ttf) uploads and Google Web Fonts.
+## 3. Non-Functional Requirements
+- Performance (Core Web Vitals, page speed targets suitable for the brand's premium perception).
+- Security, privacy, and compliance guidelines.
+## 4. Technology Stack Recommendation
+- Detailed recommendation (Frontend framework like Next.js/Vite, Backend services like Supabase/Node.js, Databases, Deployment platforms) that supports the brand's scale and archetype goals.`;
           break;
         case 'userstories':
-          docPrompt = `Act as an Agile Scrum Master and Product Owner. Generate a list of Agile User Stories for the core user flows of the product aligned with our brand strategy "${strategyName}".
+          docPrompt = `Act as an Agile Scrum Master and Product Owner. Generate a list of Agile User Stories for the core user flows of the website/webapp/app aligned with the brand strategy "${strategyName}".
+Each scenario must reflect how a user interacts with a brand-tailored, cohesive UI.
+
 Include the following in clean Markdown format:
-# Agile User Stories
-Format each user story strictly as: "As a [user persona], I want to [action] so that [benefit/value]."
-Add Acceptance Criteria (Given/When/Then format) for at least 3 major stories.`;
+# Agile User Stories: [App/Website Name]
+## 1. User Story Backlog
+Provide at least 8 user stories formatted strictly as: "As a [user persona], I want to [action] so that [benefit/value]."
+Ensure the stories cover:
+- Brand onboarding & initial aesthetic impression.
+- Accessing core app functionalities.
+- Viewing brand-aligned content.
+## 2. Acceptance Criteria
+Add detailed Acceptance Criteria (Given/When/Then format) for at least 3 major stories, specifying how the UI styling (colors, buttons, fonts) and copy tone must match the brand guidelines to pass verification.`;
           break;
         case 'backlog':
-          docPrompt = `Act as a Product Manager. Write a prioritized MVP Product Backlog for the product aligned with our brand strategy "${strategyName}".
+          docPrompt = `Act as a Product Manager. Write a prioritized MVP Product Backlog for building the website/webapp/app aligned with the brand strategy "${strategyName}".
+The backlog must prioritize initial visual token setup and launching a fully branded experience.
+
 Include the following sections in clean Markdown format:
-# MVP Product Backlog
+# MVP Product Backlog: [App/Website Name]
 ## 1. Prioritization Framework
-- Explain the prioritization logic (e.g., RICE or MoSCoW)
-## 2. Backlog Items
-- List prioritized items with columns: Feature Name, Priority (Must Have, Should Have, Could Have), Effort (Low/Med/High), Value (Low/Med/High), and User Story Link.`;
+- Explain the MoSCoW prioritization logic for launching a brand-aligned MVP.
+## 2. Prioritized Product Backlog
+List prioritized items in a detailed Markdown table with columns:
+- Task ID
+- Feature / Task Name (e.g., "Implement Tailwind Theme Config with Brand Colors", "Setup Logo Asset Storage", "Create Branded Landing Page Hero")
+- Priority (Must Have, Should Have, Could Have, Won't Have)
+- Effort (Low/Med/High)
+- Value (Low/Med/High)
+- Description & Brand Criteria (how this task ensures brand alignment)`;
           break;
       }
 
@@ -225,6 +254,19 @@ Include the following sections in clean Markdown format:
       const { data, error } = await supabase.functions.invoke('refine-brand', {
         body: { 
           projectId: strategyProjectId, 
+          strategyId: selectedStrategyId,
+          task: 'generate-spec',
+          designTokens: {
+            primaryColor,
+            secondaryColor,
+            accentColor,
+            borderRadius,
+            shadowStyle,
+            headerFont,
+            bodyFont,
+            baseSize,
+            scaleRatio
+          },
           messages: [{ role: 'user', content: docPrompt }], 
           ...customProvider 
         },

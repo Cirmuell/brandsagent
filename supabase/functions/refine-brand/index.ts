@@ -10,7 +10,7 @@ serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders })
 
   try {
-    const { projectId, messages, customProvider } = await req.json()
+    const { projectId, strategyId, messages, customProvider, task, designTokens } = await req.json()
 
     // Resolve AI provider
     let aiUrl: string
@@ -47,22 +47,71 @@ serve(async (req) => {
 
     // Fetch strategy context
     let strategyContext = ''
-    if (projectId) {
-      const { data: strategy } = await supabase
+    let strategy: any = null
+    if (strategyId) {
+      const { data } = await supabase
+        .from('strategies')
+        .select('*')
+        .eq('id', strategyId)
+        .maybeSingle()
+      strategy = data
+    } else if (projectId) {
+      const { data } = await supabase
         .from('strategies')
         .select('*')
         .eq('project_id', projectId)
+        .order('updated_at', { ascending: false })
+        .limit(1)
         .maybeSingle()
+      strategy = data
+    }
 
-      if (strategy) {
-        strategyContext = `Current Brand Strategy:
+    if (strategy) {
+      strategyContext = `Current Brand Strategy:
+- Name: ${strategy.name || 'Not set'}
 - Vision: ${strategy.vision || 'Not set'}
 - Mission: ${strategy.mission || 'Not set'}
 - Values: ${strategy.values?.join(', ') || 'Not set'}
 - Target Audience: ${strategy.audience || 'Not set'}
 - Primary Archetype: ${strategy.archetype_primary || 'Not set'}
-- Secondary Archetype: ${strategy.archetype_secondary || 'Not set'}`
+- Secondary Archetype: ${strategy.archetype_secondary || 'Not set'}
+- Brand Personality: ${strategy.brand_personality || 'Not set'}
+- Tone of Voice: ${strategy.tone_of_voice?.join(', ') || 'Not set'}
+- Differentiators: ${strategy.differentiators || 'Not set'}
+- Positioning: ${strategy.positioning_statement || 'Not set'}`
+    }
+
+    // Fetch preferred design concept for colors & typography
+    let conceptContext = ''
+    if (projectId) {
+      const { data: concepts } = await supabase
+        .from('design_concepts')
+        .select('*')
+        .eq('project_id', projectId)
+        .eq('status', 'selected')
+      
+      const preferredConcept = concepts?.find(c => c.vector_data?.strategy_id === (strategyId || strategy?.id)) || concepts?.[0]
+      if (preferredConcept) {
+        conceptContext = `Brand Visual Identity Concept:
+- Logo Title: ${preferredConcept.title || 'Not set'}
+- Logo Description: ${preferredConcept.description || 'Not set'}
+- Colors: ${JSON.stringify(preferredConcept.colors || [])}
+- Typography Display Font: ${preferredConcept.typography?.display || 'Not set'} (Weight: ${preferredConcept.typography?.display_weight || 'Not set'})
+- Typography Body Font: ${preferredConcept.typography?.body || 'Not set'} (Weight: ${preferredConcept.typography?.body_weight || 'Not set'})
+- Shape Psychology / Style: ${preferredConcept.vector_data?.shape_psychology || 'Not set'}`
       }
+    }
+
+    let tokensContext = ''
+    if (designTokens) {
+      tokensContext = `Customizer Design Tokens:
+- Primary Color: ${designTokens.primaryColor}
+- Secondary Color: ${designTokens.secondaryColor}
+- Accent Color: ${designTokens.accentColor}
+- Border Radius: ${designTokens.borderRadius}
+- Shadow Style: ${designTokens.shadowStyle}
+- Header Font: ${designTokens.headerFont}
+- Body Font: ${designTokens.bodyFont}`
     }
 
     // Fetch knowledge base
@@ -73,7 +122,21 @@ serve(async (req) => {
 
     const kbContext = kb?.map(d => d.content).filter(Boolean).join('\n---\n') || ''
 
-    const systemPrompt = `You are a Senior Brand Strategist with 20+ years at top agencies. You help refine brand identities through conversation.
+    let systemPrompt = ''
+    if (task === 'generate-spec') {
+      systemPrompt = `You are a Principal Product Manager, Systems Architect, and Brand Integration Specialist.
+Your goal is to write a comprehensive, development-ready specification document for building a website, webapp, or app tailored exactly to this brand's strategy, language, tone, and visual design system.
+
+Make sure the output translates the brand's strategy, archetype values, and visual tokens (such as specific typography, colors, border radius, and logo styles) directly into product features, frontend design system setups (e.g. Tailwind configs), and functional user flows. The developer or downstream AI must be given precise instructions and details so they do not have to guess or go in circles.
+
+${strategyContext ? strategyContext + '\n\n' : ''}
+${conceptContext ? conceptContext + '\n\n' : ''}
+${tokensContext ? tokensContext + '\n\n' : ''}
+${kbContext ? 'Expert Brand Strategy Knowledge:\n' + kbContext.substring(0, 2000) + '\n\n' : ''}
+
+Generate the document in clean, structured Markdown. Be thorough and detailed. Write about 600-1200 words.`
+    } else {
+      systemPrompt = `You are a Senior Brand Strategist with 20+ years at top agencies. You help refine brand identities through conversation.
 
 ${strategyContext ? strategyContext + '\n\n' : ''}
 ${kbContext ? 'Expert Knowledge Base:\n' + kbContext.substring(0, 3000) + '\n\n' : ''}
@@ -84,6 +147,7 @@ Guidelines:
 - Suggest specific improvements with rationale
 - If the user wants to change strategy elements, explain the impact
 - Keep responses under 200 words`
+    }
 
     const response = await fetch(aiUrl, {
       method: 'POST',
