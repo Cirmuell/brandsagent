@@ -59,27 +59,20 @@ serve(async (req) => {
       })
     }
 
-    // Fetch design concepts (palette + typography) for this strategy's project
-    const { data: paletteConcept } = await supabase
+    // Fetch preferred visual identity concept for this strategy
+    const { data: preferredConcept } = await supabase
       .from('design_concepts')
-      .select('colors')
+      .select('colors, typography, vector_data')
       .eq('project_id', strategy.project_id)
-      .eq('type', 'palette')
+      .eq('type', 'logo')
+      .eq('status', 'selected')
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle()
 
-    const { data: typoConcept } = await supabase
-      .from('design_concepts')
-      .select('typography')
-      .eq('project_id', strategy.project_id)
-      .eq('type', 'typography')
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle()
-
-    const colors = paletteConcept?.colors || []
-    const typography = typoConcept?.typography || {}
+    const colors = preferredConcept?.colors || []
+    const typography = preferredConcept?.typography || {}
+    const vectorData = preferredConcept?.vector_data || {}
 
     const archetype = strategy.archetype_primary || 'Not defined'
 
@@ -108,6 +101,10 @@ Archetype: ${archetype}
 Secondary Archetype: ${strategy.archetype_secondary || 'None'}
 Brand Personality: ${strategy.brand_personality || 'Not defined'}
 
+Preferred Visual Concept Details:
+${vectorData.visual_elements ? `- Visual Elements: ${vectorData.visual_elements}` : ''}
+${vectorData.shape_psychology ? `- Shape Psychology: ${vectorData.shape_psychology}` : ''}
+
 Color Palette:
 ${Array.isArray(colors) ? colors.map((c: any) => `- ${c.name || 'Color'}: ${c.hex} (${c.role})`).join('\n') : 'No palette generated yet — derive from archetype'}
 
@@ -115,7 +112,7 @@ Typography:
 - Header Font: ${typography.display || 'Not specified'}
 - Body Font: ${typography.body || 'Not specified'}
 
-Generate the complete Tailwind configuration with semantic token mapping, typography scale, and archetype-appropriate styling.`
+Generate the complete Tailwind configuration with semantic token mapping, typography scale, and styling that perfectly matches the shape psychology of the preferred concept.`
 
     const response = await fetch(aiUrl, {
       method: 'POST',
