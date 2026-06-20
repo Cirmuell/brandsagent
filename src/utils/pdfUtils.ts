@@ -31,6 +31,15 @@ const fetchAsDataUrl = async (url: string): Promise<string> => {
 };
 
 /**
+ * Helper to construct a proper base64 font Data URI with an explicit MIME type.
+ */
+const buildFontDataUrl = (rawDataUrl: string, format: string): string => {
+  const base64Part = rawDataUrl.split(',')[1];
+  const mime = format === 'ttf' ? 'font/ttf' : `font/${format}`;
+  return `data:${mime};base64,${base64Part}`;
+};
+
+/**
  * Check if a font family is registered or a standard built-in PDF font.
  */
 export const isFontRegistered = (fontFamily: string): boolean => {
@@ -41,8 +50,8 @@ export const isFontRegistered = (fontFamily: string): boolean => {
 
 /**
  * Register a font from Google Fonts dynamically.
- * Fetches the font file and converts to Base64 to bypass CORS and lazy loading failures in react-pdf.
- * Fallbacks to standard fonts if registry fails.
+ * Fetches the font file, base64 encodes it with an explicit font MIME type, and registers
+ * it for all common weights to prevent resolution crashes in react-pdf.
  */
 export const registerGoogleFont = async (fontFamily: string) => {
   if (!fontFamily) return;
@@ -60,14 +69,24 @@ export const registerGoogleFont = async (fontFamily: string) => {
       const data = await response.json();
       const variant = data.variants.find((v: any) => v.id === 'regular' || v.fontWeight === '400') || data.variants[0];
       if (variant && variant.ttf) {
-        console.log(`[react-pdf] Fetching and encoding font binary for "${cleanName}"...`);
-        const fontDataUrl = await fetchAsDataUrl(variant.ttf);
+        console.log(`[react-pdf] Fetching and base64-encoding font binary for "${cleanName}"...`);
+        const rawDataUrl = await fetchAsDataUrl(variant.ttf);
+        const fontDataUrl = buildFontDataUrl(rawDataUrl, 'ttf');
+        
         Font.register({
           family: cleanName,
-          src: fontDataUrl,
+          fonts: [
+            { src: fontDataUrl, fontWeight: 400, fontStyle: 'normal' },
+            { src: fontDataUrl, fontWeight: 500, fontStyle: 'normal' },
+            { src: fontDataUrl, fontWeight: 600, fontStyle: 'normal' },
+            { src: fontDataUrl, fontWeight: 700, fontStyle: 'normal' },
+            { src: fontDataUrl, fontWeight: 800, fontStyle: 'normal' },
+            { src: fontDataUrl, fontWeight: 'normal', fontStyle: 'normal' },
+            { src: fontDataUrl, fontWeight: 'bold', fontStyle: 'normal' }
+          ]
         });
         registeredFonts.add(cleanName);
-        console.log(`[react-pdf] Registered custom Google Font via Base64 GWFH: "${cleanName}"`);
+        console.log(`[react-pdf] Registered custom Google Font via base64 GWFH: "${cleanName}"`);
         return;
       }
     }
@@ -83,26 +102,47 @@ export const registerGoogleFont = async (fontFamily: string) => {
     const match = css.match(/url\((https:\/\/fonts\.gstatic\.com\/[^)]+\.ttf)\)/i);
     
     if (match && match[1]) {
-      const fontDataUrl = await fetchAsDataUrl(match[1]);
+      const rawDataUrl = await fetchAsDataUrl(match[1]);
+      const fontDataUrl = buildFontDataUrl(rawDataUrl, 'ttf');
+      
       Font.register({
         family: cleanName,
-        src: fontDataUrl,
+        fonts: [
+          { src: fontDataUrl, fontWeight: 400, fontStyle: 'normal' },
+          { src: fontDataUrl, fontWeight: 500, fontStyle: 'normal' },
+          { src: fontDataUrl, fontWeight: 600, fontStyle: 'normal' },
+          { src: fontDataUrl, fontWeight: 700, fontStyle: 'normal' },
+          { src: fontDataUrl, fontWeight: 800, fontStyle: 'normal' },
+          { src: fontDataUrl, fontWeight: 'normal', fontStyle: 'normal' },
+          { src: fontDataUrl, fontWeight: 'bold', fontStyle: 'normal' }
+        ]
       });
       registeredFonts.add(cleanName);
-      console.log(`[react-pdf] Registered Google Font via Base64 CSS Scraping: "${cleanName}"`);
+      console.log(`[react-pdf] Registered Google Font via base64 CSS Scraping: "${cleanName}"`);
       return;
     }
 
     // Check if there is a woff/woff2 URL in the CSS we can try as a last resort
     const anyUrlMatch = css.match(/url\((https:\/\/fonts\.gstatic\.com\/[^)]+\.(woff2|woff|ttf))\)/i);
     if (anyUrlMatch && anyUrlMatch[1]) {
-      const fontDataUrl = await fetchAsDataUrl(anyUrlMatch[1]);
+      const extension = anyUrlMatch[2].toLowerCase(); // 'woff2', 'woff', or 'ttf'
+      const rawDataUrl = await fetchAsDataUrl(anyUrlMatch[1]);
+      const fontDataUrl = buildFontDataUrl(rawDataUrl, extension);
+      
       Font.register({
         family: cleanName,
-        src: fontDataUrl,
+        fonts: [
+          { src: fontDataUrl, fontWeight: 400, fontStyle: 'normal' },
+          { src: fontDataUrl, fontWeight: 500, fontStyle: 'normal' },
+          { src: fontDataUrl, fontWeight: 600, fontStyle: 'normal' },
+          { src: fontDataUrl, fontWeight: 700, fontStyle: 'normal' },
+          { src: fontDataUrl, fontWeight: 800, fontStyle: 'normal' },
+          { src: fontDataUrl, fontWeight: 'normal', fontStyle: 'normal' },
+          { src: fontDataUrl, fontWeight: 'bold', fontStyle: 'normal' }
+        ]
       });
       registeredFonts.add(cleanName);
-      console.log(`[react-pdf] Registered Google Font (other format) via Base64 CSS Scraping: "${cleanName}"`);
+      console.log(`[react-pdf] Registered Google Font (${extension}) via base64 CSS Scraping: "${cleanName}"`);
       return;
     }
 
@@ -120,8 +160,8 @@ export const prefetchImageToDataUrl = async (url: string): Promise<string> => {
   if (url.startsWith('data:')) return url;
 
   try {
-    const fontDataUrl = await fetchAsDataUrl(url);
-    return fontDataUrl;
+    const rawDataUrl = await fetchAsDataUrl(url);
+    return rawDataUrl;
   } catch (e) {
     console.error(`[react-pdf] Image prefetch failed for "${url}":`, e);
     // If it fails, return original URL as a fallback
