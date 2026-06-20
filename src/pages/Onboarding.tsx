@@ -32,7 +32,7 @@ export default function Onboarding() {
 
       if (members && members.length > 0) {
         // Already onboarded
-        navigate('/');
+        navigate('/app');
         return;
       }
       setInitLoading(false);
@@ -87,7 +87,7 @@ export default function Onboarding() {
 
       toast({ title: 'Welcome aboard!', description: 'Your account has been set up successfully.' });
       // Force a hard reload to reset the ProtectedRoute state cleanly
-      window.location.href = '/';
+      window.location.href = '/app';
       
     } catch (err: any) {
       console.error(err);
