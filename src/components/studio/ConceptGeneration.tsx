@@ -219,16 +219,52 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
 
   const handleSaveTypography = async () => {
     if (!selectedConcept) return;
+    setIsNamingTypography(true);
     try {
-      const { error } = await supabase
+      const origTypo = selectedConcept.typography as any || {};
+      const displayChanged = editingTypography.display !== origTypo.display;
+      const bodyChanged = editingTypography.body !== origTypo.body;
+      const displayWeightChanged = editingTypography.display_weight !== origTypo.display_weight;
+      const bodyWeightChanged = editingTypography.body_weight !== origTypo.body_weight;
+      const trackingChanged = editingTypography.tracking !== origTypo.tracking;
+      const typographyChanged = displayChanged || bodyChanged || displayWeightChanged || bodyWeightChanged || trackingChanged;
+      const rationaleUnchanged = editingTypography.rationale === origTypo.rationale;
+
+      let finalTypography = { ...editingTypography };
+
+      if (typographyChanged && rationaleUnchanged && editingTypography.display && editingTypography.body) {
+        // Typography changed but rationale was not manually customized, regenerate it
+        const customProvider = getCustomProviderParams();
+        const { data, error } = await supabase.functions.invoke('generate-visuals', {
+          body: {
+            projectId,
+            strategyId: selectedStrategyId || undefined,
+            task: 'explain-typography',
+            typography: {
+              display: editingTypography.display,
+              display_weight: editingTypography.display_weight,
+              body: editingTypography.body,
+              body_weight: editingTypography.body_weight,
+              tracking: editingTypography.tracking
+            },
+            ...(customProvider || {})
+          },
+        });
+        if (error) throw error;
+        if (data?.rationale) {
+          finalTypography.rationale = data.rationale;
+        }
+      }
+
+      const { error: saveError } = await supabase
         .from('design_concepts')
-        .update({ typography: editingTypography })
+        .update({ typography: finalTypography })
         .eq('id', selectedConcept.id);
 
-      if (error) throw error;
+      if (saveError) throw saveError;
 
       // Update local state
-      const updatedConcept = { ...selectedConcept, typography: editingTypography };
+      const updatedConcept = { ...selectedConcept, typography: finalTypography };
       setSelectedConcept(updatedConcept);
       setIsEditingTypography(false);
       
@@ -239,6 +275,8 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
     } catch (e: any) {
       console.error('Save typography error:', e);
       toast({ title: 'Save Failed', description: e.message, variant: 'destructive' });
+    } finally {
+      setIsNamingTypography(false);
     }
   };
 
@@ -1073,7 +1111,6 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
                             type="text"
                             value={editingTypography.display || ''}
                             onChange={(e) => setEditingTypography({ ...editingTypography, display: e.target.value })}
-                            onBlur={() => autoExplainTypography(editingTypography)}
                             placeholder="e.g. Playfair Display"
                             className="h-8 w-full rounded-md border border-input bg-background px-2.5 py-1 text-xs shadow-sm"
                           />
@@ -1084,7 +1121,6 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
                             type="text"
                             value={editingTypography.display_weight || ''}
                             onChange={(e) => setEditingTypography({ ...editingTypography, display_weight: e.target.value })}
-                            onBlur={() => autoExplainTypography(editingTypography)}
                             placeholder="e.g. 800 or Black"
                             className="h-8 w-full rounded-md border border-input bg-background px-2.5 py-1 text-xs shadow-sm"
                           />
@@ -1100,7 +1136,6 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
                             type="text"
                             value={editingTypography.body || ''}
                             onChange={(e) => setEditingTypography({ ...editingTypography, body: e.target.value })}
-                            onBlur={() => autoExplainTypography(editingTypography)}
                             placeholder="e.g. Inter"
                             className="h-8 w-full rounded-md border border-input bg-background px-2.5 py-1 text-xs shadow-sm"
                           />
@@ -1111,7 +1146,6 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
                             type="text"
                             value={editingTypography.body_weight || ''}
                             onChange={(e) => setEditingTypography({ ...editingTypography, body_weight: e.target.value })}
-                            onBlur={() => autoExplainTypography(editingTypography)}
                             placeholder="e.g. 400 or Regular"
                             className="h-8 w-full rounded-md border border-input bg-background px-2.5 py-1 text-xs shadow-sm"
                           />
@@ -1127,7 +1161,6 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
                           type="text"
                           value={editingTypography.tracking || ''}
                           onChange={(e) => setEditingTypography({ ...editingTypography, tracking: e.target.value })}
-                          onBlur={() => autoExplainTypography(editingTypography)}
                           placeholder="e.g. Tightly kerned (-2%)"
                           className="h-8 w-full rounded-md border border-input bg-background px-2.5 py-1 text-xs shadow-sm"
                         />
@@ -1146,7 +1179,19 @@ export function ConceptGeneration({ projectId }: ConceptGenerationProps) {
 
                     {/* Rationale */}
                     <div className="space-y-1.5">
-                      <label className="text-[9px] text-muted-foreground font-bold uppercase tracking-widest block">Typography Rationale</label>
+                      <div className="flex justify-between items-center">
+                        <label className="text-[9px] text-muted-foreground font-bold uppercase tracking-widest block">Typography Rationale</label>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          type="button"
+                          className="h-5 text-[9px] px-1 text-primary hover:bg-transparent hover:underline"
+                          onClick={() => autoExplainTypography(editingTypography)}
+                          disabled={isNamingTypography || !editingTypography.display || !editingTypography.body}
+                        >
+                          Auto-generate Rationale
+                        </Button>
+                      </div>
                       <textarea
                         value={isNamingTypography ? 'Generating brand typography rationale...' : (editingTypography.rationale || '')}
                         onChange={(e) => setEditingTypography({ ...editingTypography, rationale: e.target.value })}
