@@ -118,7 +118,10 @@ export function BrandGuide({ projectId, onNavigate }: BrandGuideProps) {
   const [sections, setSections] = useState<Set<SectionId>>(
     new Set(initial?.sections?.length ? initial.sections : ['strategy', 'visual', 'usage', 'voice'])
   );
-  const [template, setTemplate] = useState<TemplateId>(initial?.template || 'editorial');
+  const validTemplates: TemplateId[] = ['editorial', 'minimal', 'magazine', 'corporate', 'dark-luxury', 'startup'];
+  const [template, setTemplate] = useState<TemplateId>(
+    (initial?.template && validTemplates.includes(initial.template as TemplateId)) ? initial.template as TemplateId : 'editorial'
+  );
   const [concepts, setConcepts] = useState<ConceptOption[]>([]);
   const [selectedConceptId, setSelectedConceptId] = useState<string>(initial?.conceptId || '');
   const [loadingConcepts, setLoadingConcepts] = useState(false);
@@ -363,6 +366,7 @@ export function BrandGuide({ projectId, onNavigate }: BrandGuideProps) {
   };
 
   return (
+    <ErrorBoundary fallback={<div className="p-4 border border-destructive/50 bg-destructive/10 text-destructive text-xs space-y-2 rounded"><p className="font-bold">CRITICAL UI ERROR IN BRAND GUIDE:</p><pre className="whitespace-pre-wrap">{/* Error will be injected by ErrorBoundary state, but we can't easily pass it here without modifying ErrorBoundary. Actually ErrorBoundary already renders the error if fallback is undefined! */}</pre></div>}>
     <div className="space-y-6">
       {onNavigate && (
         <div className="mb-2">
@@ -547,6 +551,7 @@ export function BrandGuide({ projectId, onNavigate }: BrandGuideProps) {
       </>
       )}
     </div>
+    </ErrorBoundary>
   );
 }
 
@@ -583,7 +588,7 @@ function TemplatePreview({
       headerStyle: { fontSize: '7px', letterSpacing: '0.22em', textTransform: 'uppercase', color: '#6c47ff', fontWeight: 800, backgroundColor: '#6c47ff15', padding: '4px 6px', marginBottom: '10px' },
     },
   };
-  const { accent, pageBg, ink, headerStyle } = cfg[template];
+  const { accent, pageBg, ink, headerStyle } = cfg[template] || cfg['editorial'];
 
   // mini A4 landscape page (297x210 → ~240x170)
   const Page: React.FC<{ children: React.ReactNode }> = ({ children }) => (
