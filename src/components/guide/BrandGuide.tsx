@@ -8,7 +8,6 @@ import { useToast } from '@/hooks/use-toast';
 import { GuidePdfPages, type BrandGuideContent } from './BrandGuidePDF';
 import { getCustomProviderParams, getFallbackProviderParams } from '@/components/settings/AIProviderSettings';
 import { registerGoogleFont, prefetchImageToDataUrl } from '@/utils/pdfUtils';
-import { generateBrandGuideDocx, fetchImageAsArrayBuffer } from './BrandGuideDocxDoc';
 
 
 interface BrandGuideProps {
@@ -111,7 +110,6 @@ export function BrandGuide({ projectId }: BrandGuideProps) {
   const [guide, setGuide] = useState<BrandGuideContent | null>(null);
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const [exportingDocx, setExportingDocx] = useState(false);
   const [brands, setBrands] = useState<BrandOption[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState<string>(initial?.projectId || projectId);
   const [sections, setSections] = useState<Set<SectionId>>(
@@ -349,45 +347,6 @@ export function BrandGuide({ projectId }: BrandGuideProps) {
     }
   };
 
-  const handleExportDocx = async () => {
-    if (!guide) return;
-    setExportingDocx(true);
-    try {
-      const name = String(guide?.cover?.brand_name || 'brand').replace(/\s+/g, '-').toLowerCase();
-      
-      // 1. Prefetch logo image as ArrayBuffer if available
-      let logoBuffer: ArrayBuffer | null = null;
-      const logoUrl = guide.visual?.logos?.[0]?.image_url;
-      if (logoUrl) {
-        logoBuffer = await fetchImageAsArrayBuffer(logoUrl);
-      }
-
-      // 2. Generate DOCX
-      const doc = await generateBrandGuideDocx(guide, logoBuffer);
-
-      // 3. Packer to Blob
-      const { Packer } = await import('docx');
-      const blob = await Packer.toBlob(doc);
-
-      // 4. Trigger download
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `${name}-brand-guidelines.docx`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-
-      toast({ title: 'DOCX Exported', description: 'Word Document downloaded successfully.' });
-    } catch (e: any) {
-      console.error('DOCX export error:', e);
-      toast({ title: 'Export Failed', description: e.message || 'Unknown error', variant: 'destructive' });
-    } finally {
-      setExportingDocx(false);
-    }
-  };
-
   const handleFetchDebugLogs = async () => {
     try {
       const { data, error } = await supabase.functions.invoke('generate-brand-guide', {
@@ -555,16 +514,10 @@ export function BrandGuide({ projectId }: BrandGuideProps) {
             </Button>
           )}
           {guide && (
-            <>
-              <Button onClick={handleExport} disabled={exporting} variant="outline" className="gap-2">
-                {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-                {exporting ? 'Exporting...' : 'Export PDF (Vector)'}
-              </Button>
-              <Button onClick={handleExportDocx} disabled={exportingDocx} variant="outline" className="gap-2">
-                {exportingDocx ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}
-                {exportingDocx ? 'Exporting...' : 'Export Word (DOCX)'}
-              </Button>
-            </>
+            <Button onClick={handleExport} disabled={exporting} variant="outline" className="gap-2">
+              {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+              {exporting ? 'Exporting...' : 'Export PDF (Vector)'}
+            </Button>
           )}
         </div>
       </div>
