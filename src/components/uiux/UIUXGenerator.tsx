@@ -421,26 +421,28 @@ module.exports = {
               </p>
             </div>
 
-        <div className="flex items-center gap-2 self-start md:self-auto min-w-[240px]">
-          <Label htmlFor="strategy-select" className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground whitespace-nowrap">Strategy Context:</Label>
-          <Select value={selectedStrategyId} onValueChange={setSelectedStrategyId}>
-            <SelectTrigger id="strategy-select" className="w-full bg-background border-border/80">
-              <SelectValue placeholder="Choose strategy" />
-            </SelectTrigger>
-            <SelectContent>
-              {strategies.map(s => (
-                <SelectItem key={s.id} value={s.id}>
-                  {s.name || 'Unnamed'} {s.archetype_primary ? `— ${s.archetype_primary}` : ''}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Selectors, Customizers & Token Editors */}
         <div className="lg:col-span-5 space-y-6">
+          {/* Strategy Selector */}
+          <div className="flex items-center gap-3">
+            <Label htmlFor="strategy-select" className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground whitespace-nowrap">Strategy Context:</Label>
+            <Select value={selectedStrategyId} onValueChange={setSelectedStrategyId}>
+              <SelectTrigger id="strategy-select" className="w-full bg-background border-border/80">
+                <SelectValue placeholder="Choose strategy" />
+              </SelectTrigger>
+              <SelectContent>
+                {strategies.map(s => (
+                  <SelectItem key={s.id} value={s.id}>
+                    {s.name || 'Unnamed'} {s.archetype_primary ? `— ${s.archetype_primary}` : ''}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
           {/* Strategy Load Action */}
           <Card className="border border-border shadow-sm">
             <CardHeader className="bg-muted/30 border-b border-border py-4">
