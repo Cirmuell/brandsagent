@@ -294,6 +294,24 @@ List prioritized items in a detailed Markdown table with columns:
       toast({ title: 'Select a Strategy', description: 'Choose a brand strategy to generate UI config from.', variant: 'destructive' });
       return;
     }
+
+    const { data: concepts } = await supabase
+      .from('design_concepts')
+      .select('id, vector_data')
+      .eq('project_id', projectId)
+      .eq('type', 'logo')
+      .eq('status', 'selected');
+      
+    const hasConcept = concepts?.some(c => (c.vector_data as any)?.strategy_id === selectedStrategyId);
+    if (!hasConcept) {
+      toast({ 
+        title: 'Preferred Concept Required', 
+        description: 'Please go to the Visual Identity tab and select a preferred visual concept for this strategy before generating.', 
+        variant: 'destructive' 
+      });
+      return;
+    }
+
     setGenerating(true);
     try {
       const customProvider = getCustomProviderParams();

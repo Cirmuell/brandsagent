@@ -194,6 +194,25 @@ export function BrandGuide({ projectId, onNavigate }: BrandGuideProps) {
       toast({ title: 'Select sections', description: 'Choose at least one section to include.', variant: 'destructive' });
       return;
     }
+
+    const { data: concept } = await supabase
+      .from('design_concepts')
+      .select('id')
+      .eq('project_id', selectedProjectId)
+      .eq('type', 'logo')
+      .eq('status', 'selected')
+      .limit(1)
+      .maybeSingle();
+
+    if (!concept) {
+      toast({ 
+        title: 'Preferred Concept Required', 
+        description: 'Please go to the Visual Identity tab and select a preferred visual concept before generating the Brand Guide.', 
+        variant: 'destructive' 
+      });
+      return;
+    }
+
     setLoading(true);
     try {
       const baseBody = {
