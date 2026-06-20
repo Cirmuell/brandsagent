@@ -42,33 +42,7 @@ export function UIUXGenerator({ projectId, onNavigate }: { projectId: string; on
   const [scaleRatio, setScaleRatio] = useState('1.25');
   const [previewTheme, setPreviewTheme] = useState<'light' | 'dark'>('light');
 
-  // Preferred concept states
-  const [preferredConcept, setPreferredConcept] = useState<any | null>(null);
-  const [loadingConcept, setLoadingConcept] = useState(false);
-
   const { toast } = useToast();
-
-  const loadPreferredConcept = async (stratId: string) => {
-    if (!stratId) {
-      setPreferredConcept(null);
-      return;
-    }
-    setLoadingConcept(true);
-    try {
-      const { data } = await supabase
-        .from('design_concepts')
-        .select('*')
-        .eq('project_id', projectId)
-        .eq('type', 'logo');
-      
-      const found = data?.find(c => c.status === 'selected' && (c.vector_data as any)?.strategy_id === stratId);
-      setPreferredConcept(found || null);
-    } catch (err) {
-      console.error("Error loading preferred concept:", err);
-    } finally {
-      setLoadingConcept(false);
-    }
-  };
 
   useEffect(() => {
     const load = async () => {
@@ -85,47 +59,6 @@ export function UIUXGenerator({ projectId, onNavigate }: { projectId: string; on
     load();
   }, [projectId]);
 
-
-  useEffect(() => {
-    if (selectedStrategyId) {
-      loadPreferredConcept(selectedStrategyId);
-    } else {
-      setPreferredConcept(null);
-    }
-  }, [selectedStrategyId, projectId]);
-
-  const applyVisualsFromConcept = () => {
-    if (!preferredConcept) return;
-    
-    const colors = Array.isArray(preferredConcept.colors) ? preferredConcept.colors : [];
-    const typo = preferredConcept.typography || {};
-    
-    // Find colors by role
-    const primaryObj = colors.find(c => c?.role?.toLowerCase() === 'primary' || c?.role?.toLowerCase() === 'dominant');
-    const secondaryObj = colors.find(c => c?.role?.toLowerCase() === 'secondary' || c?.role?.toLowerCase() === 'subdominant');
-    const accentObj = colors.find(c => c?.role?.toLowerCase() === 'accent');
-    
-    const newPrimary = primaryObj?.hex || colors[0]?.hex || primaryColor;
-    const newSecondary = secondaryObj?.hex || colors[1]?.hex || secondaryColor;
-    const newAccent = accentObj?.hex || colors[2]?.hex || accentColor;
-
-    
-    setPrimaryColor(newPrimary);
-    setSecondaryColor(newSecondary);
-    setAccentColor(newAccent);
-    
-    if (typo.display) {
-      setHeaderFont(typo.display);
-    }
-    if (typo.body) {
-      setBodyFont(typo.body);
-    }
-    
-    toast({
-      title: 'Visuals Extracted!',
-      description: 'Successfully applied colors and typography from your preferred visual concept.',
-    });
-  };
 
   // Product Specs States
   const [activeDocType, setActiveDocType] = useState('prd');
@@ -525,99 +458,6 @@ module.exports = {
             </CardContent>
           </Card>
 
-          {/* Preferred Visual Identity Card */}
-          {selectedStrategyId && (
-            <Card className="border border-border shadow-sm animate-fade-in-up">
-              <CardHeader className="bg-muted/30 border-b border-border py-4">
-                <CardTitle className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
-                  <Palette className="h-3.5 w-3.5 text-amber-500 animate-pulse" />
-                  Preferred Visual Identity
-                </CardTitle>
-                <CardDescription className="text-[10px]">
-                  Extract colors and typography from preferred concept
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="pt-4 space-y-3.5">
-                {loadingConcept ? (
-                  <div className="flex items-center justify-center py-6">
-                    <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-                  </div>
-                ) : preferredConcept ? (
-                  <div className="space-y-3">
-                    <div className="flex gap-3 items-start">
-                      {preferredConcept.image_url ? (
-                        <div className="h-14 w-14 shrink-0 rounded border border-border bg-white p-1 flex items-center justify-center shadow-inner">
-                          <img 
-                            src={preferredConcept.image_url} 
-                            alt={preferredConcept.title} 
-                            className="max-h-full max-w-full object-contain" 
-                          />
-                        </div>
-                      ) : (
-                        <div className="h-14 w-14 shrink-0 rounded border border-dashed border-border bg-muted/30 flex items-center justify-center">
-                          <Palette className="h-5 w-5 text-muted-foreground/40" />
-                        </div>
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <h4 className="text-xs font-bold text-foreground truncate">{preferredConcept.title}</h4>
-                        <p className="text-[10px] text-muted-foreground line-clamp-2 leading-relaxed mt-0.5">{preferredConcept.description}</p>
-                      </div>
-                    </div>
-
-                    {/* Colors & Fonts specs from the concept */}
-                    <div className="bg-muted/20 border border-border/40 rounded-lg p-2.5 space-y-2.5">
-                      {/* Typography spec */}
-                      {preferredConcept.typography && (
-                        <div className="grid grid-cols-2 gap-2 text-[10px]">
-                          <div>
-                            <span className="text-[8px] text-muted-foreground uppercase font-bold tracking-wider block mb-0.5">Display Font</span>
-                            <p className="font-semibold truncate">{preferredConcept.typography.display || 'Default'}</p>
-                          </div>
-                          <div>
-                            <span className="text-[8px] text-muted-foreground uppercase font-bold tracking-wider block mb-0.5">Body Font</span>
-                            <p className="font-semibold truncate">{preferredConcept.typography.body || 'Default'}</p>
-                          </div>
-                        </div>
-                      )}
-                      
-                      {/* Colors spec */}
-                      {Array.isArray(preferredConcept.colors) && preferredConcept.colors.length > 0 && (
-                        <div className="space-y-1 border-t border-border/30 pt-2">
-                          <span className="text-[8px] text-muted-foreground uppercase font-bold tracking-wider block mb-1">Color Palette</span>
-                          <div className="flex flex-wrap gap-1">
-                            {preferredConcept.colors.slice(0, 5).map((col: any, idx: number) => (
-                              <div 
-                                key={idx} 
-                                className="h-5 w-7 rounded border border-border/40 relative group cursor-help transition-transform hover:scale-105"
-                                style={{ backgroundColor: col.hex }}
-                                title={`${col.name || col.role || 'Color'}: ${col.hex}`}
-                              />
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    <Button 
-                      onClick={applyVisualsFromConcept} 
-                      className="w-full gap-1.5 h-8 text-[11px] font-bold"
-                    >
-                      <Sparkles className="h-3 w-3" /> Apply Concept Visuals
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="text-center py-2 space-y-2">
-                    <p className="text-xs text-muted-foreground leading-normal">
-                      No preferred concept set for this strategy yet.
-                    </p>
-                    <p className="text-[10px] text-muted-foreground/75 leading-relaxed bg-muted/20 border border-border/30 rounded p-2.5 italic">
-                      Generate logo concepts in the <strong>Studio</strong> tab and click <strong>"Set as Preferred"</strong> to load them here.
-                    </p>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          )}
 
 
           {result && (
