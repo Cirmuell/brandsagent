@@ -647,7 +647,7 @@ export const generateBrandGuideDocx = async (
           spacing: { after: 200 },
           children: [
             new TextRun({ text: t.body, bold: true, size: 24, color: "000000" }),
-            new TextRun({ text: ` (Recommended Weight: ${t.body_weight || 'Regular'}, Tracking: Standard)`, size: 20, color: "666666" }),
+            new TextRun({ text: ` (Recommended Weight: ${(t as any).body_weight || 'Regular'}, Tracking: Standard)`, size: 20, color: "666666" }),
           ],
         })
       );
