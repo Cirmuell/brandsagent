@@ -7,15 +7,18 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Loader2, Sparkles, Copy, Check, Palette, Type, Sliders, Eye, Code, Sun, Moon, Info, Settings } from 'lucide-react';
+import { Loader2, Sparkles, Copy, Check, Palette, Type, Sliders, Eye, Code, Sun, Moon, Info, Settings, FileText, Terminal, CheckSquare, ListTodo } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { getCustomProviderParams } from '@/components/settings/AIProviderSettings';
+import { cn } from '@/lib/utils';
 
 interface StrategyOption {
   id: string;
+  project_id: string;
   name: string | null;
   archetype_primary: string | null;
 }
+
 
 export function UIUXGenerator({ projectId }: { projectId: string }) {
   const [strategies, setStrategies] = useState<StrategyOption[]>([]);
@@ -68,7 +71,7 @@ export function UIUXGenerator({ projectId }: { projectId: string }) {
     const load = async () => {
       const { data } = await supabase
         .from('strategies')
-        .select('id, name, archetype_primary')
+        .select('id, project_id, name, archetype_primary')
         .order('updated_at', { ascending: false });
       if (data && data.length > 0) {
         setStrategies(data);
@@ -77,6 +80,7 @@ export function UIUXGenerator({ projectId }: { projectId: string }) {
     };
     load();
   }, [projectId]);
+
 
   useEffect(() => {
     if (selectedStrategyId) {
@@ -117,6 +121,134 @@ export function UIUXGenerator({ projectId }: { projectId: string }) {
       description: 'Successfully applied colors and typography from your preferred visual concept.',
     });
   };
+
+  // Product Specs States
+  const [activeDocType, setActiveDocType] = useState('prd');
+  const [docContents, setDocContents] = useState<Record<string, string>>({});
+  const [generatingDoc, setGeneratingDoc] = useState(false);
+
+  const DOC_TYPES = [
+    { id: 'prd', label: 'PRD', desc: 'Product Requirements', icon: FileText },
+    { id: 'apispec', label: 'API Spec', desc: 'Interface Specifications', icon: Terminal },
+    { id: 'swr', label: 'Software Requirements', desc: 'Tech Stack & NFRs', icon: Settings },
+    { id: 'userstories', label: 'User Stories', desc: 'Agile User Scenarios', icon: CheckSquare },
+    { id: 'backlog', label: 'MVP Backlog', desc: 'MoSCoW Prioritized Backlog', icon: ListTodo },
+  ];
+
+  // Load from localStorage when strategyId changes
+  useEffect(() => {
+    if (selectedStrategyId) {
+      const loaded: Record<string, string> = {};
+      DOC_TYPES.forEach(doc => {
+        const cached = localStorage.getItem(`spec_${selectedStrategyId}_${doc.id}`);
+        if (cached) {
+          loaded[doc.id] = cached;
+        }
+      });
+      setDocContents(loaded);
+    } else {
+      setDocContents({});
+    }
+  }, [selectedStrategyId]);
+
+  const handleGenerateDoc = async (docId: string) => {
+    if (!selectedStrategyId) return;
+    const strategy = strategies.find(s => s.id === selectedStrategyId);
+    const strategyName = strategy?.name || 'Chosen Strategy';
+    const strategyProjectId = strategy?.project_id || projectId;
+
+    setGeneratingDoc(true);
+    try {
+      let docPrompt = '';
+      const docLabel = DOC_TYPES.find(d => d.id === docId)?.label || docId;
+      
+      switch(docId) {
+        case 'prd':
+          docPrompt = `Act as an elite Product Manager. Write a comprehensive Product Requirements Document (PRD) for a software product aligned with our brand strategy "${strategyName}".
+Include the following sections in clean Markdown format:
+# Product Requirements Document: [Product Name]
+## 1. Executive Summary & Objective
+- Vision & High-level Objective
+- Target User Persona & Pain Points
+## 2. Key Features & Scope
+- High priority MVP features
+- Out of scope items
+## 3. Functional Requirements
+- User interactions & core flows
+## 4. Key Performance Indicators (KPIs)
+- Success metrics (e.g. conversion, retention)`;
+          break;
+        case 'apispec':
+          docPrompt = `Act as a Lead Systems Architect. Write an API Specification document for the core features of the product aligned with our brand strategy "${strategyName}".
+Include the following sections in clean Markdown format:
+# API Specification: [Product Name]
+## 1. Authentication & Security
+- Auth mechanism (JWT/OAuth)
+## 2. Core Endpoints
+- List at least 3 core REST endpoints (Method, Path, Description, Request Headers/Body, Response format JSON)
+## 3. Error Handling
+- Standard error response schema`;
+          break;
+        case 'swr':
+          docPrompt = `Act as a Senior Technical Product Manager. Write a Software Requirements Specification (SWR/SRS) document for the product aligned with our brand strategy "${strategyName}".
+Include the following sections in clean Markdown format:
+# Software Requirements Specification
+## 1. System Architecture Overview
+- Client-server structure, Database, Services
+## 2. Non-Functional Requirements
+- Performance, Scalability, Availability
+- Security & Compliance
+## 3. Technology Stack Recommendation
+- Frontend, Backend, Databases, Hosting`;
+          break;
+        case 'userstories':
+          docPrompt = `Act as an Agile Scrum Master and Product Owner. Generate a list of Agile User Stories for the core user flows of the product aligned with our brand strategy "${strategyName}".
+Include the following in clean Markdown format:
+# Agile User Stories
+Format each user story strictly as: "As a [user persona], I want to [action] so that [benefit/value]."
+Add Acceptance Criteria (Given/When/Then format) for at least 3 major stories.`;
+          break;
+        case 'backlog':
+          docPrompt = `Act as a Product Manager. Write a prioritized MVP Product Backlog for the product aligned with our brand strategy "${strategyName}".
+Include the following sections in clean Markdown format:
+# MVP Product Backlog
+## 1. Prioritization Framework
+- Explain the prioritization logic (e.g., RICE or MoSCoW)
+## 2. Backlog Items
+- List prioritized items with columns: Feature Name, Priority (Must Have, Should Have, Could Have), Effort (Low/Med/High), Value (Low/Med/High), and User Story Link.`;
+          break;
+      }
+
+      const customProvider = getCustomProviderParams() || {};
+      
+      const { data, error } = await supabase.functions.invoke('refine-brand', {
+        body: { 
+          projectId: strategyProjectId, 
+          messages: [{ role: 'user', content: docPrompt }], 
+          ...customProvider 
+        },
+      });
+
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+
+      const generatedText = data.reply;
+      
+      setDocContents(prev => {
+        const next = { ...prev, [docId]: generatedText };
+        localStorage.setItem(`spec_${selectedStrategyId}_${docId}`, generatedText);
+        return next;
+      });
+
+      toast({ title: `${docLabel} Generated`, description: 'Spec successfully compiled!' });
+    } catch (e: any) {
+      console.error(e);
+      toast({ title: 'Generation Failed', description: e.message || 'Unknown error', variant: 'destructive' });
+    } finally {
+      setGeneratingDoc(false);
+    }
+  };
+
 
 
   // Load Google Fonts into the DOM dynamically when result changes
@@ -546,11 +678,13 @@ module.exports = {
             </Card>
           ) : (
             <Tabs defaultValue="sandbox" className="w-full">
-              <TabsList className="grid grid-cols-3 w-full h-10 border border-border/60">
-                <TabsTrigger value="sandbox" className="text-xs font-bold gap-1.5"><Eye className="h-3.5 w-3.5" /> Component Playground</TabsTrigger>
+              <TabsList className="grid grid-cols-4 w-full h-10 border border-border/60">
+                <TabsTrigger value="sandbox" className="text-xs font-bold gap-1.5"><Eye className="h-3.5 w-3.5" /> Playground</TabsTrigger>
+                <TabsTrigger value="specs" className="text-xs font-bold gap-1.5"><FileText className="h-3.5 w-3.5" /> Product Specs</TabsTrigger>
                 <TabsTrigger value="v3" className="text-xs font-bold gap-1.5"><Code className="h-3.5 w-3.5" /> Tailwind v3</TabsTrigger>
-                <TabsTrigger value="v4" className="text-xs font-bold gap-1.5"><Settings className="h-3.5 w-3.5" /> Tailwind v4 / @theme</TabsTrigger>
+                <TabsTrigger value="v4" className="text-xs font-bold gap-1.5"><Settings className="h-3.5 w-3.5" /> Tailwind v4</TabsTrigger>
               </TabsList>
+
 
               {/* Tab 1: Live Interactive Component Playground */}
               <TabsContent value="sandbox" className="mt-4 space-y-6">
@@ -704,8 +838,137 @@ module.exports = {
                 )}
               </TabsContent>
 
+              {/* Tab: Product & Technical Specifications */}
+              <TabsContent value="specs" className="mt-4 animate-fade-in-up">
+                <Card className="border border-border shadow-sm">
+                  <CardHeader className="bg-muted/20 border-b border-border py-3">
+                    <CardTitle className="text-xs font-bold uppercase tracking-wider">Product & Engineering Specifications</CardTitle>
+                    <CardDescription className="text-[10px]">
+                      Generate agile, technical, and product specifications matching this brand's strategy context
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="p-0">
+                    <div className="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-border">
+                      {/* Document Selector Column */}
+                      <div className="md:col-span-4 p-3 space-y-1 bg-muted/5">
+                        {DOC_TYPES.map(doc => {
+                          const Icon = doc.icon;
+                          const isSelected = activeDocType === doc.id;
+                          const hasContent = !!docContents[doc.id];
+                          
+                          return (
+                            <button
+                              key={doc.id}
+                              onClick={() => setActiveDocType(doc.id)}
+                              className={cn(
+                                "w-full flex items-center justify-between p-2.5 rounded-lg text-left transition-all text-xs",
+                                isSelected
+                                  ? "bg-primary text-primary-foreground font-semibold shadow-sm"
+                                  : "hover:bg-muted/50 text-muted-foreground hover:text-foreground"
+                              )}
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                <Icon className="h-4 w-4 shrink-0" />
+                                <div className="min-w-0">
+                                  <p className="truncate font-semibold">{doc.label}</p>
+                                  <p className={cn("text-[9px] truncate", isSelected ? "text-primary-foreground/75" : "text-muted-foreground")}>
+                                    {doc.desc}
+                                  </p>
+                                </div>
+                              </div>
+                              {hasContent && (
+                                <Badge 
+                                  variant="secondary" 
+                                  className={cn("text-[8px] font-bold py-0 px-1.5 rounded-full shrink-0", 
+                                    isSelected 
+                                      ? "bg-primary-foreground/20 text-primary-foreground border-transparent" 
+                                      : "bg-green-500/10 text-green-600 border border-green-500/20"
+                                  )}
+                                >
+                                  Ready
+                                </Badge>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      
+                      {/* Document Viewer Column */}
+                      <div className="md:col-span-8 p-5 min-h-[400px] flex flex-col justify-between">
+                        {generatingDoc ? (
+                          <div className="flex-1 flex flex-col items-center justify-center text-center p-6 space-y-3">
+                            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                            <h4 className="text-xs font-bold text-foreground/80">Compiling Brand Alignment...</h4>
+                            <p className="text-[10px] text-muted-foreground max-w-xs">
+                              Our AI model is structuring your requirements and architecting the specification.
+                            </p>
+                          </div>
+                        ) : docContents[activeDocType] ? (
+                          <div className="flex-1 flex flex-col justify-between space-y-4">
+                            <div className="flex items-center justify-between border-b border-border pb-3">
+                              <h4 className="text-xs font-bold uppercase tracking-wider text-primary">
+                                {DOC_TYPES.find(d => d.id === activeDocType)?.label} Draft Spec
+                              </h4>
+                              <div className="flex gap-2">
+                                <Button 
+                                  variant="outline" 
+                                  size="sm" 
+                                  onClick={() => copyToClipboard(docContents[activeDocType], activeDocType)}
+                                  className="h-7 text-[10px] gap-1 px-2.5 font-bold"
+                                >
+                                  {copiedField === activeDocType ? <Check className="h-3 w-3 text-green-500" /> : <Copy className="h-3 w-3" />}
+                                  {copiedField === activeDocType ? 'Copied' : 'Copy Spec'}
+                                </Button>
+                                <Button 
+                                  variant="outline" 
+                                  size="sm" 
+                                  onClick={() => handleGenerateDoc(activeDocType)}
+                                  className="h-7 text-[10px] gap-1 px-2.5 font-bold hover:text-primary"
+                                >
+                                  <RefreshCw className="h-3 w-3" /> Regenerate
+                                </Button>
+                              </div>
+                            </div>
+                            
+                            {/* Scrollable spec content with pre-wrap formatting */}
+                            <div className="flex-1 max-h-[350px] overflow-y-auto pr-1">
+                              <pre className="text-[11px] font-medium leading-relaxed font-sans whitespace-pre-wrap break-words text-foreground/90 bg-muted/10 p-3 rounded-lg border border-border/40">
+                                {docContents[activeDocType]}
+                              </pre>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="flex-1 flex flex-col items-center justify-center text-center p-6 bg-muted/5 rounded-xl border border-dashed border-border/50">
+                            <div className="p-3 bg-muted/30 rounded-full border border-border/40 mb-3">
+                              {(() => {
+                                const Icon = DOC_TYPES.find(d => d.id === activeDocType)?.icon || FileText;
+                                return <Icon className="h-6 w-6 text-muted-foreground/60" />;
+                              })()}
+                            </div>
+                            <h4 className="text-xs font-bold text-foreground/80 mb-1">
+                              Generate {DOC_TYPES.find(d => d.id === activeDocType)?.label} Spec
+                            </h4>
+                            <p className="text-[10px] text-muted-foreground max-w-xs mb-5">
+                              Build a tailored {DOC_TYPES.find(d => d.id === activeDocType)?.desc.toLowerCase()} spec aligned to this strategy's tone and archetypes.
+                            </p>
+                            <Button 
+                              onClick={() => handleGenerateDoc(activeDocType)} 
+                              size="sm" 
+                              className="gap-1.5 text-xs font-bold"
+                            >
+                              <Sparkles className="h-3.5 w-3.5" /> Compile Spec Document
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+
               {/* Tab 2: tailwind.config.js Export */}
               <TabsContent value="v3" className="mt-4">
+
                 <Card className="border border-border shadow-sm">
                   <CardHeader className="flex flex-row items-center justify-between border-b border-border py-3 bg-muted/20">
                     <div>
