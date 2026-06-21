@@ -542,20 +542,6 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
     setDeletingId(batchKey);
     const ids = concepts.map(c => c.id);
 
-    // Delete associated images from storage
-    const filePathsToDelete = concepts
-      .map(c => c.image_url)
-      .filter(url => url && url.includes('/training_files/'))
-      .map(url => {
-        const match = url!.match(/\/training_files\/(.+)$/);
-        return match ? match[1] : null;
-      })
-      .filter(Boolean) as string[];
-
-    if (filePathsToDelete.length > 0) {
-      await supabase.storage.from('training_files').remove(filePathsToDelete);
-    }
-
     const { error } = await supabase.from('design_concepts').delete().in('id', ids);
     if (error) {
       toast({ title: 'Delete Failed', description: error.message, variant: 'destructive' });
@@ -825,6 +811,18 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
     const typo = selectedConcept.typography as any || {};
     const existingAnalysis = meta?.analysis;
 
+    const singleVisuals: GeneratedVisuals = {
+      strategy_id: selectedConcept.vector_data?.strategy_id || '',
+      concepts: [{
+        type: selectedConcept.type as 'logo' | 'colors' | 'typography',
+        title: selectedConcept.title || '',
+        description: selectedConcept.description || '',
+        rationale: selectedConcept.rationale || '',
+        colors: colors,
+        typography: typo,
+      }]
+    };
+
     return (
       <div className="space-y-4">
         <Button variant="ghost" size="sm" onClick={() => setSelectedConcept(null)} className="gap-1.5">
@@ -840,7 +838,7 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
                 </div>
                 <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Concept Detail</p>
               </div>
-              <div className="flex items-center gap-2 self-start sm:self-auto">
+              <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
                 <Button
                   size="sm"
                   variant={selectedConcept.status === 'selected' ? 'secondary' : 'default'}
@@ -853,6 +851,11 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
                 <Badge variant={selectedConcept.status === 'selected' ? 'default' : 'outline'}>
                   {selectedConcept.status}
                 </Badge>
+                <StyleGuideExport 
+                  visuals={singleVisuals} 
+                  conceptImages={selectedConcept.image_url ? { 0: selectedConcept.image_url } : {}} 
+                  projectName={brandStrategy ? strategyLabel(brandStrategy) : 'Brand'} 
+                />
               </div>
             </div>
 
@@ -1473,7 +1476,6 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
               Logo Concepts
             </h3>
             <div className="flex items-center gap-2">
-              <StyleGuideExport visuals={visuals} conceptImages={{}} projectName={brandStrategy ? strategyLabel(brandStrategy) : 'Brand'} />
               <Button variant="outline" size="sm" onClick={generate} className="gap-1.5 text-xs">
                 <Sparkles className="h-3 w-3" />
                 Regenerate

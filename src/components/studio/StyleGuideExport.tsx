@@ -60,8 +60,16 @@ export function StyleGuideExport({ visuals, conceptImages, projectName = 'Brand'
       await Promise.all(prefetchPromises);
 
       // 3. Render react-pdf document
-      const { pdf } = await import('@react-pdf/renderer');
-      const { StyleGuidePdfDoc } = await import('./StyleGuidePdfDoc');
+      const [{ pdf }, { StyleGuidePdfDoc }] = await Promise.all([
+        import('@react-pdf/renderer'),
+        import('./StyleGuidePdfDoc')
+      ]).catch(e => {
+        if (e.message.includes('dynamically imported module') || e.message.includes('Importing a module script failed')) {
+          setTimeout(() => window.location.reload(), 1500);
+          throw new Error('A new version of the app is available. Reloading your browser to apply updates...');
+        }
+        throw e;
+      });
 
       const docColors = { lightest, darkest, palette };
       const blob = await pdf(
