@@ -8,6 +8,7 @@ import { useToast } from '@/hooks/use-toast';
 import { GuidePdfPages, type BrandGuideContent } from './BrandGuidePDF';
 import { getCustomProviderParams, getFallbackProviderParams } from '@/components/settings/AIProviderSettings';
 import { registerGoogleFont, prefetchImageToDataUrl } from '@/utils/pdfUtils';
+import { exportBrandGuidePdf, TEMPLATE_FONT_DEFAULTS } from '@/utils/exportBrandGuidePdf';
 import { EmptyState } from '@/components/EmptyState';
 import { WorkflowBreadcrumb, NextStepPill } from '@/components/WorkflowBreadcrumb';
 
@@ -88,14 +89,6 @@ interface SavedConfig {
   template: TemplateId;
 }
 
-const TEMPLATE_FONT_DEFAULTS: Record<TemplateId, { display: string; body: string }> = {
-  editorial: { display: 'Playfair Display', body: 'Helvetica' },
-  minimal: { display: 'Helvetica', body: 'Helvetica' },
-  magazine: { display: 'Archivo Black', body: 'Helvetica' },
-  corporate: { display: 'Merriweather', body: 'Source Sans Pro' },
-  'dark-luxury': { display: 'Cormorant Garamond', body: 'Montserrat' },
-  startup: { display: 'Space Grotesk', body: 'Inter' },
-};
 
 function loadConfig(): SavedConfig | null {
   try {
@@ -272,46 +265,7 @@ export function BrandGuide({ projectId, onNavigate }: BrandGuideProps) {
     if (!guide) return;
     setExporting(true);
     try {
-      const name = String(guide?.cover?.brand_name || 'brand').replace(/\s+/g, '-').toLowerCase();
-      
-      // Register fonts dynamically
-      const tpl = (guide.template || 'editorial') as TemplateId;
-      const fontDefaults = TEMPLATE_FONT_DEFAULTS[tpl] || TEMPLATE_FONT_DEFAULTS.editorial;
-      const displayFont = guide.visual?.typography?.display || fontDefaults.display;
-      const bodyFont = guide.visual?.typography?.body || fontDefaults.body;
-
-      await registerGoogleFont(displayFont);
-      await registerGoogleFont(bodyFont);
-
-      // Prefetch images to Base64 to bypass CORS in react-pdf
-      let resolvedGuide = { ...guide };
-      if (guide.visual?.logos) {
-        const prefetchPromises = guide.visual.logos.map(async (logo) => {
-          if (logo.image_url) {
-            const dataUrl = await prefetchImageToDataUrl(logo.image_url);
-            return { ...logo, image_url: dataUrl };
-          }
-          return logo;
-        });
-        const resolvedLogos = await Promise.all(prefetchPromises);
-        resolvedGuide.visual = { ...guide.visual, logos: resolvedLogos };
-      }
-
-      const { pdf } = await import('@react-pdf/renderer');
-      const { BrandGuidePdfDoc } = await import('./BrandGuidePdfDoc');
-      
-      const blob = await pdf(<BrandGuidePdfDoc guide={resolvedGuide} />).toBlob();
-      
-      // Trigger download
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `${name}-brand-guidelines.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-
+      await exportBrandGuidePdf(guide);
       toast({ title: 'PDF Exported', description: 'PDF downloaded successfully.' });
     } catch (e: any) {
       console.error('PDF export error:', e);

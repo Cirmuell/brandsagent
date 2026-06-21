@@ -3,7 +3,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, FileImage, ChevronDown, ChevronUp, Trash2, Loader2, ExternalLink } from 'lucide-react';
+import { ArrowLeft, FileImage, ChevronDown, ChevronUp, Trash2, Loader2, ExternalLink, Download } from 'lucide-react';
+import { exportBrandGuidePdf } from '@/utils/exportBrandGuidePdf';
 import { useToast } from '@/hooks/use-toast';
 
 interface GuidesListProps {
@@ -16,6 +17,7 @@ export function GuidesList({ onBack, onNavigateToGuide }: GuidesListProps) {
   const [loading, setLoading] = useState(true);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [exportingId, setExportingId] = useState<string | null>(null);
   const { toast } = useToast();
 
   const load = async () => {
@@ -40,6 +42,21 @@ export function GuidesList({ onBack, onNavigateToGuide }: GuidesListProps) {
       await load();
     }
     setDeletingId(null);
+  };
+
+  const handleExport = async (id: string, content: any, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!content) return;
+    setExportingId(id);
+    try {
+      await exportBrandGuidePdf(content);
+      toast({ title: 'PDF Exported', description: 'PDF downloaded successfully.' });
+    } catch (err: any) {
+      console.error('Export error:', err);
+      toast({ title: 'Export Failed', description: err.message || 'Failed to export PDF', variant: 'destructive' });
+    } finally {
+      setExportingId(null);
+    }
   };
 
   const Section = ({ title, content }: { title: string; content?: string | null }) => {
@@ -108,6 +125,20 @@ export function GuidesList({ onBack, onNavigateToGuide }: GuidesListProps) {
                         onClick={(e) => { e.stopPropagation(); onNavigateToGuide(); }}
                       >
                         <ExternalLink className="h-3 w-3" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 px-2 text-muted-foreground hover:text-primary"
+                        title="Export PDF"
+                        onClick={(e) => handleExport(g.id, content, e)}
+                        disabled={exportingId === g.id}
+                      >
+                        {exportingId === g.id ? (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        ) : (
+                          <Download className="h-3 w-3" />
+                        )}
                       </Button>
                       <Button
                         variant="ghost"
