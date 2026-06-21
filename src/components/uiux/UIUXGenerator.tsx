@@ -127,23 +127,26 @@ export function UIUXGenerator({ projectId, onNavigate }: { projectId: string; on
 
     setGeneratingDoc(true);
     try {
-      const { data: latestConcept } = await supabase
+      // Fetch all selected concepts for the project, then find the one matching this strategy
+      const { data: selectedConcepts } = await supabase
         .from('design_concepts')
         .select('*')
         .eq('project_id', strategyProjectId)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
+        .eq('type', 'logo')
+        .eq('status', 'selected');
 
-      const colors = latestConcept?.colors as any[];
-      const typography = latestConcept?.typography as any;
+      const strategyConcept = selectedConcepts?.find(c => (c.vector_data as any)?.strategy_id === selectedStrategyId) || null;
 
-      const visualContext = latestConcept ? `
+      const visualContext = `
 Visual Identity Reference:
-- Colors: ${colors?.map((c: any) => c.name + ' (' + c.hex + ')').join(', ') || 'N/A'}
-- Typography: Display - ${typography?.display || 'N/A'}, Body - ${typography?.body || 'N/A'}
-- Visual Theme: ${latestConcept.title || ''} - ${latestConcept.description || ''}
-` : 'Visual Identity Reference: Not yet defined.';
+- Primary Color: ${primaryColor}
+- Secondary Color: ${secondaryColor}
+- Accent Color: ${accentColor}
+- Typography: Display - ${headerFont}, Body - ${bodyFont}
+- Border Radius: ${borderRadius}
+- Shadows: ${shadowStyle}
+${strategyConcept ? `- Visual Theme: ${strategyConcept.title || ''} - ${strategyConcept.description || ''}` : ''}
+`;
 
       const strategyContext = `
 Strategy Reference:
