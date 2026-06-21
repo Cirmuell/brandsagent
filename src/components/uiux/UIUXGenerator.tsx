@@ -114,8 +114,34 @@ export function UIUXGenerator({ projectId, onNavigate }: { projectId: string; on
         }
       });
       setDocContents(loaded);
+
+      // Load UI config
+      const cachedUiConfig = localStorage.getItem(`ui_config_${selectedStrategyId}`);
+      if (cachedUiConfig) {
+        try {
+          const parsed = JSON.parse(cachedUiConfig);
+          setResult(parsed);
+          // Seed the customizer with structural tokens
+          setBorderRadius(prev => parsed.border_radius || prev);
+          setShadowStyle(prev => parsed.shadow_style || prev);
+          setBaseSize(prev => parsed.typography_tokens?.base_size || prev);
+          setScaleRatio(prev => parsed.typography_tokens?.scale_ratio || prev);
+          
+          // Seed colors/fonts only if they weren't set by loadConceptVisuals
+          setPrimaryColor(prev => prev !== '#0f172a' ? prev : (parsed.color_tokens?.primary || '#0f172a'));
+          setSecondaryColor(prev => prev !== '#f1f5f9' ? prev : (parsed.color_tokens?.secondary || '#f1f5f9'));
+          setAccentColor(prev => prev !== '#3b82f6' ? prev : (parsed.color_tokens?.accent || '#3b82f6'));
+          setHeaderFont(prev => prev !== 'Outfit' ? prev : (parsed.typography_tokens?.header_font || 'Outfit'));
+          setBodyFont(prev => prev !== 'Inter' ? prev : (parsed.typography_tokens?.body_font || 'Inter'));
+        } catch (e) {
+          setResult(null);
+        }
+      } else {
+        setResult(null);
+      }
     } else {
       setDocContents({});
+      setResult(null);
     }
   }, [selectedStrategyId]);
 
@@ -355,15 +381,17 @@ List prioritized items in a detailed Markdown table with columns:
       if (data?.error) throw new Error(data.error);
       
       setResult(data);
+      localStorage.setItem(`ui_config_${selectedStrategyId}`, JSON.stringify(data));
       
       // Seed the design token customizer
-      setPrimaryColor(data?.color_tokens?.primary || '#0f172a');
-      setSecondaryColor(data?.color_tokens?.secondary || '#f1f5f9');
-      setAccentColor(data?.color_tokens?.accent || '#3b82f6');
+      // Only overwrite colors/fonts if they are still defaults (i.e. not populated by loadConceptVisuals)
+      setPrimaryColor(prev => prev !== '#0f172a' ? prev : (data?.color_tokens?.primary || '#0f172a'));
+      setSecondaryColor(prev => prev !== '#f1f5f9' ? prev : (data?.color_tokens?.secondary || '#f1f5f9'));
+      setAccentColor(prev => prev !== '#3b82f6' ? prev : (data?.color_tokens?.accent || '#3b82f6'));
       setBorderRadius(data?.border_radius || '8px');
       setShadowStyle(data?.shadow_style || '0 4px 6px -1px rgba(0,0,0,0.1)');
-      setHeaderFont(data?.typography_tokens?.header_font || 'Outfit');
-      setBodyFont(data?.typography_tokens?.body_font || 'Inter');
+      setHeaderFont(prev => prev !== 'Outfit' ? prev : (data?.typography_tokens?.header_font || 'Outfit'));
+      setBodyFont(prev => prev !== 'Inter' ? prev : (data?.typography_tokens?.body_font || 'Inter'));
       setBaseSize(data?.typography_tokens?.base_size || '16px');
       setScaleRatio(data?.typography_tokens?.scale_ratio || '1.25');
 
@@ -505,7 +533,7 @@ module.exports = {
                 {generating ? (
                   <><Loader2 className="h-4 w-4 animate-spin" /> Synthesizing Tokens...</>
                 ) : (
-                  <><Sparkles className="h-4 w-4" /> Load Strategy & Build System</>
+                  <><Sparkles className="h-4 w-4" /> {result ? "Regenerate Strategy & Build System" : "Load Strategy & Build System"}</>
                 )}
               </Button>
             </CardContent>
