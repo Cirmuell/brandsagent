@@ -5,11 +5,13 @@ import {
   MessageSquareText, CheckCircle2, Circle,
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
+import { MonitorPlay } from 'lucide-react';
 
 interface DashboardStats {
   docs: number;
   designs: number;
   guides: number;
+  uiux: number;
   orgName: string;
   recentStrategy: { id: string; name: string; updated_at: string; projects?: { name?: string } } | null;
 }
@@ -67,7 +69,7 @@ function getWorkflowProgress(stats: DashboardStats) {
   return {
     strategy: stats.docs > 0,
     studio: stats.designs > 0,
-    uiux: false, // no direct counter yet — always show as pending
+    uiux: stats.uiux > 0,
     guide: stats.guides > 0,
     content: false,
   };
@@ -167,6 +169,7 @@ export function Dashboard({ onNavigate, onEditStrategy, stats }: DashboardProps)
                 { icon: FileText, count: stats.docs, label: 'Strategies', tab: 'strategies-list' },
                 { icon: Layers,   count: stats.designs, label: 'Concepts',   tab: 'concepts-list' },
                 { icon: FileImage,count: stats.guides, label: 'Guides',     tab: 'guides-list'   },
+                { icon: MonitorPlay, count: stats.uiux, label: 'UI/UX Specs', tab: 'uiux-list' }
               ].map(({ icon: Icon, count, label, tab }) => (
                 <Card
                   key={label}

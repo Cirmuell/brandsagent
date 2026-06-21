@@ -103,46 +103,50 @@ export function UIUXGenerator({ projectId, onNavigate }: { projectId: string; on
     { id: 'backlog', label: 'MVP Backlog', desc: 'MoSCoW Prioritized Backlog', icon: ListTodo },
   ];
 
-  // Load from localStorage when strategyId changes
+  // Load from database when strategyId changes
   useEffect(() => {
-    if (selectedStrategyId) {
-      const loaded: Record<string, string> = {};
-      DOC_TYPES.forEach(doc => {
-        const cached = localStorage.getItem(`spec_${selectedStrategyId}_${doc.id}`);
-        if (cached) {
-          loaded[doc.id] = cached;
-        }
-      });
-      setDocContents(loaded);
-
-      // Load UI config
-      const cachedUiConfig = localStorage.getItem(`ui_config_${selectedStrategyId}`);
-      if (cachedUiConfig) {
-        try {
-          const parsed = JSON.parse(cachedUiConfig);
-          setResult(parsed);
-          // Seed the customizer with structural tokens
-          setBorderRadius(prev => parsed.border_radius || prev);
-          setShadowStyle(prev => parsed.shadow_style || prev);
-          setBaseSize(prev => parsed.typography_tokens?.base_size || prev);
-          setScaleRatio(prev => parsed.typography_tokens?.scale_ratio || prev);
+    if (!selectedStrategyId) return;
+    const loadSavedDocs = async () => {
+      const { data } = await supabase
+        .from('uiux_documents')
+        .select('*')
+        .eq('strategy_id', selectedStrategyId);
+        
+      if (data && data.length > 0) {
+        const loaded: Record<string, string> = {};
+        let uiConfigParsed: any = null;
+        
+        data.forEach(doc => {
+          if (doc.doc_type === 'system_config') {
+             try { uiConfigParsed = JSON.parse(doc.content); } catch(e) {}
+          } else {
+             loaded[doc.doc_type] = doc.content;
+          }
+        });
+        
+        setDocContents(loaded);
+        
+        if (uiConfigParsed) {
+          setResult(uiConfigParsed);
+          setBorderRadius(prev => uiConfigParsed.ui_tokens?.border_radius || prev);
+          setShadowStyle(prev => uiConfigParsed.ui_tokens?.shadows || prev);
+          setBaseSize(prev => uiConfigParsed.typography_tokens?.base_size || prev);
+          setScaleRatio(prev => uiConfigParsed.typography_tokens?.scale_ratio || prev);
           
-          // Seed colors/fonts only if they weren't set by loadConceptVisuals
-          setPrimaryColor(prev => prev !== '#0f172a' ? prev : (parsed.color_tokens?.primary || '#0f172a'));
-          setSecondaryColor(prev => prev !== '#f1f5f9' ? prev : (parsed.color_tokens?.secondary || '#f1f5f9'));
-          setAccentColor(prev => prev !== '#3b82f6' ? prev : (parsed.color_tokens?.accent || '#3b82f6'));
-          setHeaderFont(prev => prev !== 'Outfit' ? prev : (parsed.typography_tokens?.header_font || 'Outfit'));
-          setBodyFont(prev => prev !== 'Inter' ? prev : (parsed.typography_tokens?.body_font || 'Inter'));
-        } catch (e) {
+          setPrimaryColor(prev => prev !== '#0f172a' ? prev : (uiConfigParsed.color_tokens?.primary || '#0f172a'));
+          setSecondaryColor(prev => prev !== '#f1f5f9' ? prev : (uiConfigParsed.color_tokens?.secondary || '#f1f5f9'));
+          setAccentColor(prev => prev !== '#3b82f6' ? prev : (uiConfigParsed.color_tokens?.accent || '#3b82f6'));
+          setHeaderFont(prev => prev !== 'Outfit' ? prev : (uiConfigParsed.typography_tokens?.header_font || 'Outfit'));
+          setBodyFont(prev => prev !== 'Inter' ? prev : (uiConfigParsed.typography_tokens?.body_font || 'Inter'));
+        } else {
           setResult(null);
         }
       } else {
+        setDocContents({});
         setResult(null);
       }
-    } else {
-      setDocContents({});
-      setResult(null);
-    }
+    };
+    loadSavedDocs();
   }, [selectedStrategyId]);
 
   const handleGenerateDoc = async (docId: string) => {
@@ -312,11 +316,14 @@ List prioritized items in a detailed Markdown table with columns:
 
       const generatedText = data.reply;
       
-      setDocContents(prev => {
-        const next = { ...prev, [docId]: generatedText };
-        localStorage.setItem(`spec_${selectedStrategyId}_${docId}`, generatedText);
-        return next;
-      });
+      setDocContents(prev => ({ ...prev, [docId]: generatedText }));
+      await supabase.from('uiux_documents').upsert({
+        project_id: strategyProjectId,
+        strategy_id: selectedStrategyId,
+        doc_type: docId,
+        content: generatedText,
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'strategy_id, doc_type' });
 
       toast({ title: `${docLabel} Generated`, description: 'Spec successfully compiled!' });
     } catch (e: any) {
@@ -381,7 +388,14 @@ List prioritized items in a detailed Markdown table with columns:
       if (data?.error) throw new Error(data.error);
       
       setResult(data);
-      localStorage.setItem(`ui_config_${selectedStrategyId}`, JSON.stringify(data));
+      const strategyProjectId = strategies.find(s => s.id === selectedStrategyId)?.project_id || projectId;
+      await supabase.from('uiux_documents').upsert({
+        project_id: strategyProjectId,
+        strategy_id: selectedStrategyId,
+        doc_type: 'system_config',
+        content: JSON.stringify(data),
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'strategy_id, doc_type' });
       
       // Seed the design token customizer
       // Only overwrite colors/fonts if they are still defaults (i.e. not populated by loadConceptVisuals)

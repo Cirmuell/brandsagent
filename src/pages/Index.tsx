@@ -14,6 +14,8 @@ import { BrandScoreView } from '@/components/dashboard/BrandScoreView';
 import { DesignStudio } from '@/components/studio/DesignStudio';
 import { UIUXGenerator } from '@/components/uiux/UIUXGenerator';
 import { BrandGuide } from '@/components/guide/BrandGuide';
+import { UiUxList } from '@/components/dashboard/UiUxList';
+import { BrandScoreAnalysis } from '@/components/dashboard/BrandScoreAnalysis';
 import { ContentGenerator } from '@/components/content/ContentGenerator';
 import { TeamSettings } from '@/components/settings/TeamSettings';
 import { CustomFontsSettings } from '@/components/settings/CustomFontsSettings';
@@ -53,9 +55,10 @@ export default function Index() {
   const [showStrategiesList, setShowStrategiesList] = useState(false);
   const [showConceptsList, setShowConceptsList] = useState(false);
   const [showGuidesList, setShowGuidesList] = useState(false);
+  const [showUiUxList, setShowUiUxList] = useState(false);
   const [showBrandScore, setShowBrandScore] = useState(false);
   const [editingStrategyId, setEditingStrategyId] = useState<string | null>(null);
-  const [stats, setStats] = useState<{ docs: number; designs: number; guides: number; orgName: string; recentStrategy: any | null }>({ docs: 0, designs: 0, guides: 0, orgName: 'Workspace', recentStrategy: null });
+  const [stats, setStats] = useState<{ docs: number; designs: number; guides: number; uiux: number; orgName: string; recentStrategy: any | null }>({ docs: 0, designs: 0, guides: 0, uiux: 0, orgName: 'Workspace', recentStrategy: null });
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -150,10 +153,11 @@ export default function Index() {
 
   useEffect(() => {
     const fetchStats = async () => {
-      const [strats, designs, guides, orgs, recentStrat] = await Promise.all([
+      const [strats, designs, guides, uiux, orgs, recentStrat] = await Promise.all([
         supabase.from('strategies').select('id', { count: 'exact', head: true }),
-        supabase.from('design_concepts').select('id', { count: 'exact', head: true }),
+        supabase.from('design_concepts').select('id', { count: 'exact', head: true }).eq('type', 'logo'),
         supabase.from('brand_guides').select('id', { count: 'exact', head: true }),
+        supabase.from('uiux_documents').select('id', { count: 'exact', head: true }),
         supabase.from('organizations').select('name').limit(1).maybeSingle(),
         supabase.from('strategies').select('id, name, updated_at, projects(name)').order('updated_at', { ascending: false }).limit(1).maybeSingle()
       ]);
@@ -162,6 +166,7 @@ export default function Index() {
         docs: strats.count || 0,
         designs: designs.count || 0,
         guides: guides.count || 0,
+        uiux: uiux.count || 0,
         orgName: orgs.data?.name || 'Workspace',
         recentStrategy: recentStrat.data as any,
       });
@@ -174,6 +179,7 @@ export default function Index() {
       setShowStrategiesList(true);
       setShowConceptsList(false);
       setShowGuidesList(false);
+      setShowUiUxList(false);
       setShowBrandScore(false);
       return;
     }
@@ -181,6 +187,7 @@ export default function Index() {
       setShowConceptsList(true);
       setShowStrategiesList(false);
       setShowGuidesList(false);
+      setShowUiUxList(false);
       setShowBrandScore(false);
       return;
     }
@@ -188,11 +195,21 @@ export default function Index() {
       setShowGuidesList(true);
       setShowConceptsList(false);
       setShowStrategiesList(false);
+      setShowUiUxList(false);
+      setShowBrandScore(false);
+      return;
+    }
+    if (tab === 'uiux-list') {
+      setShowUiUxList(true);
+      setShowGuidesList(false);
+      setShowConceptsList(false);
+      setShowStrategiesList(false);
       setShowBrandScore(false);
       return;
     }
     if (tab === 'brand-score') {
       setShowBrandScore(true);
+      setShowUiUxList(false);
       setShowStrategiesList(false);
       setShowConceptsList(false);
       setShowGuidesList(false);
@@ -201,6 +218,7 @@ export default function Index() {
     setShowStrategiesList(false);
     setShowConceptsList(false);
     setShowGuidesList(false);
+    setShowUiUxList(false);
     setShowBrandScore(false);
     setActiveTab(tab as NavTab);
   };
@@ -209,6 +227,7 @@ export default function Index() {
     setShowStrategiesList(false);
     setShowConceptsList(false);
     setShowGuidesList(false);
+    setShowUiUxList(false);
     setShowBrandScore(false);
     setEditingStrategyId(null);
     setActiveTab(tab);
@@ -229,6 +248,8 @@ export default function Index() {
     ? 'All Concepts'
     : showGuidesList
     ? 'All Guides'
+    : showUiUxList
+    ? 'All UI/UX Specs'
     : showBrandScore
     ? 'Brand Score'
     : PAGE_TITLES[activeTab] || 'Dashboard';
@@ -356,8 +377,7 @@ export default function Index() {
         <main className="flex-1 overflow-y-auto overflow-x-hidden pb-20 md:pb-8">
           <div className={cn(
             'mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8',
-            activeTab === 'settings' ? 'max-w-3xl' :
-            (activeTab === 'dashboard' && !showStrategiesList && !showConceptsList && !showGuidesList && !showBrandScore) ? 'max-w-5xl' :
+            activeTab === 'settings' ? 'max-w-3xl' : showUiUxList ? 'max-w-full' : (activeTab === 'dashboard' && !showStrategiesList && !showConceptsList && !showGuidesList && !showBrandScore) ? 'max-w-5xl' :
             'max-w-full'
           )}>
 
