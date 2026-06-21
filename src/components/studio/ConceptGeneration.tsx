@@ -541,6 +541,21 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
     e.stopPropagation();
     setDeletingId(batchKey);
     const ids = concepts.map(c => c.id);
+
+    // Delete associated images from storage
+    const filePathsToDelete = concepts
+      .map(c => c.image_url)
+      .filter(url => url && url.includes('/training_files/'))
+      .map(url => {
+        const match = url!.match(/\/training_files\/(.+)$/);
+        return match ? match[1] : null;
+      })
+      .filter(Boolean) as string[];
+
+    if (filePathsToDelete.length > 0) {
+      await supabase.storage.from('training_files').remove(filePathsToDelete);
+    }
+
     const { error } = await supabase.from('design_concepts').delete().in('id', ids);
     if (error) {
       toast({ title: 'Delete Failed', description: error.message, variant: 'destructive' });

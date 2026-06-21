@@ -64,6 +64,13 @@ export function SampleTrainer({ projectId }: SampleTrainerProps) {
   };
 
   const handleDelete = async (id: string) => {
+    const sample = samples.find(s => s.id === id);
+    if (sample && sample.thumbnail_url) {
+      const match = sample.thumbnail_url.match(/\/style_guide_samples\/(.+)$/);
+      if (match && match[1]) {
+        await supabase.storage.from('style_guide_samples').remove([match[1]]);
+      }
+    }
     await supabase.from('style_guide_samples').delete().eq('id', id);
     fetchSamples();
   };
