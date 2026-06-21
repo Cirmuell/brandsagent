@@ -164,7 +164,7 @@ export function Dashboard({ onNavigate, onEditStrategy, stats }: DashboardProps)
             <h2 className="text-xs font-bold uppercase tracking-widest text-muted-foreground border-b border-border pb-2">
               Workspace Overview
             </h2>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-4 gap-3">
               {[
                 { icon: FileText, count: stats.docs, label: 'Strategies', tab: 'strategies-list' },
                 { icon: Layers,   count: stats.designs, label: 'Concepts',   tab: 'concepts-list' },

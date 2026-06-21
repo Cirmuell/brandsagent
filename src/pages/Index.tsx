@@ -421,6 +421,19 @@ export default function Index() {
               </div>
             )}
 
+            {/* UI/UX Specs List */}
+            {showUiUxList && (
+              <div className="animate-fade-in-up opacity-0" style={{ animationFillMode: 'forwards' }}>
+                <UiUxList
+                  onBack={() => setShowUiUxList(false)}
+                  onNavigateToUiUx={() => {
+                    setShowUiUxList(false);
+                    setActiveTab('uiux');
+                  }}
+                />
+              </div>
+            )}
+
             {/* Brand Score */}
             {showBrandScore && (
               <div className="animate-fade-in-up opacity-0" style={{ animationFillMode: 'forwards' }}>
