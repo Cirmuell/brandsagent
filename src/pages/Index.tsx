@@ -448,7 +448,7 @@ export default function Index() {
             )}
 
             {/* Dashboard */}
-            {!showStrategiesList && !showConceptsList && !showGuidesList && !showBrandScore && activeTab === 'dashboard' && (
+            {!showStrategiesList && !showConceptsList && !showGuidesList && !showBrandScore && !showUiUxList && activeTab === 'dashboard' && (
               <div className="animate-fade-in-up opacity-0" style={{ animationFillMode: 'forwards' }}>
                 <Dashboard onNavigate={handleNavigate} stats={stats} onEditStrategy={(id) => {
                   setShowStrategiesList(false);
