@@ -21,7 +21,7 @@ export function GuidesList({ onBack, onNavigateToGuide }: GuidesListProps) {
   const load = async () => {
     const { data } = await supabase
       .from('brand_guides')
-      .select('*, projects(name)')
+      .select('*')
       .order('updated_at', { ascending: false });
     setGuides(data || []);
     setLoading(false);
