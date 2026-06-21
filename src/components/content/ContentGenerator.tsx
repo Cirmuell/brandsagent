@@ -105,7 +105,7 @@ export function ContentGenerator({ projectId, onNavigate }: { projectId: string;
       const audienceLabel = AUDIENCES.find(a => a.id === audience)?.label || audience;
       const toneLabel = TONES.find(t => t.id === tone)?.label || tone;
       
-      const prompt = `Act as an expert brand copywriter and content strategist. 
+      const prompt = `Act as an expert brand copywriter and brand designer. 
 Generate high-converting, engaging ${channelLabel} copy about "${topic}".
 
 STRATEGIC BRIEF:
@@ -254,7 +254,7 @@ Do not include conversational filler. Output ONLY the updated content.`;
             <div>
               <h2 className="text-xl md:text-2xl font-black tracking-tight flex items-center gap-2">
                 <MessageSquareText className="h-6 w-6 text-primary shrink-0" />
-                Content Strategist Workspace
+                Brand Designer Workspace
               </h2>
               <p className="text-xs text-muted-foreground uppercase tracking-[0.2em] mt-1">
                 Generate, refine, and grade high-converting marketing copy
@@ -373,13 +373,13 @@ Do not include conversational filler. Output ONLY the updated content.`;
               <div className="p-4 bg-muted/40 rounded-full border border-border/60 mb-4 animate-pulse">
                 <Wand2 className="h-8 w-8 text-muted-foreground/60" />
               </div>
-              <h3 className="text-sm font-bold tracking-tight mb-1 text-foreground/80">Strategist Editor Workspace</h3>
+              <h3 className="text-sm font-bold tracking-tight mb-1 text-foreground/80">Brand Designer Editor Workspace</h3>
               <p className="text-xs text-muted-foreground max-w-xs mb-6">
                 Your generated copy, optimization stats, and revision toolset will populate here once you submit the brief.
               </p>
               <div className="max-w-xs text-left bg-muted/20 border border-border/50 rounded-lg p-3 text-[11px] text-muted-foreground space-y-2">
                 <p className="font-bold text-foreground/70 flex items-center gap-1">
-                  <Info className="h-3 w-3 text-primary" /> Strategist Tip
+                  <Info className="h-3 w-3 text-primary" /> Brand Designer Tip
                 </p>
                 <p className="italic">"The best copy speaks directly to the specific persona's values using their own vocabulary. Try defining clear Keywords."</p>
               </div>
@@ -473,7 +473,7 @@ Do not include conversational filler. Output ONLY the updated content.`;
               {/* Revision / Refinement Cockpit */}
               <Card className="border border-border shadow-sm">
                 <CardHeader className="py-3.5 border-b border-border bg-muted/20">
-                  <CardTitle className="text-xs font-bold uppercase tracking-wider">Strategist Refinement Cockpit</CardTitle>
+                  <CardTitle className="text-xs font-bold uppercase tracking-wider">Brand Designer Refinement Cockpit</CardTitle>
                   <CardDescription className="text-[10px] text-muted-foreground">Polish, shorten, or reformulate your draft in one-click</CardDescription>
                 </CardHeader>
                 <CardContent className="pt-4 space-y-4">

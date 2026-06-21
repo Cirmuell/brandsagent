@@ -213,7 +213,7 @@ function HeroSection({ onCTA }: { onCTA: () => void }) {
             <span className="font-semibold text-black/60 dark:text-white/60">4.9/5</span>
           </div>
           <span>·</span>
-          <span>Trusted by brand strategists worldwide</span>
+          <span>Trusted by brand designers worldwide</span>
           <span>·</span>
           <div className="flex items-center gap-1.5">
             <Shield className="w-4 h-4 text-emerald-500" />
@@ -617,7 +617,7 @@ const testimonials = [
   {
     quote: "Brandsagent compressed what used to be a 6-week brand sprint into 3 days. The strategy and visuals are so coherent — clients can't believe it's AI-assisted.",
     name: "Amara K.",
-    role: "Creative Director, Nairobi",
+    role: "Brand Designer, Nairobi",
     avatar: "AK",
     color: "from-violet-500 to-indigo-500",
     stars: 5,
@@ -625,7 +625,7 @@ const testimonials = [
   {
     quote: "The UI/UX blueprint feature is a game-changer. I feed it a brand strategy and it spits out a PRD my dev team can actually use. It's like having a product manager on call.",
     name: "James L.",
-    role: "Founder, SaaS Studio",
+    role: "Freelance Brand Designer",
     avatar: "JL",
     color: "from-pink-500 to-rose-500",
     stars: 5,
@@ -633,7 +633,7 @@ const testimonials = [
   {
     quote: "Finally a brand tool that actually connects strategy to design to developer specs. Everything stays in sync and feels intentional.",
     name: "Priya M.",
-    role: "Brand Strategist, London",
+    role: "Brand Designer, London",
     avatar: "PM",
     color: "from-emerald-500 to-teal-500",
     stars: 5,
@@ -641,7 +641,7 @@ const testimonials = [
   {
     quote: "Our onboarding went from weeks to hours. Clients love the interactive brand guide export — it's the deliverable they didn't know they needed.",
     name: "Carlos R.",
-    role: "Agency Partner, Madrid",
+    role: "Brand Design Lead, Madrid",
     avatar: "CR",
     color: "from-amber-500 to-orange-500",
     stars: 5,
@@ -649,7 +649,7 @@ const testimonials = [
   {
     quote: "I've tried 6 different brand AI tools. Brandsagent is the only one that understands the full brand ecosystem — not just aesthetics.",
     name: "Sophie T.",
-    role: "CMO, Scale-up",
+    role: "Brand Designer, Scale-up",
     avatar: "ST",
     color: "from-cyan-500 to-sky-500",
     stars: 5,
@@ -761,7 +761,7 @@ function CTASection({ onCTA }: { onCTA: () => void }) {
           Your brand deserves<br />better than guesswork
         </h2>
         <p className="text-xl text-black/50 dark:text-white/50 mb-10 max-w-2xl mx-auto">
-          Join thousands of strategists, designers, and founders building brands with intelligence, not assumptions.
+          Join thousands of brand designers building brands with intelligence, not assumptions.
         </p>
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
           <button
@@ -793,7 +793,7 @@ function Footer({ onCTA }: { onCTA: () => void }) {
               <span className="font-black text-white text-lg tracking-tighter">Brandsagent</span>
             </div>
             <p className="text-xs text-white/30 max-w-xs">
-              The AI-powered brand intelligence platform for modern strategists and creators.
+              The AI-powered brand intelligence platform for modern brand designers.
             </p>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-12 gap-y-3 text-sm">
