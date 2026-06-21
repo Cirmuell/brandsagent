@@ -778,6 +778,40 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
   if (analysisResult && selectedConcept) {
     return (
       <div className="space-y-4">
+        <Button variant="ghost" size="sm" onClick={() => setAnalysisResult(null)} className="gap-1.5">
+          <ArrowLeft className="h-3.5 w-3.5" /> Back to Concept
+        </Button>
+        <LogoAnalysisView analysis={analysisResult} />
+      </div>
+    );
+  }
+
+  // Concept Detail view
+  if (selectedConcept) {
+    const meta = selectedConcept.vector_data || {};
+    const colors = Array.isArray(selectedConcept.colors) ? selectedConcept.colors : [];
+    const singleVisuals = {
+      concepts: [{
+        title: selectedConcept.title,
+        description: selectedConcept.description,
+        rationale: selectedConcept.rationale,
+        logo_type: meta.logo_type || 'Unknown',
+        visual_elements: meta.visual_elements || '',
+        psychological_impact: meta.psychological_impact || '',
+        use_cases: meta.use_cases || ''
+      }],
+      palette: colors.map((c: any) => ({
+        hex: c.hex,
+        name: c.name || '',
+        role: c.role || '',
+        rgb: c.rgb || ''
+      })),
+      typography: selectedConcept.typography as any || {}
+    };
+    const existingAnalysis = selectedConcept.vector_data?.logo_analysis || null;
+
+    return (
+      <div className="space-y-4">
         <Button variant="ghost" size="sm" onClick={() => setSelectedConcept(null)} className="gap-1.5">
           <ArrowLeft className="h-3.5 w-3.5" /> Back to Concepts
         </Button>
