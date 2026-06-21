@@ -389,67 +389,71 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
       return;
     }
 
-    const sorted = [...savedConcepts].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
-    const batches: BatchGroup[] = [];
-    let currentBatch: SavedConcept[] = [];
-    let batchStart = 0;
-
-    const getStrategyNameForBatch = (batch: SavedConcept[]) => {
-      for (const c of batch) {
-        const sId = c.vector_data?.strategy_id;
-        if (sId) {
-          const matched = strategies.find(s => s.id === sId);
-          if (matched?.name) return matched.name;
-        }
-      }
-      for (const c of batch) {
-        const sName = c.vector_data?.strategy_name;
-        if (sName) return sName;
-      }
-      if (strategies.length === 1 && strategies[0].name) {
-        return strategies[0].name;
-      }
-      return null;
-    };
+    const sorted = [...savedConcepts].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+    const groupsByStrategy: Record<string, SavedConcept[]> = {};
+    const unassigned: SavedConcept[] = [];
 
     for (const c of sorted) {
-      const ts = new Date(c.created_at).getTime();
-      if (currentBatch.length === 0) {
-        batchStart = ts;
-        currentBatch.push(c);
-      } else if (ts - batchStart < 60000) {
-        currentBatch.push(c);
+      const sId = c.vector_data?.strategy_id;
+      if (sId) {
+        if (!groupsByStrategy[sId]) groupsByStrategy[sId] = [];
+        groupsByStrategy[sId].push(c);
       } else {
-        const sName = getStrategyNameForBatch(currentBatch);
-        batches.push({
-          batchKey: String(batchStart),
-          batchLabel: `${sName ? `[${sName}] ` : ''}Batch — ${new Date(batchStart).toLocaleDateString()} ${new Date(batchStart).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
-          concepts: currentBatch.reverse(),
-        });
-        batchStart = ts;
-        currentBatch = [c];
+        const sName = c.vector_data?.strategy_name;
+        if (sName) {
+          const key = `name_${sName}`;
+          if (!groupsByStrategy[key]) groupsByStrategy[key] = [];
+          groupsByStrategy[key].push(c);
+        } else {
+          unassigned.push(c);
+        }
       }
     }
-    if (currentBatch.length > 0) {
-      const sName = getStrategyNameForBatch(currentBatch);
+
+    const batches: BatchGroup[] = [];
+
+    for (const [key, concepts] of Object.entries(groupsByStrategy)) {
+      let sName = 'Brand Strategy';
+      if (!key.startsWith('name_')) {
+        const matched = strategies.find(s => s.id === key);
+        if (matched) {
+          sName = strategyLabel(matched);
+        } else {
+          sName = concepts[0]?.vector_data?.strategy_name || 'Brand Strategy';
+        }
+      } else {
+        sName = key.replace('name_', '');
+      }
+
       batches.push({
-        batchKey: String(batchStart),
-        batchLabel: `${sName ? `[${sName}] ` : ''}Batch — ${new Date(batchStart).toLocaleDateString()} ${new Date(batchStart).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
-        concepts: currentBatch.reverse(),
+        batchKey: key,
+        batchLabel: sName,
+        concepts: concepts,
       });
     }
 
-    const reversedBatches = batches.reverse();
-    setBatchGroups(reversedBatches);
-
-    // Expand the newest batch if it's not already in expandedGroups
-    if (reversedBatches.length > 0) {
-      const newestKey = reversedBatches[0].batchKey;
-      setExpandedGroups(prev => {
-        if (prev[newestKey]) return prev;
-        return { ...prev, [newestKey]: true };
+    if (unassigned.length > 0) {
+      batches.push({
+        batchKey: 'unassigned',
+        batchLabel: strategies.length === 1 ? strategyLabel(strategies[0]) : 'Standalone Concepts',
+        concepts: unassigned
       });
     }
+
+    // Sort batches by newest concept inside the batch
+    batches.sort((a, b) => {
+       const aLatest = new Date(a.concepts[0].created_at).getTime();
+       const bLatest = new Date(b.concepts[0].created_at).getTime();
+       return bLatest - aLatest;
+    });
+
+    setBatchGroups(batches);
+
+    const newExpanded: Record<string, boolean> = {};
+    batches.forEach((b, i) => {
+      newExpanded[b.batchKey] = i === 0;
+    });
+    setExpandedGroups(newExpanded);
   }, [savedConcepts, strategies]);
 
   // Load strategies
