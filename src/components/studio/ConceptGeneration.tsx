@@ -666,7 +666,7 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
       // toast({ title: 'Upload Failed', description: err.message, variant: 'destructive' });
     } finally {
       setUploadingVariant(null);
-      await fetchSavedConcepts(projectId);
+      await loadConcepts();
     }
   };
 
@@ -781,7 +781,7 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
         <Button variant="ghost" size="sm" onClick={() => setAnalysisResult(null)} className="gap-1.5">
           <ArrowLeft className="h-3.5 w-3.5" /> Back to Concept
         </Button>
-        <LogoAnalysisView analysis={analysisResult} />
+        <LogoAnalysisView analysis={analysisResult} concept={selectedConcept} />
       </div>
     );
   }
@@ -1407,7 +1407,7 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
                                 await supabase.from('design_concepts').update({ vector_data: newVectorData }).eq('id', selectedConcept.id);
                                 setSelectedConcept({ ...selectedConcept, vector_data: newVectorData } as SavedConcept);
                                 toast({ title: 'Variant Removed' });
-                                await fetchSavedConcepts(projectId);
+                                await loadConcepts();
                               } catch (err: any) {
                                 toast({ title: 'Error', description: err.message, variant: 'destructive' });
                               }
@@ -1450,7 +1450,7 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
     );
   }
 
-  const strategyLabel = (s: StrategyOption) => {
+  function strategyLabel(s: StrategyOption) {
     if (s.name) return s.name;
     const parts: string[] = [];
     if (s.archetype_primary) parts.push(s.archetype_primary);
