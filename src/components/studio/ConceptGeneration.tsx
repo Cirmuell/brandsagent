@@ -808,6 +808,7 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
       })),
       typography: selectedConcept.typography as any || {}
     };
+    const typo = selectedConcept.typography as any || {};
     const existingAnalysis = selectedConcept.vector_data?.logo_analysis || null;
 
     return (
