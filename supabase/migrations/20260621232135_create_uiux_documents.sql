@@ -18,10 +18,9 @@ ON public.uiux_documents FOR SELECT
 USING (
   EXISTS (
     SELECT 1 FROM public.projects p
-    JOIN public.organizations o ON p.org_id = o.id
-    LEFT JOIN public.organization_members tm ON o.id = tm.org_id
+    JOIN public.organization_members tm ON p.org_id = tm.org_id
     WHERE p.id = uiux_documents.project_id
-    AND (o.owner_id = auth.uid() OR tm.user_id = auth.uid())
+    AND tm.user_id = auth.uid()
   )
 );
 
@@ -30,10 +29,9 @@ ON public.uiux_documents FOR INSERT
 WITH CHECK (
   EXISTS (
     SELECT 1 FROM public.projects p
-    JOIN public.organizations o ON p.org_id = o.id
-    LEFT JOIN public.organization_members tm ON o.id = tm.org_id
+    JOIN public.organization_members tm ON p.org_id = tm.org_id
     WHERE p.id = uiux_documents.project_id
-    AND (o.owner_id = auth.uid() OR tm.user_id = auth.uid())
+    AND tm.user_id = auth.uid()
   )
 );
 
@@ -42,10 +40,9 @@ ON public.uiux_documents FOR UPDATE
 USING (
   EXISTS (
     SELECT 1 FROM public.projects p
-    JOIN public.organizations o ON p.org_id = o.id
-    LEFT JOIN public.organization_members tm ON o.id = tm.org_id
+    JOIN public.organization_members tm ON p.org_id = tm.org_id
     WHERE p.id = uiux_documents.project_id
-    AND (o.owner_id = auth.uid() OR tm.user_id = auth.uid())
+    AND tm.user_id = auth.uid()
   )
 );
 
@@ -54,10 +51,9 @@ ON public.uiux_documents FOR DELETE
 USING (
   EXISTS (
     SELECT 1 FROM public.projects p
-    JOIN public.organizations o ON p.org_id = o.id
-    LEFT JOIN public.organization_members tm ON o.id = tm.org_id
+    JOIN public.organization_members tm ON p.org_id = tm.org_id
     WHERE p.id = uiux_documents.project_id
-    AND (o.owner_id = auth.uid() OR tm.user_id = auth.uid())
+    AND tm.user_id = auth.uid()
   )
 );
 
