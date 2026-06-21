@@ -19,7 +19,7 @@ USING (
   EXISTS (
     SELECT 1 FROM public.projects p
     JOIN public.organizations o ON p.org_id = o.id
-    LEFT JOIN public.team_members tm ON o.id = tm.org_id
+    LEFT JOIN public.organization_members tm ON o.id = tm.org_id
     WHERE p.id = uiux_documents.project_id
     AND (o.owner_id = auth.uid() OR tm.user_id = auth.uid())
   )
@@ -31,7 +31,7 @@ WITH CHECK (
   EXISTS (
     SELECT 1 FROM public.projects p
     JOIN public.organizations o ON p.org_id = o.id
-    LEFT JOIN public.team_members tm ON o.id = tm.org_id
+    LEFT JOIN public.organization_members tm ON o.id = tm.org_id
     WHERE p.id = uiux_documents.project_id
     AND (o.owner_id = auth.uid() OR tm.user_id = auth.uid())
   )
@@ -43,7 +43,7 @@ USING (
   EXISTS (
     SELECT 1 FROM public.projects p
     JOIN public.organizations o ON p.org_id = o.id
-    LEFT JOIN public.team_members tm ON o.id = tm.org_id
+    LEFT JOIN public.organization_members tm ON o.id = tm.org_id
     WHERE p.id = uiux_documents.project_id
     AND (o.owner_id = auth.uid() OR tm.user_id = auth.uid())
   )
@@ -55,7 +55,7 @@ USING (
   EXISTS (
     SELECT 1 FROM public.projects p
     JOIN public.organizations o ON p.org_id = o.id
-    LEFT JOIN public.team_members tm ON o.id = tm.org_id
+    LEFT JOIN public.organization_members tm ON o.id = tm.org_id
     WHERE p.id = uiux_documents.project_id
     AND (o.owner_id = auth.uid() OR tm.user_id = auth.uid())
   )
