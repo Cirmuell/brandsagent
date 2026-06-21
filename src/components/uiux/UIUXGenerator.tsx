@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Loader2, Sparkles, Copy, Check, Palette, Type, Sliders, Eye, Code, Sun, Moon, Info, Settings, FileText, Terminal, CheckSquare, ListTodo, RefreshCw, Target } from 'lucide-react';
+import { Loader2, Sparkles, Copy, Check, Palette, Type, Sliders, Eye, Code, Sun, Moon, Info, Settings, FileText, Terminal, CheckSquare, ListTodo, RefreshCw, Target, Download } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { getCustomProviderParams } from '@/components/settings/AIProviderSettings';
 import { EmptyState } from '@/components/EmptyState';
@@ -408,6 +408,21 @@ List prioritized items in a detailed Markdown table with columns:
     setCopiedField(field);
     setTimeout(() => setCopiedField(null), 2000);
     toast({ title: 'Copied!', description: `${field} copied to clipboard.` });
+  };
+
+  const handleDownloadMd = (docId: string) => {
+    const content = docContents[docId];
+    if (!content) return;
+    const blob = new Blob([content], { type: 'text/markdown' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${docId}_specification.md`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toast({ title: 'Downloaded', description: `${docId}_specification.md has been saved.` });
   };
 
   // Re-generate configs dynamically based on user overrides
@@ -936,10 +951,19 @@ module.exports = {
                                   variant="outline" 
                                   size="sm" 
                                   onClick={() => copyToClipboard(docContents[activeDocType], activeDocType)}
-                                  className="h-7 text-[10px] gap-1 px-2.5 font-bold"
+                                  className="h-7 w-7 p-0 flex items-center justify-center text-muted-foreground hover:text-foreground"
+                                  title="Copy Spec"
                                 >
-                                  {copiedField === activeDocType ? <Check className="h-3 w-3 text-green-500" /> : <Copy className="h-3 w-3" />}
-                                  {copiedField === activeDocType ? 'Copied' : 'Copy Spec'}
+                                  {copiedField === activeDocType ? <Check className="h-3.5 w-3.5 text-green-500" /> : <Copy className="h-3.5 w-3.5" />}
+                                </Button>
+                                <Button 
+                                  variant="outline" 
+                                  size="sm" 
+                                  onClick={() => handleDownloadMd(activeDocType)}
+                                  className="h-7 w-7 p-0 flex items-center justify-center text-muted-foreground hover:text-foreground"
+                                  title="Download Markdown"
+                                >
+                                  <Download className="h-3.5 w-3.5" />
                                 </Button>
                                 <Button 
                                   variant="outline" 
