@@ -165,8 +165,8 @@ export function Dashboard({ onNavigate, onEditStrategy, stats }: DashboardProps)
             <div className="grid grid-cols-3 gap-3">
               {[
                 { icon: FileText, count: stats.docs, label: 'Strategies', tab: 'strategies-list' },
-                { icon: Layers,   count: stats.designs, label: 'Concepts',   tab: 'studio'          },
-                { icon: FileImage,count: stats.guides, label: 'Guides',     tab: 'guide'           },
+                { icon: Layers,   count: stats.designs, label: 'Concepts',   tab: 'concepts-list' },
+                { icon: FileImage,count: stats.guides, label: 'Guides',     tab: 'guides-list'   },
               ].map(({ icon: Icon, count, label, tab }) => (
                 <Card
                   key={label}

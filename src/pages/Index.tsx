@@ -8,6 +8,8 @@ import { BrandChat } from '@/components/strategy/BrandChat';
 import { BrandImageExtractor } from '@/components/strategy/BrandImageExtractor';
 import { Dashboard } from '@/components/dashboard/Dashboard';
 import { StrategiesList } from '@/components/dashboard/StrategiesList';
+import { ConceptsList } from '@/components/dashboard/ConceptsList';
+import { GuidesList } from '@/components/dashboard/GuidesList';
 import { BrandScoreView } from '@/components/dashboard/BrandScoreView';
 import { DesignStudio } from '@/components/studio/DesignStudio';
 import { UIUXGenerator } from '@/components/uiux/UIUXGenerator';
@@ -49,6 +51,8 @@ export default function Index() {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
   const [showStrategiesList, setShowStrategiesList] = useState(false);
+  const [showConceptsList, setShowConceptsList] = useState(false);
+  const [showGuidesList, setShowGuidesList] = useState(false);
   const [showBrandScore, setShowBrandScore] = useState(false);
   const [editingStrategyId, setEditingStrategyId] = useState<string | null>(null);
   const [stats, setStats] = useState<{ docs: number; designs: number; guides: number; orgName: string; recentStrategy: any | null }>({ docs: 0, designs: 0, guides: 0, orgName: 'Workspace', recentStrategy: null });
@@ -168,21 +172,43 @@ export default function Index() {
   const handleNavigate = (tab: string) => {
     if (tab === 'strategies-list') {
       setShowStrategiesList(true);
+      setShowConceptsList(false);
+      setShowGuidesList(false);
+      setShowBrandScore(false);
+      return;
+    }
+    if (tab === 'concepts-list') {
+      setShowConceptsList(true);
+      setShowStrategiesList(false);
+      setShowGuidesList(false);
+      setShowBrandScore(false);
+      return;
+    }
+    if (tab === 'guides-list') {
+      setShowGuidesList(true);
+      setShowConceptsList(false);
+      setShowStrategiesList(false);
       setShowBrandScore(false);
       return;
     }
     if (tab === 'brand-score') {
       setShowBrandScore(true);
       setShowStrategiesList(false);
+      setShowConceptsList(false);
+      setShowGuidesList(false);
       return;
     }
     setShowStrategiesList(false);
+    setShowConceptsList(false);
+    setShowGuidesList(false);
     setShowBrandScore(false);
     setActiveTab(tab as NavTab);
   };
 
   const handleTabChange = (tab: NavTab) => {
     setShowStrategiesList(false);
+    setShowConceptsList(false);
+    setShowGuidesList(false);
     setShowBrandScore(false);
     setEditingStrategyId(null);
     setActiveTab(tab);
@@ -199,6 +225,10 @@ export default function Index() {
 
   const currentTitle = showStrategiesList
     ? 'All Strategies'
+    : showConceptsList
+    ? 'All Concepts'
+    : showGuidesList
+    ? 'All Guides'
     : showBrandScore
     ? 'Brand Score'
     : PAGE_TITLES[activeTab] || 'Dashboard';
@@ -327,7 +357,7 @@ export default function Index() {
           <div className={cn(
             'mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8',
             activeTab === 'settings' ? 'max-w-3xl' :
-            (activeTab === 'dashboard' && !showStrategiesList && !showBrandScore) ? 'max-w-5xl' :
+            (activeTab === 'dashboard' && !showStrategiesList && !showConceptsList && !showGuidesList && !showBrandScore) ? 'max-w-5xl' :
             'max-w-full'
           )}>
 
@@ -340,6 +370,32 @@ export default function Index() {
                     setShowStrategiesList(false);
                     setEditingStrategyId(strategyId ?? null);
                     setActiveTab('strategy');
+                  }}
+                />
+              </div>
+            )}
+
+            {/* Concepts List */}
+            {showConceptsList && (
+              <div className="animate-fade-in-up opacity-0" style={{ animationFillMode: 'forwards' }}>
+                <ConceptsList
+                  onBack={() => setShowConceptsList(false)}
+                  onNavigateToStudio={() => {
+                    setShowConceptsList(false);
+                    setActiveTab('studio');
+                  }}
+                />
+              </div>
+            )}
+
+            {/* Guides List */}
+            {showGuidesList && (
+              <div className="animate-fade-in-up opacity-0" style={{ animationFillMode: 'forwards' }}>
+                <GuidesList
+                  onBack={() => setShowGuidesList(false)}
+                  onNavigateToGuide={() => {
+                    setShowGuidesList(false);
+                    setActiveTab('guide');
                   }}
                 />
               </div>
@@ -359,7 +415,7 @@ export default function Index() {
             )}
 
             {/* Dashboard */}
-            {!showStrategiesList && !showBrandScore && activeTab === 'dashboard' && (
+            {!showStrategiesList && !showConceptsList && !showGuidesList && !showBrandScore && activeTab === 'dashboard' && (
               <div className="animate-fade-in-up opacity-0" style={{ animationFillMode: 'forwards' }}>
                 <Dashboard onNavigate={handleNavigate} stats={stats} onEditStrategy={(id) => {
                   setShowStrategiesList(false);
@@ -370,7 +426,7 @@ export default function Index() {
             )}
 
             {/* Strategy */}
-            {!showStrategiesList && !showBrandScore && activeTab === 'strategy' && projectId && (
+            {!showStrategiesList && !showConceptsList && !showGuidesList && !showBrandScore && activeTab === 'strategy' && projectId && (
               <div className="space-y-6 animate-fade-in-up opacity-0" style={{ animationFillMode: 'forwards' }}>
                 <div className="mb-2">
                   <WorkflowBreadcrumb current="strategy" onNavigate={handleNavigate} />
@@ -398,35 +454,35 @@ export default function Index() {
             )}
 
             {/* Design Studio */}
-            {!showStrategiesList && !showBrandScore && activeTab === 'studio' && projectId && (
+            {!showStrategiesList && !showConceptsList && !showGuidesList && !showBrandScore && activeTab === 'studio' && projectId && (
               <div className="animate-fade-in-up opacity-0" style={{ animationFillMode: 'forwards' }}>
                 <DesignStudio projectId={projectId} onNavigate={handleNavigate} />
               </div>
             )}
 
             {/* UI/UX */}
-            {!showStrategiesList && !showBrandScore && activeTab === 'uiux' && projectId && (
+            {!showStrategiesList && !showConceptsList && !showGuidesList && !showBrandScore && activeTab === 'uiux' && projectId && (
               <div className="animate-fade-in-up opacity-0" style={{ animationFillMode: 'forwards' }}>
                 <UIUXGenerator projectId={projectId} onNavigate={handleNavigate} />
               </div>
             )}
 
             {/* Brand Guide */}
-            {!showStrategiesList && !showBrandScore && activeTab === 'guide' && projectId && (
+            {!showStrategiesList && !showConceptsList && !showGuidesList && !showBrandScore && activeTab === 'guide' && projectId && (
               <div className="animate-fade-in-up opacity-0" style={{ animationFillMode: 'forwards' }}>
                 <BrandGuide projectId={projectId} onNavigate={handleNavigate} />
               </div>
             )}
 
             {/* Content */}
-            {!showStrategiesList && !showBrandScore && activeTab === 'content' && projectId && (
+            {!showStrategiesList && !showConceptsList && !showGuidesList && !showBrandScore && activeTab === 'content' && projectId && (
               <div className="animate-fade-in-up opacity-0" style={{ animationFillMode: 'forwards' }}>
                 <ContentGenerator projectId={projectId} onNavigate={handleNavigate} />
               </div>
             )}
 
             {/* Settings */}
-            {!showStrategiesList && !showBrandScore && activeTab === 'settings' && (
+            {!showStrategiesList && !showConceptsList && !showGuidesList && !showBrandScore && activeTab === 'settings' && (
               <div className="space-y-6 animate-fade-in-up opacity-0" style={{ animationFillMode: 'forwards' }}>
                 <div>
                   <h2 className="text-xl font-black tracking-tight">Profile & Team</h2>
