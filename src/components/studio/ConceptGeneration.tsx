@@ -1099,7 +1099,7 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
                               <input
                                 type="text"
                                 value={editingTypography.display || ''}
-                                onChange={(e) => setEditingTypography({ ...editingTypography, display: e.target.value })}
+                                onChange={(e) => setEditingTypography({ ...editingTypography, display: e.target.value, rationale: '' })}
                                 placeholder="e.g. Playfair Display"
                                 className="h-8 w-full rounded-md border border-input bg-background px-2.5 py-1 text-xs shadow-sm"
                               />
@@ -1109,7 +1109,7 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
                               <input
                                 type="text"
                                 value={editingTypography.display_weight || ''}
-                                onChange={(e) => setEditingTypography({ ...editingTypography, display_weight: e.target.value })}
+                                onChange={(e) => setEditingTypography({ ...editingTypography, display_weight: e.target.value, rationale: '' })}
                                 placeholder="e.g. 800 or Black"
                                 className="h-8 w-full rounded-md border border-input bg-background px-2.5 py-1 text-xs shadow-sm"
                               />
@@ -1124,7 +1124,7 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
                               <input
                                 type="text"
                                 value={editingTypography.body || ''}
-                                onChange={(e) => setEditingTypography({ ...editingTypography, body: e.target.value })}
+                                onChange={(e) => setEditingTypography({ ...editingTypography, body: e.target.value, rationale: '' })}
                                 placeholder="e.g. Inter"
                                 className="h-8 w-full rounded-md border border-input bg-background px-2.5 py-1 text-xs shadow-sm"
                               />
@@ -1134,7 +1134,7 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
                               <input
                                 type="text"
                                 value={editingTypography.body_weight || ''}
-                                onChange={(e) => setEditingTypography({ ...editingTypography, body_weight: e.target.value })}
+                                onChange={(e) => setEditingTypography({ ...editingTypography, body_weight: e.target.value, rationale: '' })}
                                 placeholder="e.g. 400 or Regular"
                                 className="h-8 w-full rounded-md border border-input bg-background px-2.5 py-1 text-xs shadow-sm"
                               />
@@ -1149,7 +1149,7 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
                             <input
                               type="text"
                               value={editingTypography.tracking || ''}
-                              onChange={(e) => setEditingTypography({ ...editingTypography, tracking: e.target.value })}
+                              onChange={(e) => setEditingTypography({ ...editingTypography, tracking: e.target.value, rationale: '' })}
                               placeholder="e.g. Tightly kerned (-2%)"
                               className="h-8 w-full rounded-md border border-input bg-background px-2.5 py-1 text-xs shadow-sm"
                             />
@@ -1193,7 +1193,7 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
 
                         <CustomFontsSettings 
                           onSelectFont={(fontName, target) => {
-                            setEditingTypography((prev: any) => ({ ...prev, [target]: fontName }));
+                            setEditingTypography((prev: any) => ({ ...prev, [target]: fontName, rationale: '' }));
                             toast({ title: 'Font Applied', description: `Set "${fontName}" as ${target === 'display' ? 'Display / Headings' : 'Body / Reading'} font.` });
                           }}
                         />
