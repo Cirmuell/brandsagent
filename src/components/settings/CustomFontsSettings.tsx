@@ -14,7 +14,11 @@ interface CustomFont {
   fileSize: string;
 }
 
-export function CustomFontsSettings() {
+interface CustomFontsSettingsProps {
+  onSelectFont?: (fontName: string, target: 'display' | 'body') => void;
+}
+
+export function CustomFontsSettings({ onSelectFont }: CustomFontsSettingsProps = {}) {
   const [fonts, setFonts] = useState<CustomFont[]>([]);
   const [fontName, setFontName] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -258,16 +262,37 @@ export function CustomFontsSettings() {
                       </p>
                     </div>
                   </div>
-                  <Button 
-                    variant="ghost" 
-                    size="icon" 
-                    onClick={() => handleDelete(font.name)}
-                    className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-                    title={`Delete ${font.name}`}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
+                  <div className="flex items-center gap-1.5">
+                    {onSelectFont && (
+                      <div className="flex gap-1.5 mr-2">
+                        <Button 
+                          variant="secondary" 
+                          size="sm" 
+                          className="h-7 text-[10px] px-2"
+                          onClick={() => onSelectFont(font.name, 'display')}
+                        >
+                          Set Display
+                        </Button>
+                        <Button 
+                          variant="secondary" 
+                          size="sm" 
+                          className="h-7 text-[10px] px-2"
+                          onClick={() => onSelectFont(font.name, 'body')}
+                        >
+                          Set Body
+                        </Button>
+                      </div>
+                    )}
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      onClick={() => handleDelete(font.name)}
+                      className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                      title={`Delete ${font.name}`}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
               ))}
             </div>
           )}
@@ -278,7 +303,7 @@ export function CustomFontsSettings() {
           <AlertCircle className="h-4 w-4 text-primary shrink-0 mt-0.5" />
           <div>
             <p className="font-bold text-foreground/80 mb-0.5">How to use custom fonts</p>
-            <p>Ensure the <strong>Font Family Name</strong> matches the exact typography name specified in your Brand Guide or UI/UX Customizer (case-sensitive). When exporting guides, the PDF compiler will load your uploaded font binary directly.</p>
+            <p>Upload your font and click <strong>Set Display</strong> or <strong>Set Body</strong> to apply it to your visual identity. The font will be automatically bundled when exporting your Brand Guidelines PDF.</p>
           </div>
         </div>
       </div>

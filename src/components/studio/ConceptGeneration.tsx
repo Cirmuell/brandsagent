@@ -1191,7 +1191,12 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
                           />
                         </div>
 
-                        <CustomFontsSettings />
+                        <CustomFontsSettings 
+                          onSelectFont={(fontName, target) => {
+                            setEditingTypography((prev: any) => ({ ...prev, [target]: fontName }));
+                            toast({ title: 'Font Applied', description: `Set "${fontName}" as ${target === 'display' ? 'Display / Headings' : 'Body / Reading'} font.` });
+                          }}
+                        />
 
                         {/* Actions: Save / Cancel */}
                         <div className="flex gap-2 justify-end pt-3 border-t border-border mt-4">
