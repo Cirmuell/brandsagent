@@ -47,6 +47,15 @@ const PROVIDERS: Record<string, { label: string; models: { value: string; label:
       { value: 'claude-3-haiku-20240307', label: 'Claude 3 Haiku' },
     ],
   },
+  alibaba: {
+    label: 'Alibaba (Qwen)',
+    models: [
+      { value: 'qwen-max', label: 'Qwen Max' },
+      { value: 'qwen-plus', label: 'Qwen Plus' },
+      { value: 'qwen-turbo', label: 'Qwen Turbo' },
+      { value: 'qwen-vl-max', label: 'Qwen VL Max' },
+    ],
+  },
 };
 
 function getDefaultConfig(): ProviderConfig {

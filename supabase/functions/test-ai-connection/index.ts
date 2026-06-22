@@ -38,6 +38,10 @@ serve(async (req) => {
         'anthropic-version': '2023-06-01',
       }
       body = JSON.stringify({ model, messages: testMessage, max_tokens: 10 })
+    } else if (provider === 'alibaba') {
+      url = 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions'
+      headers = { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' }
+      body = JSON.stringify({ model, messages: testMessage, max_tokens: 10 })
     } else {
       return new Response(JSON.stringify({ error: `Unknown provider: ${provider}` }), {
         status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
