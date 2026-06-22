@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+// removed card import
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -178,17 +178,17 @@ export function CustomFontsSettings() {
   };
 
   return (
-    <Card className="border border-border">
-      <CardHeader>
-        <div className="flex items-center gap-2">
-          <Type className="h-5 w-5 text-primary" />
-          <CardTitle className="text-base">Custom Brand Fonts</CardTitle>
+    <div className="space-y-4 pt-4 border-t border-border mt-6">
+      <div>
+        <div className="flex items-center gap-2 mb-1">
+          <Type className="h-4 w-4 text-primary" />
+          <h4 className="text-sm font-bold">Custom Brand Fonts</h4>
         </div>
-        <CardDescription>
+        <p className="text-xs text-muted-foreground">
           Upload your brand's TrueType fonts (.ttf) to use them in exported PDF guides instead of fallback standard fonts.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-6">
+        </p>
+      </div>
+      <div className="space-y-6">
         {/* Upload Form */}
         <div className="bg-muted/10 border border-border/60 rounded-lg p-4 space-y-4">
           <h4 className="text-xs font-bold uppercase tracking-wider text-foreground/80">Upload Brand Font File</h4>
@@ -281,7 +281,7 @@ export function CustomFontsSettings() {
             <p>Ensure the <strong>Font Family Name</strong> matches the exact typography name specified in your Brand Guide or UI/UX Customizer (case-sensitive). When exporting guides, the PDF compiler will load your uploaded font binary directly.</p>
           </div>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }

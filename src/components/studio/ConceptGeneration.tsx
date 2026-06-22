@@ -13,6 +13,7 @@ import { LogoAnalysisView } from './LogoAnalysisView';
 import type { GeneratedVisuals, LoadingPhase } from './types';
 import { EmptyState } from '@/components/EmptyState';
 import { NextStepPill } from '@/components/WorkflowBreadcrumb';
+import { CustomFontsSettings } from '@/components/settings/CustomFontsSettings';
 
 interface ConceptGenerationProps {
   projectId: string;
@@ -66,8 +67,6 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
   const [analysisResult, setAnalysisResult] = useState<any>(null);
   const [analyzingLogo, setAnalyzingLogo] = useState(false);
   const [generatingLogoFor, setGeneratingLogoFor] = useState<string | null>(null);
-  const [generatingIconsFor, setGeneratingIconsFor] = useState<string | null>(null);
-  const [iconsResult, setIconsResult] = useState<Record<string, string>>({});
   const { toast } = useToast();
 
   // Color palette edit/completion states
@@ -707,40 +706,6 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
     }
   };
 
-  const generateIcons = async (concept: SavedConcept) => {
-    setGeneratingIconsFor(concept.id);
-    try {
-      const colors = Array.isArray(concept.colors) ? concept.colors : [];
-      const { data, error } = await supabase.functions.invoke('generate-icons', {
-        body: {
-          concept: {
-            title: concept.title,
-            description: concept.description,
-            rationale: concept.rationale,
-            logo_type: concept.vector_data?.logo_type,
-          },
-          palette: colors,
-          strategy: brandStrategy,
-        },
-      });
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
-      if (data?.image_url) {
-        setIconsResult(prev => ({ ...prev, [concept.id]: data.image_url }));
-        // Store in vector_data
-        const existingData = concept.vector_data || {};
-        await supabase.from('design_concepts').update({
-          vector_data: { ...existingData, icons_url: data.image_url },
-        }).eq('id', concept.id);
-        await loadConcepts();
-        toast({ title: 'Icons Generated', description: `Custom iconography created for "${concept.title}".` });
-      }
-    } catch (err: any) {
-      toast({ title: 'Icon Generation Failed', description: err.message, variant: 'destructive' });
-    } finally {
-      setGeneratingIconsFor(null);
-    }
-  };
 
   const toggleGroup = (key: string) => {
     setExpandedGroups(prev => ({ ...prev, [key]: !prev[key] }));
@@ -1226,6 +1191,8 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
                           />
                         </div>
 
+                        <CustomFontsSettings />
+
                         {/* Actions: Save / Cancel */}
                         <div className="flex gap-2 justify-end pt-3 border-t border-border mt-4">
                           <Button
@@ -1303,22 +1270,6 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
                     {generatingLogoFor === selectedConcept.id ? 'Generating...' : 'Generate Logo Image'}
                   </Button>
 
-                  {/* Generate Iconography */}
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="gap-1.5 w-full justify-start"
-                    onClick={() => generateIcons(selectedConcept)}
-                    disabled={generatingIconsFor === selectedConcept.id}
-                  >
-                    {generatingIconsFor === selectedConcept.id ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Grid3X3 className="h-4 w-4" />
-                    )}
-                    {generatingIconsFor === selectedConcept.id ? 'Generating...' : 'Generate Icons'}
-                  </Button>
-
                   {/* Upload for Analysis */}
                   <label className="cursor-pointer">
                     <input
@@ -1350,14 +1301,14 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
                 </div>
 
                 {/* Generated Icons */}
-                {(iconsResult[selectedConcept.id] || meta.icons_url) && (
+                {meta.icons_url && (
                   <div className="pt-3">
                     <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-2 flex items-center gap-1.5">
                       <Grid3X3 className="h-3.5 w-3.5" /> Brand Iconography
                     </p>
                     <div className="border border-border rounded-sm p-3 bg-muted/20">
                       <img
-                        src={iconsResult[selectedConcept.id] || meta.icons_url}
+                        src={meta.icons_url}
                         alt="Brand icons"
                         className="w-full object-contain"
                       />
