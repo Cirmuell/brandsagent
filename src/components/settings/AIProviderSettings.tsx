@@ -40,7 +40,7 @@ const PROVIDERS: Record<string, { label: string; models: { value: string; label:
       { value: 'gemini-3-flash', label: 'Gemini 3 Flash' },
       { value: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro' },
       { value: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
-      { value: 'gemini-2.5-flash-tts', label: 'Gemini 2.5 Flash TTS' },
+      { value: 'gemini-2.5-flash-preview-tts', label: 'Gemini 2.5 Flash Preview TTS' },
       { value: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash Lite' },
       { value: 'gemini-2.0-flash', label: 'Gemini 2.0 Flash' },
     ],
