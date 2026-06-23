@@ -39,7 +39,7 @@ serve(async (req) => {
       }
       body = JSON.stringify({ model, messages: testMessage, max_tokens: 10 })
     } else if (provider === 'alibaba') {
-      url = 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions'
+      url = 'https://ws-ckvgdwocbxeum3it.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1/chat/completions'
       headers = { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' }
       body = JSON.stringify({ model, messages: testMessage, max_tokens: 10 })
     } else {

@@ -75,7 +75,7 @@ serve(async (req) => {
         aiUrl = 'https://api.anthropic.com/v1/messages';
         aiHeaders = { 'x-api-key': apiKey, 'Content-Type': 'application/json', 'anthropic-version': '2023-06-01' };
       } else if (provider === 'alibaba') {
-        aiUrl = 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions';
+        aiUrl = 'https://ws-ckvgdwocbxeum3it.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1/chat/completions';
         aiHeaders = { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' };
       } else {
         throw new Error(`Unsupported provider: ${provider}`);
