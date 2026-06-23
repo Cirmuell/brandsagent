@@ -389,53 +389,53 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
     }
 
     const sorted = [...savedConcepts].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-    const groupsByStrategy: Record<string, SavedConcept[]> = {};
-    const unassigned: SavedConcept[] = [];
+    const groups: Record<string, SavedConcept[]> = {};
 
     for (const c of sorted) {
+      const timeMs = new Date(c.created_at).getTime();
+      const timeMin = Math.floor(timeMs / 60000); // Group by minute
       const sId = c.vector_data?.strategy_id;
-      if (sId) {
-        if (!groupsByStrategy[sId]) groupsByStrategy[sId] = [];
-        groupsByStrategy[sId].push(c);
+      const sName = c.vector_data?.strategy_name;
+      
+      if (sId || sName) {
+        const key = `batch_${sId || sName}_${timeMin}`;
+        if (!groups[key]) groups[key] = [];
+        groups[key].push(c);
       } else {
-        const sName = c.vector_data?.strategy_name;
-        if (sName) {
-          const key = `name_${sName}`;
-          if (!groupsByStrategy[key]) groupsByStrategy[key] = [];
-          groupsByStrategy[key].push(c);
-        } else {
-          unassigned.push(c);
-        }
+        const key = `unassigned_${timeMin}`;
+        if (!groups[key]) groups[key] = [];
+        groups[key].push(c);
       }
     }
 
     const batches: BatchGroup[] = [];
 
-    for (const [key, concepts] of Object.entries(groupsByStrategy)) {
+    for (const [key, concepts] of Object.entries(groups)) {
+      const firstConcept = concepts[0];
+      const sId = firstConcept.vector_data?.strategy_id;
       let sName = 'Brand Strategy';
-      if (!key.startsWith('name_')) {
-        const matched = strategies.find(s => s.id === key);
+      if (sId) {
+        const matched = strategies.find(s => s.id === sId);
         if (matched) {
           sName = strategyLabel(matched);
         } else {
-          sName = concepts[0]?.vector_data?.strategy_name || 'Brand Strategy';
+          sName = firstConcept.vector_data?.strategy_name || 'Brand Strategy';
         }
-      } else {
-        sName = key.replace('name_', '');
+      } else if (firstConcept.vector_data?.strategy_name) {
+        sName = firstConcept.vector_data?.strategy_name;
+      } else if (key.startsWith('unassigned_')) {
+        sName = strategies.length === 1 ? strategyLabel(strategies[0]) : 'Standalone Concepts';
       }
+
+      const date = new Date(firstConcept.created_at);
+      const dateStr = date.toLocaleDateString();
+      const timeStr = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const batchLabel = `Batch ${dateStr} ${timeStr} — ${sName}`;
 
       batches.push({
         batchKey: key,
-        batchLabel: sName,
+        batchLabel: batchLabel,
         concepts: concepts,
-      });
-    }
-
-    if (unassigned.length > 0) {
-      batches.push({
-        batchKey: 'unassigned',
-        batchLabel: strategies.length === 1 ? strategyLabel(strategies[0]) : 'Standalone Concepts',
-        concepts: unassigned
       });
     }
 
