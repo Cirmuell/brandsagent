@@ -745,12 +745,38 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
 
   // Logo analysis view
   if (analysisResult && selectedConcept) {
+    const handleSaveAnalysisToConcept = async () => {
+      try {
+        const currentVectorData = selectedConcept.vector_data || {};
+        const updatedVectorData = {
+          ...currentVectorData,
+          analysis: analysisResult
+        };
+
+        const { error } = await supabase
+          .from('design_concepts')
+          .update({ vector_data: updatedVectorData })
+          .eq('id', selectedConcept.id);
+
+        if (error) throw error;
+        
+        // Update local state
+        const updatedConcept = { ...selectedConcept, vector_data: updatedVectorData };
+        setSelectedConcept(updatedConcept);
+        setSavedConcepts(prev => prev.map(c => c.id === selectedConcept.id ? updatedConcept : c));
+
+        toast({ title: 'Analysis Saved', description: 'Logo analysis has been saved to the visual concept.' });
+      } catch (error: any) {
+        toast({ title: 'Save Failed', description: error.message, variant: 'destructive' });
+      }
+    };
+
     return (
       <div className="space-y-4">
         <Button variant="ghost" size="sm" onClick={() => setAnalysisResult(null)} className="gap-1.5">
           <ArrowLeft className="h-3.5 w-3.5" /> Back to Concept
         </Button>
-        <LogoAnalysisView analysis={analysisResult} concept={selectedConcept} />
+        <LogoAnalysisView analysis={analysisResult} concept={selectedConcept} onSaveToConcept={handleSaveAnalysisToConcept} />
       </div>
     );
   }
