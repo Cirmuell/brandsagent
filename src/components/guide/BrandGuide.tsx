@@ -210,6 +210,7 @@ export function BrandGuide({ projectId, onNavigate }: BrandGuideProps) {
     try {
       const baseBody = {
         project_id: selectedProjectId,
+        concept_id: concept.id,
         sections: Array.from(sections),
         template,
       };

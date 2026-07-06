@@ -117,6 +117,7 @@ serve(async (req) => {
       rationale: analyzedLogo.rationale,
       image_url: analyzedLogo.image_url,
       analysis: analyzedLogo.vector_data?.analysis || null,
+      variants: analyzedLogo.vector_data?.variants || null,
     }] : [];
 
     let palette = [];
@@ -199,7 +200,7 @@ Possible section shapes (only emit the ones requested):
 
 NON-NEGOTIABLE QUALITY RULES:
 - GROUND every line in the provided brand strategy + visual identity. No generic filler.
-- "visual.logos" must contain exactly ONE entry — the provided uploaded/analyzed logo. Do NOT invent additional logos.
+- "visual.logos" must contain the provided uploaded/analyzed logo and its included variants (if any). Do NOT invent additional logos.
 - Lists: 4–6 items, each a single confident sentence — no bullets longer than 14 words.
 - Write like a published brand guideline (Spotify, Notion, Mailchimp, Linear, Airbnb). Each strategy field is 1–3 polished sentences, not a paragraph dump. Use the brand's actual voice.
 - "usage.logo_clear_space": describe in measured terms ("a margin equal to the cap-height of the wordmark on all sides").

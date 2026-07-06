@@ -28,7 +28,7 @@ export interface BrandGuideContent {
   };
   visual?: {
     logo_overview?: string;
-    logos?: { title?: string; description?: string; rationale?: string; image_url?: string | null }[];
+    logos?: { title?: string; description?: string; rationale?: string; image_url?: string | null; variants?: Record<string, string> }[];
     palette?: PaletteColor[];
     typography?: { display?: string; body?: string; scale?: string; rationale?: string };
     imagery_style?: string;
@@ -461,6 +461,28 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
         </div>
       </PageShell>
     );
+
+    if (logo.variants && Object.keys(logo.variants).length > 0) {
+      const variantsList = Object.entries(logo.variants);
+      pages.push(
+        <PageShell key="logo-variants" bg={cfg.pageBg} ink={cfg.inkOnPage} num={pn()} brand={brand}>
+          <div style={cfg.sectionHeader('Logo System', accent)}>Logo Variants</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '32px', height: 'calc(100% - 100px)' }}>
+            {variantsList.map(([key, url], i) => (
+              <div key={i} style={{ display: 'flex', flexDirection: 'column' }}>
+                <div style={{
+                  flex: 1, backgroundColor: palette.light !== cfg.pageBg ? palette.light : '#f4f2ee',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '32px'
+                }}>
+                  <img src={url as string} alt={key} crossOrigin="anonymous" style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
+                </div>
+                <p style={{ ...labelStyle, marginTop: '16px', textTransform: 'capitalize' }}>{key} Mark</p>
+              </div>
+            ))}
+          </div>
+        </PageShell>
+      );
+    }
 
     // Clear space + minimum size
     pages.push(
