@@ -332,7 +332,7 @@ Generate the Brand Style Guide JSON now. Sections requested: ${sectionList}. Tem
       throw new Error('AI returned invalid JSON');
     }
 
-    // Enforce single logo + correct image_url
+    // Enforce single logo + correct image_url + exact visual details
     if (content.visual) {
       if (logos[0]) {
         const aiLogo = Array.isArray(content.visual.logos) ? content.visual.logos[0] : null;
@@ -341,9 +341,18 @@ Generate the Brand Style Guide JSON now. Sections requested: ${sectionList}. Tem
           description: aiLogo?.description || logos[0].description,
           rationale: aiLogo?.rationale || logos[0].rationale,
           image_url: logos[0].image_url,
+          variants: logos[0].variants || null,
         }];
       } else {
         content.visual.logos = [];
+      }
+      
+      // Forcefully overwrite palette and typography with the exact DB data (tweaked)
+      if (palette.length > 0) {
+        content.visual.palette = palette;
+      }
+      if (Object.keys(typography).length > 0) {
+        content.visual.typography = typography;
       }
     }
 
