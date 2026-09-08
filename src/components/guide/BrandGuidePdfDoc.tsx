@@ -256,7 +256,7 @@ interface PageShellProps {
   autoHeight?: boolean;
 }
 
-const PageShell = ({ children, bg, ink, num, brand, fullBleed = false, autoHeight = false }: PageShellProps) => {
+const PageShell = ({ children, bg, ink, num, brand, fullBleed = false }: PageShellProps) => {
   return (
     <Page size="A4" orientation="landscape" wrap={true} style={{
       backgroundColor: bg,
@@ -265,9 +265,8 @@ const PageShell = ({ children, bg, ink, num, brand, fullBleed = false, autoHeigh
       position: 'relative',
       display: 'flex',
       flexDirection: 'column',
-      height: autoHeight ? undefined : '100%',
     }}>
-      <View style={{ flex: autoHeight ? undefined : 1, display: 'flex', flexDirection: 'column', paddingBottom: autoHeight ? '32pt' : 0 }}>
+      <View style={{ flex: 1, display: 'flex', flexDirection: 'column', paddingBottom: fullBleed ? 0 : '36pt' }}>
         {children}
       </View>
       <View style={{
@@ -566,6 +565,7 @@ export function BrandGuidePdfDoc({ guide }: { guide: BrandGuideContent }) {
             { label: 'Logo System', show: !!guide.visual?.logos?.length },
             { label: 'Color Palette', show: !!guide.visual?.palette?.length },
             { label: 'Typography', show: !!guide.visual?.typography },
+            { label: 'Art Direction', show: !!guide.visual?.imagery_style },
             { label: 'Usage Guidelines', show: !!guide.usage },
             { label: 'Voice & Messaging', show: !!guide.voice },
           ].filter(item => item.show).map((t, idx) => (
@@ -811,7 +811,7 @@ export function BrandGuidePdfDoc({ guide }: { guide: BrandGuideContent }) {
               <View style={{ flexDirection: 'row', gap: '32pt', flex: 1 }}>
                 <View style={{ flex: 1 }}>
                   <Text style={{ ...styles.label, color: '#16a34a', opacity: 1, marginBottom: '12pt' }}>Do</Text>
-                  {guide.usage.logo_dos?.slice(0, 5).map((d, i) => (
+                  {guide.usage.logo_dos?.map((d, i) => (
                     <Text key={i} style={{ ...styles.body, fontSize: '10pt', marginBottom: '8pt' }}>
                       • {typeof d === 'object' ? (d as any).name || (d as any).description : String(d)}
                     </Text>
@@ -819,7 +819,7 @@ export function BrandGuidePdfDoc({ guide }: { guide: BrandGuideContent }) {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={{ ...styles.label, color: '#dc2626', opacity: 1, marginBottom: '12pt' }}>Don't</Text>
-                  {guide.usage.logo_donts?.slice(0, 5).map((d, i) => (
+                  {guide.usage.logo_donts?.map((d, i) => (
                     <Text key={i} style={{ ...styles.body, fontSize: '10pt', marginBottom: '8pt' }}>
                       • {typeof d === 'object' ? (d as any).name || (d as any).description : String(d)}
                     </Text>
@@ -837,8 +837,8 @@ export function BrandGuidePdfDoc({ guide }: { guide: BrandGuideContent }) {
           <PageShell bg={cfg.pageBg} ink={cfg.inkOnPage} num={pn()} brand={brand}>
             {renderSectionHeader('03 — Color Palette')}
             <View style={{ flexDirection: 'row', gap: '16pt', flexWrap: 'wrap', marginTop: '12pt' }}>
-              {palette.full.slice(0, 8).map((c, i) => (
-                <View key={i} style={{ width: '22%', display: 'flex', flexDirection: 'column' }}>
+              {palette.full.map((c, i) => (
+                <View key={i} style={{ width: '22%', display: 'flex', flexDirection: 'column', marginBottom: '12pt' }}>
                   <View style={{ backgroundColor: c.hex || '#000', height: '120pt', borderRadius: '4pt', padding: '10pt', justifyContent: 'space-between', color: readableOn(c.hex) }}>
                     <Text style={{ fontSize: '7pt', textTransform: 'uppercase', opacity: 0.8, color: readableOn(c.hex) }}>{c.role || `Color ${i + 1}`}</Text>
                     <Text style={{ fontFamily: cfg.displayFont, fontSize: '14pt', fontWeight: 'bold', color: readableOn(c.hex) }}>{c.name || 'Untitled'}</Text>
@@ -953,6 +953,19 @@ export function BrandGuidePdfDoc({ guide }: { guide: BrandGuideContent }) {
         </>
       ) : null}
 
+      {/* 6.5. IMAGERY & ART DIRECTION */}
+      {guide.visual?.imagery_style ? (
+        <PageShell bg={cfg.pageBg} ink={cfg.inkOnPage} num={pn()} brand={brand} autoHeight>
+          {renderSectionHeader('Art Direction')}
+          <View style={{ marginTop: '20pt', maxWidth: '500pt' }}>
+            <Text style={styles.label}>Imagery & Photography Guidelines</Text>
+            <Text style={{ ...styles.body, fontSize: '12pt', lineHeight: 1.65, marginTop: '12pt' }}>
+              {guide.visual.imagery_style}
+            </Text>
+          </View>
+        </PageShell>
+      ) : null}
+
       {/* 7. USAGE GUIDELINES */}
       {guide.usage && (guide.usage.color_usage_rules || guide.usage.color_dos?.length || guide.usage.typography_rules) ? (
         <PageShell bg={cfg.pageBg} ink={cfg.inkOnPage} num={pn()} brand={brand} autoHeight>
@@ -967,7 +980,7 @@ export function BrandGuidePdfDoc({ guide }: { guide: BrandGuideContent }) {
             {guide.usage.color_dos?.length ? (
               <View style={{ flex: 1, backgroundColor: '#f4faf4', borderLeft: '3pt solid #16a34a', padding: '12pt', borderRadius: '4pt' }}>
                 <Text style={{ ...styles.label, color: '#16a34a', opacity: 1 }}>Color Do's</Text>
-                {guide.usage.color_dos.slice(0, 4).map((item, i) => (
+                {guide.usage.color_dos.map((item, i) => (
                   <Text key={i} style={{ ...styles.body, fontSize: '9pt', marginTop: '6pt' }}>
                     • {typeof item === 'object' ? (item as any).name || (item as any).description : String(item)}
                   </Text>
@@ -977,7 +990,7 @@ export function BrandGuidePdfDoc({ guide }: { guide: BrandGuideContent }) {
             {guide.usage.color_donts?.length ? (
               <View style={{ flex: 1, backgroundColor: '#fdf4f4', borderLeft: '3pt solid #dc2626', padding: '12pt', borderRadius: '4pt' }}>
                 <Text style={{ ...styles.label, color: '#dc2626', opacity: 1 }}>Color Don'ts</Text>
-                {guide.usage.color_donts.slice(0, 4).map((item, i) => (
+                {guide.usage.color_donts.map((item, i) => (
                   <Text key={i} style={{ ...styles.body, fontSize: '9pt', marginTop: '6pt' }}>
                     • {typeof item === 'object' ? (item as any).name || (item as any).description : String(item)}
                   </Text>
@@ -1023,11 +1036,26 @@ export function BrandGuidePdfDoc({ guide }: { guide: BrandGuideContent }) {
             {guide.voice.voice_principles?.length ? (
               <View style={{ marginBottom: '20pt' }}>
                 <Text style={styles.label}>Core Communication Principles</Text>
-                <View style={{ flexDirection: 'row', gap: '12pt', marginTop: '8pt' }}>
-                  {guide.voice.voice_principles.slice(0, 4).map((p, i) => (
-                    <View key={i} style={{ flex: 1, borderTop: `2pt solid ${accent}`, backgroundColor: `${accent}05`, padding: '10pt', borderRadius: '4pt' }}>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: '12pt', marginTop: '8pt' }}>
+                  {guide.voice.voice_principles.map((p, i) => (
+                    <View key={i} style={{ width: '48%', borderTop: `2pt solid ${accent}`, backgroundColor: `${accent}05`, padding: '10pt', borderRadius: '4pt', marginBottom: '8pt' }}>
                       <Text style={{ fontFamily: cfg.displayFont, fontSize: '12pt', fontWeight: 'bold' }}>{p?.name}</Text>
                       <Text style={{ ...styles.body, fontSize: '9pt', marginTop: '6pt', opacity: 0.8 }}>{p?.description}</Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            ) : null}
+
+            {guide.voice.sample_headlines?.length ? (
+              <View style={{ marginBottom: '20pt' }}>
+                <Text style={styles.label}>Sample Headlines</Text>
+                <View style={{ marginTop: '8pt' }}>
+                  {guide.voice.sample_headlines.map((h, i) => (
+                    <View key={i} style={{ borderLeft: `2pt solid ${accent}`, paddingLeft: '12pt', marginVertical: '4pt' }}>
+                      <Text style={{ fontFamily: cfg.displayFont, fontSize: '14pt', fontWeight: 'bold' }}>
+                        "{typeof h === 'object' ? (h as any).text || (h as any).headline || JSON.stringify(h) : String(h)}"
+                      </Text>
                     </View>
                   ))}
                 </View>
@@ -1039,7 +1067,7 @@ export function BrandGuidePdfDoc({ guide }: { guide: BrandGuideContent }) {
                 <View style={{ flex: 1 }}>
                   <Text style={styles.label}>Vocabulary: Preferred Words</Text>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: '6pt', marginTop: '8pt' }}>
-                    {guide.voice.words_to_use.slice(0, 10).map((w, i) => (
+                    {guide.voice.words_to_use.map((w, i) => (
                       <View key={i} style={{ backgroundColor: '#f4faf4', padding: '4pt 8pt', borderRadius: '4pt' }}>
                         <Text style={{ fontSize: '9pt', color: '#16a34a' }}>{String(w)}</Text>
                       </View>
@@ -1051,7 +1079,7 @@ export function BrandGuidePdfDoc({ guide }: { guide: BrandGuideContent }) {
                 <View style={{ flex: 1 }}>
                   <Text style={styles.label}>Vocabulary: Words to Avoid</Text>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: '6pt', marginTop: '8pt' }}>
-                    {guide.voice.words_to_avoid.slice(0, 10).map((w, i) => (
+                    {guide.voice.words_to_avoid.map((w, i) => (
                       <View key={i} style={{ backgroundColor: '#fdf4f4', padding: '4pt 8pt', borderRadius: '4pt' }}>
                         <Text style={{ fontSize: '9pt', color: '#dc2626' }}>{String(w)}</Text>
                       </View>
@@ -1063,6 +1091,27 @@ export function BrandGuidePdfDoc({ guide }: { guide: BrandGuideContent }) {
           </PageShell>
         </>
       ) : null}
+
+      {/* 9. BACK COVER */}
+      <Page size="A4" orientation="landscape" style={{ backgroundColor: accent, color: readableOn(accent, palette.darkest, palette.lightest), padding: '96pt 72pt', position: 'relative' }}>
+        <View style={{ flex: 1, justifyContent: 'space-between' }}>
+          <Text style={{ fontSize: '9pt', textTransform: 'uppercase', letterSpacing: '3pt', opacity: 0.7 }}>
+            End of document
+          </Text>
+          <View>
+            <Text style={{ fontFamily: cfg.displayFont, fontSize: '48pt', fontWeight: cfg.displayWeight, lineHeight: 1 }}>
+              {brand}
+            </Text>
+            <Text style={{ fontFamily: cfg.bodyFont, fontSize: '12pt', marginTop: '16pt', opacity: 0.8, maxWidth: '400pt', lineHeight: 1.5 }}>
+              This guide is a living document — review and refresh as the brand evolves.
+            </Text>
+          </View>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', fontSize: '9pt', opacity: 0.7 }}>
+            <Text>v{version} • {date}</Text>
+            <Text>Prepared with BrandsAgent</Text>
+          </View>
+        </View>
+      </Page>
     </Document>
   );
 }

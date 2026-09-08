@@ -241,22 +241,31 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
   const handleSavePalette = async () => {
     if (!selectedConcept) return;
     try {
+      const now = new Date().toISOString();
+      // Demote other concepts for this project to draft
+      await supabase
+        .from('design_concepts')
+        .update({ status: 'draft' })
+        .eq('project_id', projectId)
+        .neq('id', selectedConcept.id);
+
       const { error } = await supabase
         .from('design_concepts')
-        .update({ colors: editingColors })
+        .update({ colors: editingColors, status: 'selected', updated_at: now })
         .eq('id', selectedConcept.id);
 
       if (error) throw error;
 
       // Update local state
-      const updatedConcept = { ...selectedConcept, colors: editingColors };
+      const updatedConcept = { ...selectedConcept, colors: editingColors, status: 'selected', updated_at: now };
       setSelectedConcept(updatedConcept);
+      setSavedConcepts(prev => prev.map(c => c.id === selectedConcept.id ? updatedConcept : { ...c, status: 'draft' }));
       setIsEditingPalette(false);
       
       // Refresh list to keep everything synced
       await loadConcepts();
       
-      toast({ title: 'Palette Saved', description: 'The color palette has been updated.' });
+      toast({ title: 'Palette Saved', description: 'The color palette has been updated as preferred.' });
     } catch (e: any) {
       console.error('Save palette error:', e);
       toast({ title: 'Save Failed', description: e.message, variant: 'destructive' });
@@ -302,16 +311,25 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
         }
       }
 
+      const now = new Date().toISOString();
+      // Demote other concepts for this project to draft
+      await supabase
+        .from('design_concepts')
+        .update({ status: 'draft' })
+        .eq('project_id', projectId)
+        .neq('id', selectedConcept.id);
+
       const { error: saveError } = await supabase
         .from('design_concepts')
-        .update({ typography: finalTypography })
+        .update({ typography: finalTypography, status: 'selected', updated_at: now })
         .eq('id', selectedConcept.id);
 
       if (saveError) throw saveError;
 
       // Update local state
-      const updatedConcept = { ...selectedConcept, typography: finalTypography };
+      const updatedConcept = { ...selectedConcept, typography: finalTypography, status: 'selected', updated_at: now };
       setSelectedConcept(updatedConcept);
+      setSavedConcepts(prev => prev.map(c => c.id === selectedConcept.id ? updatedConcept : { ...c, status: 'draft' }));
       setIsEditingTypography(false);
       
       // Load saved fonts into browser immediately

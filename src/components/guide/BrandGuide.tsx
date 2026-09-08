@@ -155,7 +155,7 @@ export function BrandGuide({ projectId, onNavigate }: BrandGuideProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Load latest guide for selected brand
+  // Load latest guide for selected brand and sync with latest DB strategy + visual identity
   useEffect(() => {
     if (!selectedProjectId) return;
     (async () => {
@@ -169,31 +169,77 @@ export function BrandGuide({ projectId, onNavigate }: BrandGuideProps) {
 
       if (data?.content) {
         let loadedContent = data.content as BrandGuideContent;
-        // Check if preferred concept has fresh variants or image
+
         try {
-          const { data: prefConcept } = await supabase
-            .from('design_concepts')
-            .select('image_url, vector_data, typography')
+          // 1. Fetch latest Strategy for this brand (source of truth for strategy, cover, and voice)
+          const { data: latestStrategy } = await supabase
+            .from('strategies')
+            .select('*')
             .eq('project_id', selectedProjectId)
-            .eq('type', 'logo')
-            .eq('status', 'selected')
+            .order('updated_at', { ascending: false })
             .limit(1)
             .maybeSingle();
 
+          if (latestStrategy) {
+            loadedContent.strategy = {
+              ...(loadedContent.strategy || {}),
+              mission: latestStrategy.mission || loadedContent.strategy?.mission || '',
+              vision: latestStrategy.vision || loadedContent.strategy?.vision || '',
+              values: (Array.isArray(latestStrategy.values) && latestStrategy.values.length > 0)
+                ? latestStrategy.values
+                : (loadedContent.strategy?.values || []),
+              audience: latestStrategy.audience || loadedContent.strategy?.audience || '',
+              positioning_statement: latestStrategy.positioning_statement || loadedContent.strategy?.positioning_statement || '',
+              brand_personality: latestStrategy.brand_personality || loadedContent.strategy?.brand_personality || '',
+              brand_promise: latestStrategy.brand_promise || loadedContent.strategy?.brand_promise || '',
+              archetype_primary: latestStrategy.archetype_primary || loadedContent.strategy?.archetype_primary || '',
+              archetype_secondary: latestStrategy.archetype_secondary || loadedContent.strategy?.archetype_secondary || '',
+              tone_of_voice: (Array.isArray(latestStrategy.tone_of_voice) && latestStrategy.tone_of_voice.length > 0)
+                ? latestStrategy.tone_of_voice
+                : (loadedContent.strategy?.tone_of_voice || []),
+            };
+
+            if (!loadedContent.cover) loadedContent.cover = {};
+            if (latestStrategy.name) loadedContent.cover.brand_name = latestStrategy.name;
+            if (latestStrategy.tagline) loadedContent.cover.tagline = latestStrategy.tagline;
+
+            if (!loadedContent.voice) loadedContent.voice = {};
+            if (latestStrategy.tagline) loadedContent.voice.tagline = latestStrategy.tagline;
+            if (latestStrategy.elevator_pitch) loadedContent.voice.elevator_pitch = latestStrategy.elevator_pitch;
+          }
+
+          // 2. Fetch preferred concept (source of truth for logos, variants, palette, typography)
+          let { data: prefConcept } = await supabase
+            .from('design_concepts')
+            .select('*')
+            .eq('project_id', selectedProjectId)
+            .eq('type', 'logo')
+            .eq('status', 'selected')
+            .order('updated_at', { ascending: false })
+            .limit(1)
+            .maybeSingle();
+
+          if (!prefConcept) {
+            const { data: fallbackConcept } = await supabase
+              .from('design_concepts')
+              .select('*')
+              .eq('project_id', selectedProjectId)
+              .eq('type', 'logo')
+              .order('updated_at', { ascending: false })
+              .limit(1)
+              .maybeSingle();
+            prefConcept = fallbackConcept;
+          }
+
           if (prefConcept) {
-            let updatedVisual = { ...loadedContent.visual };
-            if (updatedVisual.logos?.[0]) {
-              const variants = prefConcept.vector_data?.variants;
-              if (variants && Object.keys(variants).length > 0) {
-                updatedVisual.logos = [{
-                  ...updatedVisual.logos[0],
-                  image_url: prefConcept.image_url || updatedVisual.logos[0].image_url,
-                  variants: variants,
-                }];
-              }
+            let updatedVisual = { ...(loadedContent.visual || {}) };
+
+            // Sync Color Palette
+            if (Array.isArray(prefConcept.colors) && prefConcept.colors.length > 0) {
+              updatedVisual.palette = prefConcept.colors;
             }
 
-            // Sync typography from preferred concept (the source of truth)
+            // Sync Typography
             if (prefConcept.typography && Object.keys(prefConcept.typography).length > 0) {
               updatedVisual.typography = {
                 ...(updatedVisual.typography || {}),
@@ -201,14 +247,24 @@ export function BrandGuide({ projectId, onNavigate }: BrandGuideProps) {
               };
             }
 
-            loadedContent = {
-              ...loadedContent,
-              visual: updatedVisual,
-            };
+            // Sync Logo Mark & Variants
+            const variants = prefConcept.vector_data?.variants;
+            updatedVisual.logos = [{
+              title: prefConcept.title || updatedVisual.logos?.[0]?.title || 'Primary Mark',
+              description: prefConcept.description || updatedVisual.logos?.[0]?.description || '',
+              rationale: prefConcept.rationale || updatedVisual.logos?.[0]?.rationale || '',
+              image_url: prefConcept.image_url || updatedVisual.logos?.[0]?.image_url || null,
+              variants: variants && Object.keys(variants).length > 0
+                ? variants
+                : (updatedVisual.logos?.[0]?.variants || null),
+            }];
+
+            loadedContent.visual = updatedVisual;
           }
-        } catch (_) {
-          // ignore lookup error and fallback to loadedContent
+        } catch (syncErr) {
+          console.warn('[BrandGuide] Auto-sync with DB strategy/visuals warning:', syncErr);
         }
+
         setGuide(loadedContent);
       } else {
         setGuide(null);
@@ -249,19 +305,32 @@ export function BrandGuide({ projectId, onNavigate }: BrandGuideProps) {
       return;
     }
 
-    const { data: concept } = await supabase
+    let { data: concept } = await supabase
       .from('design_concepts')
       .select('id')
       .eq('project_id', selectedProjectId)
       .eq('type', 'logo')
       .eq('status', 'selected')
+      .order('updated_at', { ascending: false })
       .limit(1)
       .maybeSingle();
 
     if (!concept) {
+      const { data: fallbackConcept } = await supabase
+        .from('design_concepts')
+        .select('id')
+        .eq('project_id', selectedProjectId)
+        .eq('type', 'logo')
+        .order('updated_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      concept = fallbackConcept;
+    }
+
+    if (!concept) {
       toast({ 
-        title: 'Preferred Concept Required', 
-        description: 'Please go to the Visual Identity tab and select a preferred visual concept before generating the Brand Guide.', 
+        title: 'Visual Concept Required', 
+        description: 'Please go to the Visual Identity tab and create or select a visual concept before generating the Brand Guide.', 
         variant: 'destructive' 
       });
       return;

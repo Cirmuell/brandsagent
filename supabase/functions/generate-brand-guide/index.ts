@@ -89,16 +89,19 @@ serve(async (req) => {
     // A project may have multiple strategy docs — always use the most recently updated one.
     // Never merge strategies across the same brand; one brand = one source of truth.
     const { data: strategies } = await supabase
-      .from('strategies').select('*').eq('project_id', project_id)
+      .from('strategies').select('*, projects(name)').eq('project_id', project_id)
       .order('updated_at', { ascending: false }).limit(1);
     const strategy = strategies?.[0];
     if (!strategy) throw new Error('No strategy found for this brand. Create a strategy first.');
 
     const { data: concepts } = await supabase
-      .from('design_concepts').select('*').eq('project_id', project_id).order('created_at', { ascending: false });
+      .from('design_concepts')
+      .select('*')
+      .eq('project_id', project_id)
+      .order('updated_at', { ascending: false });
 
-    // Only include the logo that was uploaded for analysis (has vector_data.analysis).
-    // Fallback: first logo concept with an image_url. Always single logo, never the full list.
+    // Only include the logo that was selected or uploaded for analysis.
+    // Fallback: latest logo concept with an image_url.
     const allLogos = (concepts || []).filter((c: any) => c.type === 'logo');
     
     let chosenConcept = null;
@@ -106,22 +109,21 @@ serve(async (req) => {
       chosenConcept = (concepts || []).find((c: any) => c.id === concept_id);
     }
 
-    const analyzedLogo = chosenConcept
+    const effectiveConcept = chosenConcept
       || allLogos.find((c: any) => c.status === 'selected')
       || allLogos.find((c: any) => c.vector_data?.analysis && c.image_url)
       || allLogos.find((c: any) => c.image_url)
+      || allLogos[0]
       || null;
 
-    const logos = analyzedLogo ? [{
-      title: analyzedLogo.title,
-      description: analyzedLogo.description,
-      rationale: analyzedLogo.rationale,
-      image_url: analyzedLogo.image_url,
-      analysis: analyzedLogo.vector_data?.analysis || null,
-      variants: analyzedLogo.vector_data?.variants || null,
+    const logos = effectiveConcept ? [{
+      title: effectiveConcept.title || 'Primary Logo',
+      description: effectiveConcept.description || '',
+      rationale: effectiveConcept.rationale || '',
+      image_url: effectiveConcept.image_url || null,
+      analysis: effectiveConcept.vector_data?.analysis || null,
+      variants: effectiveConcept.vector_data?.variants || null,
     }] : [];
-
-    const effectiveConcept = chosenConcept || analyzedLogo;
 
     let palette = [];
     if (effectiveConcept && Array.isArray(effectiveConcept.colors) && effectiveConcept.colors.length > 0) {
@@ -335,22 +337,52 @@ Generate the Brand Style Guide JSON now. Sections requested: ${sectionList}. Tem
       throw new Error('AI returned invalid JSON');
     }
 
-    // Enforce single logo + correct image_url + exact visual details
+    // 1. Enforce Strategy as single source of truth from DB (do not let AI overwrite saved user fields)
+    if (content.strategy) {
+      content.strategy = {
+        ...content.strategy,
+        mission: strategy.mission || content.strategy.mission || '',
+        vision: strategy.vision || content.strategy.vision || '',
+        values: (Array.isArray(strategy.values) && strategy.values.length > 0) ? strategy.values : (content.strategy.values || []),
+        archetype_primary: strategy.archetype_primary || content.strategy.archetype_primary || '',
+        archetype_secondary: strategy.archetype_secondary || content.strategy.archetype_secondary || '',
+        positioning_statement: strategy.positioning_statement || content.strategy.positioning_statement || '',
+        audience: strategy.audience || content.strategy.audience || '',
+        tone_of_voice: (Array.isArray(strategy.tone_of_voice) && strategy.tone_of_voice.length > 0) ? strategy.tone_of_voice : (content.strategy.tone_of_voice || []),
+        brand_personality: strategy.brand_personality || content.strategy.brand_personality || '',
+        brand_promise: strategy.brand_promise || content.strategy.brand_promise || '',
+      };
+    }
+
+    // 2. Enforce Cover details from DB
+    if (!content.cover) content.cover = {};
+    content.cover.brand_name = strategy.name || strategy.projects?.name || content.cover.brand_name || 'Brand';
+    if (strategy.tagline) {
+      content.cover.tagline = strategy.tagline;
+    }
+
+    // 3. Enforce Voice details from DB
+    if (content.voice) {
+      if (strategy.tagline) content.voice.tagline = strategy.tagline;
+      if (strategy.elevator_pitch) content.voice.elevator_pitch = strategy.elevator_pitch;
+    }
+
+    // 4. Enforce Visual identity from DB
     if (content.visual) {
-      if (logos[0]) {
+      if (effectiveConcept) {
         const aiLogo = Array.isArray(content.visual.logos) ? content.visual.logos[0] : null;
         content.visual.logos = [{
-          title: aiLogo?.title || logos[0].title,
-          description: aiLogo?.description || logos[0].description,
-          rationale: aiLogo?.rationale || logos[0].rationale,
-          image_url: logos[0].image_url,
-          variants: logos[0].variants || null,
+          title: effectiveConcept.title || aiLogo?.title || 'Primary Mark',
+          description: effectiveConcept.description || aiLogo?.description || '',
+          rationale: effectiveConcept.rationale || aiLogo?.rationale || '',
+          image_url: effectiveConcept.image_url || null,
+          variants: effectiveConcept.vector_data?.variants || null,
         }];
       } else {
         content.visual.logos = [];
       }
       
-      // Forcefully overwrite palette and typography with the exact DB data (tweaked)
+      // Forcefully overwrite palette and typography with the exact DB data
       if (palette.length > 0) {
         content.visual.palette = palette;
       }

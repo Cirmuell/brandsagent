@@ -221,15 +221,19 @@ function PageShell({
     <section
       className="pdf-page"
       style={{
-        width: `${A4_W}px`, height: `${A4_H}px`,
+        width: `${A4_W}px`, minHeight: `${A4_H}px`,
         backgroundColor: bg, color: ink,
-        position: 'relative', overflow: 'hidden',
+        position: 'relative',
         pageBreakAfter: 'always',
         padding: fullBleed ? 0 : '56px 88px',
         boxSizing: 'border-box',
+        display: 'flex',
+        flexDirection: 'column',
       }}
     >
-      {children}
+      <div style={{ flex: 1, paddingBottom: fullBleed ? 0 : '48px' }}>
+        {children}
+      </div>
       <div style={{
         position: 'absolute', bottom: '24px', left: fullBleed ? '56px' : '88px',
         right: fullBleed ? '56px' : '88px',
@@ -361,6 +365,7 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
   if (guide.visual?.logos?.length) toc.push({ label: 'Logo System', key: 'logos' });
   if (guide.visual?.palette?.length) toc.push({ label: 'Color Palette', key: 'palette' });
   if (guide.visual?.typography) toc.push({ label: 'Typography', key: 'type' });
+  if (guide.visual?.imagery_style) toc.push({ label: 'Art Direction', key: 'imagery' });
   if (guide.usage) toc.push({ label: 'Usage Guidelines', key: 'usage' });
   if (guide.voice) toc.push({ label: 'Voice & Messaging', key: 'voice' });
 
@@ -596,7 +601,7 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
                 <p style={{ ...labelStyle, margin: 0, opacity: 1, fontSize: '11px' }}>Do</p>
               </div>
               <ul style={{ margin: 0, padding: 0, listStyle: 'none' }}>
-                {(Array.isArray(guide.usage?.logo_dos) ? guide.usage.logo_dos : []).slice(0, 6).map((d, i) => (
+                {(Array.isArray(guide.usage?.logo_dos) ? guide.usage.logo_dos : []).map((d, i) => (
                   <li key={i} style={{ ...bodyStyle, fontSize: '11px', marginBottom: '10px', paddingLeft: '16px', position: 'relative' }}>
                     <span style={{ position: 'absolute', left: 0, color: accent, fontWeight: 700 }}>·</span>{renderListItem(d)}
                   </li>
@@ -609,7 +614,7 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
                 <p style={{ ...labelStyle, margin: 0, opacity: 1, fontSize: '11px' }}>Don't</p>
               </div>
               <ul style={{ margin: 0, padding: 0, listStyle: 'none' }}>
-                {(Array.isArray(guide.usage?.logo_donts) ? guide.usage.logo_donts : []).slice(0, 6).map((d, i) => (
+                {(Array.isArray(guide.usage?.logo_donts) ? guide.usage.logo_donts : []).map((d, i) => (
                   <li key={i} style={{ ...bodyStyle, fontSize: '11px', marginBottom: '10px', paddingLeft: '16px', position: 'relative' }}>
                     <span style={{ position: 'absolute', left: 0, color: '#dc2626', fontWeight: 700 }}>·</span>{renderListItem(d)}
                   </li>
@@ -629,7 +634,7 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
       <PageShell key="palette" bg={cfg.pageBg} ink={cfg.inkOnPage} num={pn()} brand={brand}>
         <div style={cfg.sectionHeader('Palette', accent)}>03 — Color Palette</div>
         <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(palette.full.length, 4)}, 1fr)`, gap: '20px' }}>
-          {palette.full.slice(0, 8).map((c, i) => {
+          {palette.full.map((c, i) => {
             const ink = readableOn(c.hex, palette.darkest, palette.lightest);
             return (
               <div key={i} style={{ display: 'flex', flexDirection: 'column' }}>
@@ -770,6 +775,21 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
     );
   }
 
+  /* ============ IMAGERY STYLE ============ */
+  if (guide.visual?.imagery_style) {
+    pages.push(
+      <PageShell key="imagery-style" bg={cfg.pageBg} ink={cfg.inkOnPage} num={pn()} brand={brand}>
+        <div style={cfg.sectionHeader('Art Direction', accent)}>Imagery & Art Direction</div>
+        <div style={{ marginTop: '24px', maxWidth: '720px' }}>
+          <p style={labelStyle}>Visual Aesthetic & Photography</p>
+          <p style={{ ...bodyStyle, fontSize: '14px', lineHeight: 1.75, marginTop: '14px' }}>
+            {guide.visual.imagery_style}
+          </p>
+        </div>
+      </PageShell>
+    );
+  }
+
   /* ============ USAGE (color) ============ */
   if (guide.usage && (guide.usage.color_usage_rules || guide.usage.color_dos?.length || guide.usage.typography_rules)) {
     const u = guide.usage;
@@ -788,7 +808,7 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
               <div style={{ padding: '20px', backgroundColor: '#f4faf4', borderLeft: '3px solid #16a34a' }}>
                 <p style={{ ...labelStyle, color: '#16a34a', opacity: 1 }}>Do</p>
                 <ul style={{ margin: '8px 0 0', padding: 0, listStyle: 'none' }}>
-                  {u.color_dos.slice(0, 5).map((d, i) => <li key={i} style={{ ...bodyStyle, fontSize: '11px', marginBottom: '6px' }}>· {renderListItem(d)}</li>)}
+                  {u.color_dos.map((d, i) => <li key={i} style={{ ...bodyStyle, fontSize: '11px', marginBottom: '6px' }}>· {renderListItem(d)}</li>)}
                 </ul>
               </div>
             ) : <div />}
@@ -796,7 +816,7 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
               <div style={{ padding: '20px', backgroundColor: '#fdf4f4', borderLeft: '3px solid #dc2626' }}>
                 <p style={{ ...labelStyle, color: '#dc2626', opacity: 1 }}>Don't</p>
                 <ul style={{ margin: '8px 0 0', padding: 0, listStyle: 'none' }}>
-                  {u.color_donts.slice(0, 5).map((d, i) => <li key={i} style={{ ...bodyStyle, fontSize: '11px', marginBottom: '6px' }}>· {renderListItem(d)}</li>)}
+                  {u.color_donts.map((d, i) => <li key={i} style={{ ...bodyStyle, fontSize: '11px', marginBottom: '6px' }}>· {renderListItem(d)}</li>)}
                 </ul>
               </div>
             ) : <div />}
@@ -846,7 +866,7 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
           <div style={{ marginBottom: '28px' }}>
             <p style={labelStyle}>Voice Principles</p>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px', marginTop: '12px' }}>
-              {v.voice_principles.slice(0, 5).map((p, i) => (
+              {v.voice_principles.map((p, i) => (
                 <div key={i} style={{ padding: '14px', borderTop: `2px solid ${accent}`, backgroundColor: `${accent}06` }}>
                   <p style={{ fontFamily: cfg.displayFont, fontSize: '15px', fontWeight: cfg.displayWeight === 900 ? 700 : cfg.displayWeight, margin: 0, letterSpacing: '-0.01em' }}>{renderListItem(p?.name)}</p>
                   <p style={{ ...bodyStyle, fontSize: '11px', marginTop: '6px' }}>{renderListItem(p?.description)}</p>
@@ -859,7 +879,7 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
           <div style={{ marginBottom: '32px' }}>
             <p style={labelStyle}>Sample Headlines</p>
             <div style={{ marginTop: '12px' }}>
-              {v.sample_headlines.slice(0, 4).map((h, i) => (
+              {v.sample_headlines.map((h, i) => (
                 <p key={i} style={{
                   fontFamily: cfg.displayFont, fontSize: '24px', fontWeight: cfg.displayWeight === 900 ? 700 : cfg.displayWeight,
                   letterSpacing: cfg.letterTight, lineHeight: 1.2, margin: '0 0 12px',
@@ -874,7 +894,7 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
             <div>
               <p style={{ ...labelStyle, color: accent, opacity: 1 }}>Words to Use</p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '12px' }}>
-                {v.words_to_use.slice(0, 12).map((w, i) => (
+                {v.words_to_use.map((w, i) => (
                   <span key={i} style={{ fontFamily: cfg.bodyFont, fontSize: '11px', padding: '6px 12px', backgroundColor: `${accent}15`, color: cfg.inkOnPage, border: `1px solid ${accent}30` }}>{renderListItem(w)}</span>
                 ))}
               </div>
@@ -884,7 +904,7 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
             <div>
               <p style={{ ...labelStyle, color: '#dc2626', opacity: 1 }}>Words to Avoid</p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '12px' }}>
-                {v.words_to_avoid.slice(0, 12).map((w, i) => (
+                {v.words_to_avoid.map((w, i) => (
                   <span key={i} style={{ fontFamily: cfg.bodyFont, fontSize: '11px', padding: '6px 12px', backgroundColor: '#fdf4f4', color: '#999', textDecoration: 'line-through', border: '1px solid #fce5e5' }}>{renderListItem(w)}</span>
                 ))}
               </div>
