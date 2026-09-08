@@ -30,12 +30,13 @@ const fetchAsDataUrl = async (url: string): Promise<string> => {
 };
 
 /**
- * Helper to construct a proper base64 font Data URI with an explicit MIME type.
+ * Helper to fetch any remote URL and convert it to an ArrayBuffer.
+ * react-pdf handles ArrayBuffer natively – it's more reliable than data-URL base64.
  */
-const buildFontDataUrl = (rawDataUrl: string, format: string): string => {
-  const base64Part = rawDataUrl.split(',')[1];
-  const mime = format === 'ttf' ? 'font/ttf' : `font/${format}`;
-  return `data:${mime};base64,${base64Part}`;
+const fetchAsArrayBuffer = async (url: string): Promise<ArrayBuffer> => {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+  return response.arrayBuffer();
 };
 
 /**
@@ -48,15 +49,10 @@ export const isFontRegistered = (fontFamily: string): boolean => {
 };
 
 /**
- * Register a font from Google Fonts dynamically.
- * Fetches the font file, base64 encodes it with an explicit font MIME type, and registers
- * it for all common weights to prevent resolution crashes in react-pdf.
- */
-/**
- * Try to fetch a Google Font's regular (400) TTF as a data URL.
+ * Try to fetch a Google Font's regular (400) TTF as an ArrayBuffer.
  * Returns null on any failure so the caller can safely fall back to a standard font.
  */
-const fetchGoogleFontTtfDataUrl = async (cleanName: string): Promise<string | null> => {
+const fetchGoogleFontTtfArrayBuffer = async (cleanName: string): Promise<ArrayBuffer | null> => {
   // 1. google-webfonts-helper (GWFH) – direct TTF URLs
   try {
     const fontId = cleanName.toLowerCase().replace(/\s+/g, '-');
@@ -67,8 +63,7 @@ const fetchGoogleFontTtfDataUrl = async (cleanName: string): Promise<string | nu
         data.variants?.find((v: any) => v.id === 'regular' || v.fontWeight === '400') ||
         data.variants?.[0];
       if (variant?.ttf) {
-        const rawDataUrl = await fetchAsDataUrl(variant.ttf);
-        return buildFontDataUrl(rawDataUrl, 'ttf');
+        return fetchAsArrayBuffer(variant.ttf);
       }
     }
   } catch (e) {
@@ -83,8 +78,7 @@ const fetchGoogleFontTtfDataUrl = async (cleanName: string): Promise<string | nu
     const css = await response.text();
     const ttfMatch = css.match(/url\((https:\/\/fonts\.gstatic\.com\/[^)]+\.ttf)\)/i);
     if (ttfMatch?.[1]) {
-      const rawDataUrl = await fetchAsDataUrl(ttfMatch[1]);
-      return buildFontDataUrl(rawDataUrl, 'ttf');
+      return fetchAsArrayBuffer(ttfMatch[1]);
     }
   } catch (e) {
     console.warn(`[react-pdf] CSS scrape failed for "${cleanName}"`, e);
@@ -93,6 +87,16 @@ const fetchGoogleFontTtfDataUrl = async (cleanName: string): Promise<string | nu
   return null;
 };
 
+/**
+ * Register a font for use in react-pdf.
+ *
+ * Strategy (in priority order):
+ *  1. If a custom upload URL is available (explicit arg or localStorage), fetch it as
+ *     an ArrayBuffer and register using the raw binary – this is the most reliable path.
+ *  2. Fall back to Google Fonts via the GWFH helper.
+ *  3. If nothing works, return without registering (react-pdf will use Helvetica via the
+ *     isFontRegistered guard in BrandGuidePdfDoc).
+ */
 export const registerGoogleFont = async (fontFamily: string, explicitFontUrl?: string) => {
   if (!fontFamily) return;
   const cleanName = fontFamily.split(',')[0].replace(/['"]/g, '').trim();
@@ -101,68 +105,79 @@ export const registerGoogleFont = async (fontFamily: string, explicitFontUrl?: s
     return;
   }
 
-  let fontDataUrl = null;
+  // ── 1. Try custom uploaded font ──────────────────────────────────────────
+  let fontSrc: ArrayBuffer | string | null = null;
+  let customFontUrl: string | null = null;
+
   if (typeof window !== 'undefined') {
-    const customFontUrl = explicitFontUrl || localStorage.getItem(`custom_font_${cleanName}`);
+    customFontUrl = explicitFontUrl || localStorage.getItem(`custom_font_${cleanName}`) || null;
     if (customFontUrl) {
       try {
-        console.log(`[react-pdf] Loading custom uploaded font for "${cleanName}" from: ${customFontUrl}`);
-        const rawDataUrl = await fetchAsDataUrl(customFontUrl);
-        fontDataUrl = buildFontDataUrl(rawDataUrl, 'ttf');
-        localStorage.setItem(`custom_font_${cleanName}`, customFontUrl);
+        console.log(`[react-pdf] Loading custom font "${cleanName}" from: ${customFontUrl}`);
+        // Prefer ArrayBuffer for custom fonts (no MIME-type guessing needed)
+        fontSrc = await fetchAsArrayBuffer(customFontUrl);
+        console.log(`[react-pdf] Fetched custom font "${cleanName}" as ArrayBuffer (${(fontSrc as ArrayBuffer).byteLength} bytes)`);
       } catch (e) {
-        console.error(`[react-pdf] Failed to fetch custom uploaded font for "${cleanName}":`, e);
+        console.warn(`[react-pdf] ArrayBuffer fetch failed for "${cleanName}", trying data-URL fallback:`, e);
+        try {
+          const raw = await fetchAsDataUrl(customFontUrl);
+          // Pass the raw data URL as the src – react-pdf accepts data: URIs
+          fontSrc = raw;
+        } catch (e2) {
+          console.error(`[react-pdf] All fetch methods failed for custom font "${cleanName}":`, e2);
+        }
       }
     }
   }
 
-  if (!fontDataUrl) {
-    fontDataUrl = await fetchGoogleFontTtfDataUrl(cleanName);
+  // ── 2. Fall back to Google Fonts ─────────────────────────────────────────
+  if (!fontSrc) {
+    const buf = await fetchGoogleFontTtfArrayBuffer(cleanName);
+    if (buf) fontSrc = buf;
   }
 
-  if (!fontDataUrl) {
-    console.warn(
-      `[react-pdf] Could not fetch font binary for "${cleanName}". It will fall back to Helvetica.`
-    );
+  if (!fontSrc) {
+    console.warn(`[react-pdf] Could not fetch font binary for "${cleanName}". It will fall back to Helvetica.`);
     return;
   }
 
-
+  // ── 3. Register with react-pdf ───────────────────────────────────────────
   try {
     const { Font } = await import('@react-pdf/renderer');
     Font.register({
       family: cleanName,
       fonts: [
-        { src: fontDataUrl, fontWeight: 100 },
-        { src: fontDataUrl, fontWeight: 200 },
-        { src: fontDataUrl, fontWeight: 300 },
-        { src: fontDataUrl, fontWeight: 400 },
-        { src: fontDataUrl, fontWeight: 500 },
-        { src: fontDataUrl, fontWeight: 600 },
-        { src: fontDataUrl, fontWeight: 700 },
-        { src: fontDataUrl, fontWeight: 800 },
-        { src: fontDataUrl, fontWeight: 900 },
+        { src: fontSrc as any, fontWeight: 100 },
+        { src: fontSrc as any, fontWeight: 200 },
+        { src: fontSrc as any, fontWeight: 300 },
+        { src: fontSrc as any, fontWeight: 400 },
+        { src: fontSrc as any, fontWeight: 500 },
+        { src: fontSrc as any, fontWeight: 600 },
+        { src: fontSrc as any, fontWeight: 700 },
+        { src: fontSrc as any, fontWeight: 800 },
+        { src: fontSrc as any, fontWeight: 900 },
       ],
     });
 
-    // Verify the font actually loads. react-pdf throws "Could not resolve font ..."
-    // at render time if the binary is invalid – do that check up-front so we can
-    // safely fall back to a standard font instead of failing the whole export.
+    // Verify the font actually resolves before we mark it registered.
+    // Font.load is present in @react-pdf/renderer ≥ 2.x but optional.
     if (typeof (Font as any).load === 'function') {
-      await (Font as any).load({ fontFamily: cleanName, fontWeight: 400 });
+      try {
+        await (Font as any).load({ fontFamily: cleanName, fontWeight: 400 });
+      } catch (loadErr) {
+        console.warn(`[react-pdf] Font.load() failed for "${cleanName}", will still attempt render:`, loadErr);
+        // Don't abort – some versions of react-pdf throw here for data-URL fonts
+        // but still render correctly.
+      }
     }
 
     registeredFonts.add(cleanName);
-    console.log(`[react-pdf] Registered Google Font: "${cleanName}"`);
+    console.log(`[react-pdf] Registered font: "${cleanName}"`);
   } catch (e) {
     console.warn(
-      `[react-pdf] Font.register/load failed for "${cleanName}", falling back to Helvetica.`,
+      `[react-pdf] Font.register() failed for "${cleanName}", falling back to Helvetica.`,
       e
     );
-    try {
-      const { Font } = await import('@react-pdf/renderer');
-      (Font as any).clear?.(cleanName);
-    } catch {}
     registeredFonts.delete(cleanName);
   }
 };

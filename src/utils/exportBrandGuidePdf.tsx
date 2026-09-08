@@ -21,8 +21,21 @@ export const exportBrandGuidePdf = async (guide: any) => {
   const displayFont = guide.visual?.typography?.display || fontDefaults.display;
   const bodyFont = guide.visual?.typography?.body || fontDefaults.body;
   const typo = guide.visual?.typography as any;
-  const displayUrl = typo?.display_url || typo?.custom_fonts?.[displayFont];
-  const bodyUrl = typo?.body_url || typo?.custom_fonts?.[bodyFont];
+
+  // Resolve font URL: prefer explicit field on typography, then custom_fonts map,
+  // then fall back to localStorage (set by CustomFontsSettings or ConceptGeneration).
+  const resolveUrl = (font: string, explicit?: string) => {
+    if (explicit) return explicit;
+    if (typo?.custom_fonts?.[font]) return typo.custom_fonts[font];
+    try {
+      return localStorage.getItem(`custom_font_${font}`) || undefined;
+    } catch {
+      return undefined;
+    }
+  };
+
+  const displayUrl = resolveUrl(displayFont, typo?.display_url);
+  const bodyUrl = resolveUrl(bodyFont, typo?.body_url);
 
   await registerGoogleFont(displayFont, displayUrl);
   await registerGoogleFont(bodyFont, bodyUrl);
