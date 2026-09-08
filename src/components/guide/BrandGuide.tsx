@@ -229,7 +229,7 @@ export function BrandGuide({ projectId, onNavigate }: BrandGuideProps) {
 
         // Sync Color Palette
         if (Array.isArray(prefConcept.colors) && prefConcept.colors.length > 0) {
-          updatedVisual.palette = prefConcept.colors;
+          updatedVisual.palette = prefConcept.colors as unknown as PaletteColor[];
         }
 
         // Sync Typography
@@ -241,7 +241,7 @@ export function BrandGuide({ projectId, onNavigate }: BrandGuideProps) {
         }
 
         // Sync Logo Mark & Variants
-        const variants = prefConcept.vector_data?.variants;
+        const variants = (prefConcept.vector_data as any)?.variants;
         updatedVisual.logos = [{
           title: prefConcept.title || updatedVisual.logos?.[0]?.title || 'Primary Mark',
           description: prefConcept.description || updatedVisual.logos?.[0]?.description || '',
@@ -332,7 +332,7 @@ export function BrandGuide({ projectId, onNavigate }: BrandGuideProps) {
           if (latest?.id) {
             await supabase
               .from('brand_guides')
-              .update({ content: updatedGuide, updated_at: new Date().toISOString() })
+              .update({ content: updatedGuide as unknown as any, updated_at: new Date().toISOString() })
               .eq('id', latest.id);
           }
         } catch (err) {
@@ -438,7 +438,7 @@ export function BrandGuide({ projectId, onNavigate }: BrandGuideProps) {
         await supabase
           .from('brand_guides')
           .update({
-            content: syncedContent,
+            content: syncedContent as unknown as any,
             updated_at: new Date().toISOString(),
           })
           .eq('id', data.guide.id);
