@@ -1,6 +1,6 @@
 import React from 'react';
 import { Document, Page, Text, View, Image, StyleSheet, Font } from '@react-pdf/renderer';
-import { isFontRegistered } from '../../utils/pdfUtils';
+import { isFontRegistered, normalizeFontName } from '../../utils/pdfUtils';
 import { parseAndSortVariants, chunkVariants } from '../../utils/logoVariants';
 
 export type TemplateId = 'editorial' | 'minimal' | 'magazine' | 'corporate' | 'dark-luxury' | 'startup';
@@ -127,8 +127,12 @@ const getFontConfig = (tpl: TemplateId, brandTypography?: { display?: string; bo
     'dark-luxury': 'Cormorant Garamond',
     startup: 'Space Grotesk',
   };
-  const displayFont = brandTypography?.display?.split(',')[0].replace(/['"]/g, '').trim() || tplDisplayDefaults[tpl] || 'Helvetica';
-  const bodyFont = brandTypography?.body?.split(',')[0].replace(/['"]/g, '').trim() || 'Helvetica';
+  // Normalize font names so "Poppins Regular" → "Poppins" etc., matching what
+  // was registered in react-pdf's Font store via registerGoogleFont.
+  const rawDisplay = brandTypography?.display?.split(',')[0].replace(/['"]/g, '').trim() || tplDisplayDefaults[tpl] || 'Helvetica';
+  const rawBody = brandTypography?.body?.split(',')[0].replace(/['"]/g, '').trim() || 'Helvetica';
+  const displayFont = normalizeFontName(rawDisplay);
+  const bodyFont = normalizeFontName(rawBody);
   
   return {
     display: isFontRegistered(displayFont) ? displayFont : 'Helvetica',

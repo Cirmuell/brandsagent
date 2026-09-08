@@ -1,5 +1,5 @@
 import React from 'react';
-import { registerGoogleFont, prefetchImageToDataUrl } from '@/utils/pdfUtils';
+import { registerGoogleFont, prefetchImageToDataUrl, normalizeFontName } from '@/utils/pdfUtils';
 import { type TemplateId } from '@/components/guide/BrandGuidePDF';
 
 export const TEMPLATE_FONT_DEFAULTS: Record<TemplateId, { display: string; body: string }> = {
@@ -24,11 +24,18 @@ export const exportBrandGuidePdf = async (guide: any) => {
 
   // Resolve font URL: prefer explicit field on typography, then custom_fonts map,
   // then fall back to localStorage (set by CustomFontsSettings or ConceptGeneration).
+  // Also tries the normalized base name (e.g. "Poppins" for "Poppins Regular").
   const resolveUrl = (font: string, explicit?: string) => {
     if (explicit) return explicit;
     if (typo?.custom_fonts?.[font]) return typo.custom_fonts[font];
+    const base = normalizeFontName(font);
+    if (base !== font && typo?.custom_fonts?.[base]) return typo.custom_fonts[base];
     try {
-      return localStorage.getItem(`custom_font_${font}`) || undefined;
+      return (
+        localStorage.getItem(`custom_font_${font}`) ||
+        (base !== font ? localStorage.getItem(`custom_font_${base}`) : null) ||
+        undefined
+      );
     } catch {
       return undefined;
     }
