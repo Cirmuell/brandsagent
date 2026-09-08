@@ -229,7 +229,7 @@ export function BrandGuide({ projectId, onNavigate }: BrandGuideProps) {
 
         // Sync Color Palette
         if (Array.isArray(prefConcept.colors) && prefConcept.colors.length > 0) {
-          updatedVisual.palette = prefConcept.colors as unknown as PaletteColor[];
+          updatedVisual.palette = prefConcept.colors as unknown as any[];
         }
 
         // Sync Typography
