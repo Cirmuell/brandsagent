@@ -297,7 +297,11 @@ export function ConceptsList({ onBack, onNavigateToStudio }: ConceptsListProps) 
                                 )}
                                 <div className="space-y-4 flex-1 w-full">
                                   <Section title="Description" content={c.description} />
-                                  <Section title="Rationale" content={c.rationale} />
+                                  <Section title="Strategic Rationale" content={c.rationale} />
+                                  <Section title="Visual Deconstruction" content={c.vector_data?.deconstruction || c.vector_data?.visual_elements} />
+                                  <Section title="Strengths" content={c.vector_data?.strengths} />
+                                  <Section title="Psychological Impact" content={c.vector_data?.psychological_impact} />
+                                  <Section title="Use Cases" content={c.vector_data?.use_cases} />
                                   
                                   {c.colors && Array.isArray(c.colors) && c.colors.length > 0 && (
                                     <div>

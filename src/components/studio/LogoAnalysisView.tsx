@@ -9,6 +9,15 @@ interface LogoAnalysisViewProps {
     deconstruction: string;
     color_analysis: { hex: string; name: string; role: string; psychology: string }[];
     typography_analysis: string;
+    typography?: {
+      display?: string;
+      display_weight?: string;
+      body?: string;
+      body_weight?: string;
+      tracking?: string;
+      hierarchy_example?: string;
+      rationale?: string;
+    };
     strategic_rationale: string;
     psychological_impact: string;
     strengths: string;
@@ -169,11 +178,17 @@ export function LogoAnalysisView({ analysis, concept, onSaveToConcept }: LogoAna
       </Card>
 
       {onSaveToConcept && (
-        <div className="flex justify-end gap-2 pt-4">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-4 border-t border-border mt-6">
+          <div className="space-y-0.5">
+            <p className="text-xs font-semibold">Apply as Source of Truth</p>
+            <p className="text-[11px] text-muted-foreground">
+              Overrides color palette, typography, strategic rationale, use cases, strengths, and visual deconstruction in the preferred concept.
+            </p>
+          </div>
           <Button
             onClick={handleSave}
             disabled={saving}
-            className="gap-1.5"
+            className="gap-1.5 shrink-0"
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle className="h-4 w-4" />}
             {saving ? 'Saving to Concept...' : 'Save to Concept'}

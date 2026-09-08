@@ -57,7 +57,7 @@ ${trainingContext ? `Expert training data:\n${trainingContext}\n\n` : ''}
 Analyze the uploaded logo image with the depth and rigor of a world-class design critique. Provide:
 1. LOGO DECONSTRUCTION: Break down every visual element — shapes, geometry, negative space, line weight, symmetry, proportions
 2. COLOR ANALYSIS: Identify every color used, its role, and psychological impact
-3. TYPOGRAPHY ANALYSIS: If text is present, analyze the typeface characteristics
+3. TYPOGRAPHY ANALYSIS: If text is present, analyze the typeface characteristics. Recommend a complementary Google Fonts pairing (Display + Body).
 4. STRATEGIC RATIONALE: How well this logo communicates the brand values and positioning
 5. PSYCHOLOGICAL IMPACT: How the target audience perceives this design
 6. STRENGTHS: What works well and why
@@ -109,6 +109,20 @@ ${strategy ? `\nBrand context:\n- Archetype: ${strategy.archetype_primary || 'N/
                   },
                 },
                 typography_analysis: { type: 'string', description: 'Analysis of any text/typography in the logo' },
+                typography: {
+                  type: 'object',
+                  description: 'Recommended Google Fonts pairing matching this logo aesthetic',
+                  properties: {
+                    display: { type: 'string', description: 'Display/heading font name from Google Fonts' },
+                    display_weight: { type: 'string', description: 'Display weight (e.g. 700 or 800)' },
+                    body: { type: 'string', description: 'Body font name from Google Fonts' },
+                    body_weight: { type: 'string', description: 'Body weight (e.g. 400)' },
+                    tracking: { type: 'string', description: 'Letter-spacing recommendation' },
+                    hierarchy_example: { type: 'string', description: 'Sample hierarchy headline' },
+                    rationale: { type: 'string', description: 'Typography rationale explaining the pairing' },
+                  },
+                  required: ['display', 'body', 'rationale'],
+                },
                 strategic_rationale: { type: 'string', description: 'How well the logo communicates brand values and positioning' },
                 psychological_impact: { type: 'string', description: 'How the target audience perceives this design' },
                 strengths: { type: 'string', description: 'What works well and why' },

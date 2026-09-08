@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Sparkles, Palette, Type, Loader2, Target, ChevronDown, ChevronUp, ArrowLeft, Trash2, Upload, Eye, ImagePlus, Grid3X3 } from 'lucide-react';
+import { Sparkles, Palette, Type, Loader2, Target, ChevronDown, ChevronUp, ArrowLeft, Trash2, Upload, Eye, ImagePlus, Grid3X3, CheckCircle, Lightbulb } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { GenerationLoader } from './GenerationLoader';
 import { StyleGuideExport } from './StyleGuideExport';
@@ -114,6 +114,48 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
     const y = Math.round(((1 - b - k) / (1 - k)) * 100);
     const roundedK = Math.round(k * 100);
     return `${c}, ${m}, ${y}, ${roundedK}`;
+  };
+
+  const detectGoogleFonts = (text: string): { display?: string; body?: string } => {
+    if (!text) return {};
+    const popularFonts = [
+      'Playfair Display', 'Merriweather', 'Lora', 'Cinzel', 'Bodoni Moda', 'Fraunces', 'Cormorant Garamond',
+      'Space Grotesk', 'Syne', 'Plus Jakarta Sans', 'Cabinet Grotesk', 'Clash Display', 'Outfit', 'Urbanist',
+      'Montserrat', 'Poppins', 'Inter', 'Roboto', 'Open Sans', 'Lato', 'Oswald', 'Raleway', 'DM Sans',
+      'Work Sans', 'Manrope', 'Archivo', 'Barlow', 'Bebas Neue'
+    ];
+
+    const matches: string[] = [];
+    for (const font of popularFonts) {
+      const regex = new RegExp(`\\b${font}\\b`, 'i');
+      if (regex.test(text)) {
+        matches.push(font);
+      }
+    }
+
+    let display = matches[0];
+    let body = matches[1];
+
+    if (!display) {
+      if (/geometric sans/i.test(text)) display = 'Space Grotesk';
+      else if (/humanist sans/i.test(text)) display = 'Plus Jakarta Sans';
+      else if (/neo-grotesque|modern sans/i.test(text)) display = 'Inter';
+      else if (/high-contrast serif|modern serif|didone/i.test(text)) display = 'Playfair Display';
+      else if (/editorial serif|classic serif/i.test(text)) display = 'Lora';
+      else if (/display|bold|impactful/i.test(text)) display = 'Montserrat';
+    }
+
+    if (!body) {
+      if (display === 'Playfair Display' || display === 'Lora' || display === 'Cinzel') {
+        body = 'Plus Jakarta Sans';
+      } else if (display === 'Space Grotesk' || display === 'Syne') {
+        body = 'Inter';
+      } else {
+        body = 'Inter';
+      }
+    }
+
+    return { display, body };
   };
 
   const handleColorChange = (index: number, key: string, value: string) => {
@@ -601,6 +643,38 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
   };
 
 
+  const handleUploadNewLogo = async (file: File) => {
+    try {
+      setAnalyzingLogo(true);
+      const currentStrategy = strategies.find(s => s.id === selectedStrategyId);
+      const cleanTitle = file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ') || 'Uploaded Brand Identity';
+
+      const { data: newConcept, error: insertError } = await supabase
+        .from('design_concepts')
+        .insert({
+          project_id: projectId,
+          type: 'logo',
+          title: cleanTitle,
+          description: 'Analyzing uploaded logo...',
+          status: 'selected',
+          vector_data: {
+            strategy_id: selectedStrategyId,
+            strategy_name: currentStrategy?.name || 'Brand Strategy',
+          },
+        })
+        .select()
+        .single();
+
+      if (insertError) throw insertError;
+      setSelectedConcept(newConcept as SavedConcept);
+      await handleLogoUpload(newConcept.id, file);
+    } catch (err: any) {
+      console.error('New logo upload error:', err);
+      toast({ title: 'Upload Failed', description: err.message, variant: 'destructive' });
+      setAnalyzingLogo(false);
+    }
+  };
+
   const handleLogoUpload = async (conceptId: string, file: File) => {
     setUploadingFor(conceptId);
     try {
@@ -747,26 +821,94 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
   if (analysisResult && selectedConcept) {
     const handleSaveAnalysisToConcept = async () => {
       try {
+        // 1. Color Palette: map all colors from analysis with RGB and CMYK
+        const updatedColors = (analysisResult.color_analysis || []).map((c: any) => {
+          const cleanHex = c.hex?.startsWith('#') ? c.hex : `#${c.hex || '000000'}`;
+          return {
+            hex: cleanHex,
+            name: c.name || 'Brand Color',
+            role: c.role || 'Primary',
+            psychology: c.psychology || '',
+            rgb: hexToRgb(cleanHex),
+            cmyk: hexToCmyk(cleanHex),
+          };
+        });
+
+        // 2. Typography: structured font pairing + typography rationale
+        const currentTypo = (selectedConcept.typography as any) || {};
+        const detected = detectGoogleFonts(analysisResult.typography_analysis || '');
+        const updatedTypography = {
+          display: analysisResult.typography?.display || detected.display || currentTypo.display || 'Montserrat',
+          display_weight: analysisResult.typography?.display_weight || currentTypo.display_weight || '700',
+          body: analysisResult.typography?.body || detected.body || currentTypo.body || 'Inter',
+          body_weight: analysisResult.typography?.body_weight || currentTypo.body_weight || '400',
+          tracking: analysisResult.typography?.tracking || currentTypo.tracking || 'Normal (0%)',
+          hierarchy_example: analysisResult.typography?.hierarchy_example || currentTypo.hierarchy_example || `${selectedConcept.title || 'Brand'} — Visual Identity System`,
+          rationale: analysisResult.typography_analysis || currentTypo.rationale || '',
+        };
+
+        // 3. Strategic Rationale & Visual Deconstruction
+        const updatedRationale = analysisResult.strategic_rationale || selectedConcept.rationale;
+        const updatedDeconstruction = analysisResult.deconstruction || selectedConcept.description;
+
+        // 4. Vector Data & Meta attributes
         const currentVectorData = selectedConcept.vector_data || {};
         const updatedVectorData = {
           ...currentVectorData,
-          analysis: analysisResult
+          analysis: analysisResult,
+          logo_analysis: analysisResult,
+          deconstruction: analysisResult.deconstruction || currentVectorData.deconstruction || '',
+          visual_elements: analysisResult.deconstruction || currentVectorData.visual_elements || '',
+          use_cases: analysisResult.use_cases || currentVectorData.use_cases || '',
+          strengths: analysisResult.strengths || currentVectorData.strengths || '',
+          psychological_impact: analysisResult.psychological_impact || currentVectorData.psychological_impact || '',
+          strategic_rationale: analysisResult.strategic_rationale || currentVectorData.strategic_rationale || '',
+          rationale: analysisResult.strategic_rationale || currentVectorData.rationale || '',
+          refinement_suggestions: analysisResult.refinement_suggestions || currentVectorData.refinement_suggestions || '',
+          overall_score: typeof analysisResult.overall_score === 'number' ? analysisResult.overall_score : currentVectorData.overall_score,
+        };
+
+        // 5. Demote any other concepts for this strategy/project to 'draft'
+        await supabase
+          .from('design_concepts')
+          .update({ status: 'draft' })
+          .eq('project_id', projectId)
+          .neq('id', selectedConcept.id);
+
+        // 6. Update the concept with the analysis as the new source of truth and set as preferred
+        const updatePayload = {
+          colors: updatedColors.length > 0 ? updatedColors : selectedConcept.colors,
+          typography: updatedTypography,
+          rationale: updatedRationale,
+          description: updatedDeconstruction,
+          vector_data: updatedVectorData,
+          status: 'selected',
         };
 
         const { error } = await supabase
           .from('design_concepts')
-          .update({ vector_data: updatedVectorData })
+          .update(updatePayload)
           .eq('id', selectedConcept.id);
 
         if (error) throw error;
         
-        // Update local state
-        const updatedConcept = { ...selectedConcept, vector_data: updatedVectorData };
+        // 7. Update local state and return to concept detail view
+        const updatedConcept: SavedConcept = {
+          ...selectedConcept,
+          ...updatePayload,
+        };
         setSelectedConcept(updatedConcept);
-        setSavedConcepts(prev => prev.map(c => c.id === selectedConcept.id ? updatedConcept : c));
+        setSavedConcepts(prev => prev.map(c => c.id === selectedConcept.id ? updatedConcept : { ...c, status: 'draft' }));
+        setAnalysisResult(null); // Immediately return to the updated Concept Detail view!
 
-        toast({ title: 'Analysis Saved', description: 'Logo analysis has been saved to the visual concept.' });
+        await loadConcepts();
+
+        toast({
+          title: 'Preferred Concept Updated',
+          description: 'Logo analysis is now the source of truth for colors, typography, strategic rationale, use cases, strengths, and visual deconstruction.',
+        });
       } catch (error: any) {
+        console.error('Save to concept error:', error);
         toast({ title: 'Save Failed', description: error.message, variant: 'destructive' });
       }
     };
@@ -791,9 +933,10 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
         description: selectedConcept.description,
         rationale: selectedConcept.rationale,
         logo_type: meta.logo_type || 'Unknown',
-        visual_elements: meta.visual_elements || '',
+        visual_elements: meta.deconstruction || meta.visual_elements || '',
         psychological_impact: meta.psychological_impact || '',
-        use_cases: meta.use_cases || ''
+        use_cases: meta.use_cases || '',
+        strengths: meta.strengths || ''
       }],
       palette: colors.map((c: any) => ({
         hex: c.hex,
@@ -804,7 +947,7 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
       typography: selectedConcept.typography as any || {}
     };
     const typo = selectedConcept.typography as any || {};
-    const existingAnalysis = selectedConcept.vector_data?.logo_analysis || null;
+    const existingAnalysis = selectedConcept.vector_data?.analysis || selectedConcept.vector_data?.logo_analysis || null;
 
     return (
       <div className="space-y-4">
@@ -863,11 +1006,23 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
                   <p className="text-sm text-muted-foreground leading-relaxed">{selectedConcept.rationale}</p>
                 </div>
 
-                {/* Visual Elements */}
-                {meta.visual_elements && (
+                {/* Visual Deconstruction */}
+                {(meta.deconstruction || meta.visual_elements) && (
                   <div className="border-t border-border pt-3">
-                    <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-1">Visual Elements</p>
-                    <p className="text-sm text-muted-foreground leading-relaxed">{meta.visual_elements}</p>
+                    <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-1 flex items-center gap-1.5">
+                      <Target className="h-3.5 w-3.5 text-primary" strokeWidth={1.5} /> Visual Deconstruction
+                    </p>
+                    <p className="text-sm text-muted-foreground leading-relaxed">{meta.deconstruction || meta.visual_elements}</p>
+                  </div>
+                )}
+
+                {/* Strengths */}
+                {meta.strengths && (
+                  <div className="border-t border-border pt-3">
+                    <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-1 flex items-center gap-1.5">
+                      <CheckCircle className="h-3.5 w-3.5 text-green-500" strokeWidth={1.5} /> Strengths
+                    </p>
+                    <p className="text-sm text-muted-foreground leading-relaxed">{meta.strengths}</p>
                   </div>
                 )}
 
@@ -891,6 +1046,16 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
                   <div className="border-t border-border pt-3">
                     <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-1">Best Use Cases</p>
                     <p className="text-sm text-muted-foreground leading-relaxed">{meta.use_cases}</p>
+                  </div>
+                )}
+
+                {/* Refinement Suggestions */}
+                {meta.refinement_suggestions && (
+                  <div className="border-t border-border pt-3">
+                    <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-1 flex items-center gap-1.5">
+                      <Lightbulb className="h-3.5 w-3.5 text-amber-500" strokeWidth={1.5} /> Refinement Suggestions
+                    </p>
+                    <p className="text-sm text-muted-foreground leading-relaxed">{meta.refinement_suggestions}</p>
                   </div>
                 )}
 
@@ -1283,6 +1448,15 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
           <div className="lg:col-span-1 space-y-4">
             <Card>
               <CardContent className="p-5 space-y-4">
+                {meta.overall_score && (
+                  <div className="flex items-center justify-between p-3 rounded-md border border-green-500/20 bg-green-500/5">
+                    <div>
+                      <p className="text-[10px] uppercase tracking-widest font-bold text-green-600 dark:text-green-400">Logo Analysis Score</p>
+                      <p className="text-[10px] text-muted-foreground">Source of truth applied</p>
+                    </div>
+                    <p className="text-2xl font-black text-green-600 dark:text-green-400">{meta.overall_score}</p>
+                  </div>
+                )}
                 <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">Generation & Analysis</p>
                 <div className="flex flex-col gap-3">
                   {/* Generate Logo Image */}
@@ -1513,10 +1687,29 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
                 The AI will analyze your brand strategy to create logo concepts, a colour palette, and typography direction.
               </p>
             </div>
-            <Button onClick={generate} className="gap-2">
-              <Sparkles className="h-4 w-4" />
-              Generate Concepts
-            </Button>
+            <div className="flex gap-2 items-center flex-wrap justify-center">
+              <Button onClick={generate} className="gap-2">
+                <Sparkles className="h-4 w-4" />
+                Generate Concepts
+              </Button>
+              <label className="cursor-pointer">
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) handleUploadNewLogo(file);
+                  }}
+                />
+                <Button variant="outline" className="gap-2 pointer-events-none" asChild>
+                  <span>
+                    {analyzingLogo ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                    {analyzingLogo ? 'Analyzing...' : 'Upload Existing Logo'}
+                  </span>
+                </Button>
+              </label>
+            </div>
           </CardContent>
         </Card>
       )}
@@ -1728,6 +1921,35 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
                                <ImagePlus className="h-3 w-3" />
                              )}
                            </Button>
+                           <label className="cursor-pointer ml-0.5" onClick={(e) => e.stopPropagation()}>
+                             <input
+                               type="file"
+                               accept="image/*"
+                               className="hidden"
+                               onChange={(e) => {
+                                 const file = e.target.files?.[0];
+                                 if (file) {
+                                   setSelectedConcept(c);
+                                   handleLogoUpload(c.id, file);
+                                 }
+                               }}
+                             />
+                             <Button
+                               variant="ghost"
+                               size="sm"
+                               className="h-7 px-1.5 shrink-0 pointer-events-none"
+                               title="Upload logo for analysis"
+                               asChild
+                             >
+                               <span>
+                                 {uploadingFor === c.id || (analyzingLogo && selectedConcept?.id === c.id) ? (
+                                   <Loader2 className="h-3 w-3 animate-spin" />
+                                 ) : (
+                                   <Upload className="h-3 w-3" />
+                                 )}
+                               </span>
+                             </Button>
+                           </label>
                          </div>
                       ))}
                     </div>
