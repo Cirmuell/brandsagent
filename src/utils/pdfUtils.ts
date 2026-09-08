@@ -93,7 +93,7 @@ const fetchGoogleFontTtfDataUrl = async (cleanName: string): Promise<string | nu
   return null;
 };
 
-export const registerGoogleFont = async (fontFamily: string) => {
+export const registerGoogleFont = async (fontFamily: string, explicitFontUrl?: string) => {
   if (!fontFamily) return;
   const cleanName = fontFamily.split(',')[0].replace(/['"]/g, '').trim();
 
@@ -103,12 +103,13 @@ export const registerGoogleFont = async (fontFamily: string) => {
 
   let fontDataUrl = null;
   if (typeof window !== 'undefined') {
-    const customFontUrl = localStorage.getItem(`custom_font_${cleanName}`);
+    const customFontUrl = explicitFontUrl || localStorage.getItem(`custom_font_${cleanName}`);
     if (customFontUrl) {
       try {
         console.log(`[react-pdf] Loading custom uploaded font for "${cleanName}" from: ${customFontUrl}`);
         const rawDataUrl = await fetchAsDataUrl(customFontUrl);
         fontDataUrl = buildFontDataUrl(rawDataUrl, 'ttf');
+        localStorage.setItem(`custom_font_${cleanName}`, customFontUrl);
       } catch (e) {
         console.error(`[react-pdf] Failed to fetch custom uploaded font for "${cleanName}":`, e);
       }

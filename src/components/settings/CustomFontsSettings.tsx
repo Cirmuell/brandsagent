@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Upload, Trash2, Type, AlertCircle } from 'lucide-react';
+import { loadFontInBrowser } from '@/utils/fontLoader';
 
 interface CustomFont {
   name: string;
@@ -15,7 +16,7 @@ interface CustomFont {
 }
 
 interface CustomFontsSettingsProps {
-  onSelectFont?: (fontName: string, target: 'display' | 'body') => void;
+  onSelectFont?: (fontName: string, target: 'display' | 'body', fontUrl?: string) => void;
 }
 
 export function CustomFontsSettings({ onSelectFont }: CustomFontsSettingsProps = {}) {
@@ -37,6 +38,9 @@ export function CustomFontsSettings({ onSelectFont }: CustomFontsSettingsProps =
       if (listStr) {
         const list: CustomFont[] = JSON.parse(listStr);
         setFonts(list);
+        list.forEach(f => {
+          if (f.name && f.url) loadFontInBrowser(f.name, f.url);
+        });
       } else {
         setFonts([]);
       }
@@ -131,6 +135,9 @@ export function CustomFontsSettings({ onSelectFont }: CustomFontsSettingsProps =
 
       currentList.push(newFont);
       localStorage.setItem('custom_fonts_list', JSON.stringify(currentList));
+
+      // Register font in browser immediately
+      loadFontInBrowser(cleanFontName, publicUrl);
 
       toast({
         title: 'Font Uploaded Successfully',
@@ -269,7 +276,7 @@ export function CustomFontsSettings({ onSelectFont }: CustomFontsSettingsProps =
                           variant="secondary" 
                           size="sm" 
                           className="h-7 text-[10px] px-2"
-                          onClick={() => onSelectFont(font.name, 'display')}
+                          onClick={() => onSelectFont(font.name, 'display', font.url)}
                         >
                           Set Display
                         </Button>
@@ -277,7 +284,7 @@ export function CustomFontsSettings({ onSelectFont }: CustomFontsSettingsProps =
                           variant="secondary" 
                           size="sm" 
                           className="h-7 text-[10px] px-2"
-                          onClick={() => onSelectFont(font.name, 'body')}
+                          onClick={() => onSelectFont(font.name, 'body', font.url)}
                         >
                           Set Body
                         </Button>

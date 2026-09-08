@@ -432,13 +432,13 @@ export function StyleGuidePdfDoc({ visuals, conceptImages, projectName = 'Brand'
 
         <View style={styles.typoBlock}>
           <Text style={styles.metaLabel}>Display / Headings</Text>
-          <Text style={{ ...styles.typoSpecimen, fontFamily: 'Helvetica' }}>{typography.display}</Text>
+          <Text style={{ ...styles.typoSpecimen, fontFamily: typography.display || 'Helvetica' }}>{typography.display}</Text>
           <Text style={styles.typoSub}>Weight: {typography.display_weight || 'Bold'} • Tracking: {typography.tracking || 'Tight'}</Text>
         </View>
 
         <View style={styles.typoBlock}>
           <Text style={styles.metaLabel}>Body / Reading</Text>
-          <Text style={{ ...styles.typoSpecimen, fontFamily: 'Helvetica', fontSize: '20pt', fontWeight: 'normal' }}>{typography.body}</Text>
+          <Text style={{ ...styles.typoSpecimen, fontFamily: typography.body || 'Helvetica', fontSize: '20pt', fontWeight: 'normal' }}>{typography.body}</Text>
           <Text style={styles.typoSub}>Weight: {typography.body_weight || 'Regular'} • Tracking: Standard</Text>
         </View>
 
@@ -446,8 +446,8 @@ export function StyleGuidePdfDoc({ visuals, conceptImages, projectName = 'Brand'
           <View style={styles.typoBlock}>
             <Text style={styles.metaLabel}>Hierarchy Example</Text>
             <View style={styles.previewBox}>
-              <Text style={styles.previewHeader}>{typography.hierarchy_example}</Text>
-              <Text style={styles.previewBody}>This paragraph demonstrates how the body copy flows beneath the main heading. It shows the balance and contrast between the chosen typefaces, ensuring readability and brand personality alignment across all platforms.</Text>
+              <Text style={{ ...styles.previewHeader, fontFamily: typography.display || 'Helvetica' }}>{typography.hierarchy_example}</Text>
+              <Text style={{ ...styles.previewBody, fontFamily: typography.body || 'Helvetica' }}>This paragraph demonstrates how the body copy flows beneath the main heading. It shows the balance and contrast between the chosen typefaces, ensuring readability and brand personality alignment across all platforms.</Text>
             </View>
           </View>
         ) : null}

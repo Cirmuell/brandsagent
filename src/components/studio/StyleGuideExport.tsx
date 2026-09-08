@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Download, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import type { GeneratedVisuals } from './types';
-import { prefetchImageToDataUrl } from '@/utils/pdfUtils';
+import { prefetchImageToDataUrl, registerGoogleFont } from '@/utils/pdfUtils';
 
 interface StyleGuideExportProps {
   visuals: GeneratedVisuals;
@@ -58,6 +58,17 @@ export function StyleGuideExport({ visuals, conceptImages, projectName = 'Brand'
         }
       });
       await Promise.all(prefetchPromises);
+
+      // Register custom / Google fonts for typography specimens
+      const typo = visuals?.typography as any;
+      if (typo) {
+        const displayFont = typo.display;
+        const bodyFont = typo.body;
+        const displayUrl = typo.display_url || typo.custom_fonts?.[displayFont];
+        const bodyUrl = typo.body_url || typo.custom_fonts?.[bodyFont];
+        if (displayFont) await registerGoogleFont(displayFont, displayUrl);
+        if (bodyFont && bodyFont !== displayFont) await registerGoogleFont(bodyFont, bodyUrl);
+      }
 
       // 3. Render react-pdf document
       const [{ pdf }, { StyleGuidePdfDoc }] = await Promise.all([

@@ -36,6 +36,9 @@ export interface GeneratedVisuals {
     tracking?: string;
     hierarchy_example?: string;
     rationale: string;
+    display_url?: string;
+    body_url?: string;
+    custom_fonts?: Record<string, string>;
   };
 }
 

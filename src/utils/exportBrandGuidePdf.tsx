@@ -20,9 +20,12 @@ export const exportBrandGuidePdf = async (guide: any) => {
   const fontDefaults = TEMPLATE_FONT_DEFAULTS[tpl] || TEMPLATE_FONT_DEFAULTS.editorial;
   const displayFont = guide.visual?.typography?.display || fontDefaults.display;
   const bodyFont = guide.visual?.typography?.body || fontDefaults.body;
+  const typo = guide.visual?.typography as any;
+  const displayUrl = typo?.display_url || typo?.custom_fonts?.[displayFont];
+  const bodyUrl = typo?.body_url || typo?.custom_fonts?.[bodyFont];
 
-  await registerGoogleFont(displayFont);
-  await registerGoogleFont(bodyFont);
+  await registerGoogleFont(displayFont, displayUrl);
+  await registerGoogleFont(bodyFont, bodyUrl);
 
   // Prefetch images to Base64 to bypass CORS in react-pdf
   let resolvedGuide = { ...guide };

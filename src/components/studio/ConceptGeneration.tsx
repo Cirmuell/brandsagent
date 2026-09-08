@@ -14,6 +14,7 @@ import type { GeneratedVisuals, LoadingPhase } from './types';
 import { EmptyState } from '@/components/EmptyState';
 import { NextStepPill } from '@/components/WorkflowBreadcrumb';
 import { CustomFontsSettings } from '@/components/settings/CustomFontsSettings';
+import { loadFontInBrowser } from '@/utils/fontLoader';
 
 interface ConceptGenerationProps {
   projectId: string;
@@ -313,6 +314,14 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
       setSelectedConcept(updatedConcept);
       setIsEditingTypography(false);
       
+      // Load saved fonts into browser immediately
+      if (finalTypography.display) {
+        loadFontInBrowser(finalTypography.display, finalTypography.display_url || finalTypography.custom_fonts?.[finalTypography.display]);
+      }
+      if (finalTypography.body) {
+        loadFontInBrowser(finalTypography.body, finalTypography.body_url || finalTypography.custom_fonts?.[finalTypography.body]);
+      }
+
       // Refresh list to keep everything synced
       await loadConcepts();
       
@@ -785,30 +794,17 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
     setExpandedGroups(prev => ({ ...prev, [key]: !prev[key] }));
   };
 
-  // Dynamically load Google Fonts for the selected concept
+  // Dynamically load custom or Google fonts for the selected concept
   useEffect(() => {
     if (selectedConcept && selectedConcept.typography) {
       const typo = selectedConcept.typography as any;
-      if (typo.display || typo.body) {
-        const link = document.createElement('link');
-        link.rel = 'stylesheet';
-        const displayFont = typo.display ? typo.display.replace(/ /g, '+') : '';
-        const bodyFont = typo.body ? typo.body.replace(/ /g, '+') : '';
-        const displayWeight = typo.display_weight || '800';
-        const bodyWeight = typo.body_weight || '400';
-        
-        let familyStr = `family=${displayFont}:wght@${displayWeight}`;
-        if (bodyFont && bodyFont !== displayFont) {
-          familyStr += `&family=${bodyFont}:wght@${bodyWeight}`;
-        } else if (bodyFont === displayFont && bodyWeight !== displayWeight) {
-          familyStr = `family=${displayFont}:wght@${bodyWeight};${displayWeight}`;
-        }
-        
-        link.href = `https://fonts.googleapis.com/css2?${familyStr}&display=swap`;
-        document.head.appendChild(link);
-        return () => {
-          document.head.removeChild(link);
-        };
+      if (typo.display) {
+        const displayUrl = typo.display_url || typo.custom_fonts?.[typo.display];
+        loadFontInBrowser(typo.display, displayUrl);
+      }
+      if (typo.body) {
+        const bodyUrl = typo.body_url || typo.custom_fonts?.[typo.body];
+        loadFontInBrowser(typo.body, bodyUrl);
       }
     }
   }, [selectedConcept]);
@@ -1271,7 +1267,10 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
                             body_weight: typo.body_weight || '',
                             tracking: typo.tracking || '',
                             hierarchy_example: typo.hierarchy_example || '',
-                            rationale: typo.rationale || ''
+                            rationale: typo.rationale || '',
+                            display_url: typo.display_url || typo.custom_fonts?.[typo.display] || '',
+                            body_url: typo.body_url || typo.custom_fonts?.[typo.body] || '',
+                            custom_fonts: typo.custom_fonts || {},
                           });
                         }}>
                           Edit Typography
@@ -1383,8 +1382,21 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
                         </div>
 
                         <CustomFontsSettings 
-                          onSelectFont={(fontName, target) => {
-                            setEditingTypography((prev: any) => ({ ...prev, [target]: fontName, rationale: '' }));
+                          onSelectFont={(fontName, target, fontUrl) => {
+                            setEditingTypography((prev: any) => ({
+                              ...prev,
+                              [target]: fontName,
+                              [`${target}_url`]: fontUrl || prev?.[`${target}_url`],
+                              custom_fonts: {
+                                ...(prev?.custom_fonts || {}),
+                                ...(fontUrl ? { [fontName]: fontUrl } : {}),
+                              },
+                              rationale: '',
+                            }));
+                            if (fontUrl) {
+                              localStorage.setItem(`custom_font_${fontName}`, fontUrl);
+                              loadFontInBrowser(fontName, fontUrl);
+                            }
                             toast({ title: 'Font Applied', description: `Set "${fontName}" as ${target === 'display' ? 'Display / Headings' : 'Body / Reading'} font.` });
                           }}
                         />

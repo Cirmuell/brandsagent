@@ -9,6 +9,7 @@ import { GuidePdfPages, type BrandGuideContent } from './BrandGuidePDF';
 import { getCustomProviderParams, getFallbackProviderParams } from '@/components/settings/AIProviderSettings';
 import { registerGoogleFont, prefetchImageToDataUrl } from '@/utils/pdfUtils';
 import { exportBrandGuidePdf, TEMPLATE_FONT_DEFAULTS } from '@/utils/exportBrandGuidePdf';
+import { loadFontInBrowser } from '@/utils/fontLoader';
 import { EmptyState } from '@/components/EmptyState';
 import { WorkflowBreadcrumb, NextStepPill } from '@/components/WorkflowBreadcrumb';
 
@@ -172,28 +173,38 @@ export function BrandGuide({ projectId, onNavigate }: BrandGuideProps) {
         try {
           const { data: prefConcept } = await supabase
             .from('design_concepts')
-            .select('image_url, vector_data')
+            .select('image_url, vector_data, typography')
             .eq('project_id', selectedProjectId)
             .eq('type', 'logo')
             .eq('status', 'selected')
             .limit(1)
             .maybeSingle();
 
-          if (prefConcept && loadedContent.visual?.logos?.[0]) {
-            const variants = prefConcept.vector_data?.variants;
-            if (variants && Object.keys(variants).length > 0) {
-              loadedContent = {
-                ...loadedContent,
-                visual: {
-                  ...loadedContent.visual,
-                  logos: [{
-                    ...loadedContent.visual.logos[0],
-                    image_url: prefConcept.image_url || loadedContent.visual.logos[0].image_url,
-                    variants: variants,
-                  }]
-                }
+          if (prefConcept) {
+            let updatedVisual = { ...loadedContent.visual };
+            if (updatedVisual.logos?.[0]) {
+              const variants = prefConcept.vector_data?.variants;
+              if (variants && Object.keys(variants).length > 0) {
+                updatedVisual.logos = [{
+                  ...updatedVisual.logos[0],
+                  image_url: prefConcept.image_url || updatedVisual.logos[0].image_url,
+                  variants: variants,
+                }];
+              }
+            }
+
+            // Sync typography from preferred concept (the source of truth)
+            if (prefConcept.typography && Object.keys(prefConcept.typography).length > 0) {
+              updatedVisual.typography = {
+                ...(updatedVisual.typography || {}),
+                ...(prefConcept.typography as any),
               };
             }
+
+            loadedContent = {
+              ...loadedContent,
+              visual: updatedVisual,
+            };
           }
         } catch (_) {
           // ignore lookup error and fallback to loadedContent
@@ -204,6 +215,20 @@ export function BrandGuide({ projectId, onNavigate }: BrandGuideProps) {
       }
     })();
   }, [selectedProjectId]);
+
+  // Dynamically load custom or Google fonts for the on-screen Brand Guide preview
+  useEffect(() => {
+    if (guide?.visual?.typography) {
+      const typo = guide.visual.typography as any;
+      const display = typo.display;
+      const body = typo.body;
+      const displayUrl = typo.display_url || typo.custom_fonts?.[display];
+      const bodyUrl = typo.body_url || typo.custom_fonts?.[body];
+
+      if (display) loadFontInBrowser(display, displayUrl);
+      if (body) loadFontInBrowser(body, bodyUrl);
+    }
+  }, [guide]);
 
 
   const toggleSection = (id: SectionId) => {
