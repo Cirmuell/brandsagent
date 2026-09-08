@@ -1,6 +1,7 @@
 import React from 'react';
 import { Document, Page, Text, View, Image, StyleSheet, Font } from '@react-pdf/renderer';
 import { isFontRegistered } from '../../utils/pdfUtils';
+import { parseAndSortVariants, chunkVariants } from '../../utils/logoVariants';
 
 export type TemplateId = 'editorial' | 'minimal' | 'magazine' | 'corporate' | 'dark-luxury' | 'startup';
 
@@ -30,7 +31,14 @@ interface BrandGuideContent {
   };
   visual?: {
     logo_overview?: string;
-    logos?: { title?: string; description?: string; rationale?: string; image_url?: string | null }[];
+    logos?: {
+      title?: string;
+      description?: string;
+      rationale?: string;
+      image_url?: string | null;
+      analysis?: any;
+      variants?: Record<string, string> | null;
+    }[];
     palette?: PaletteColor[];
     typography?: { display?: string; body?: string; scale?: string; rationale?: string };
     imagery_style?: string;
@@ -653,6 +661,86 @@ export function BrandGuidePdfDoc({ guide }: { guide: BrandGuideContent }) {
               </View>
             </PageShell>
           ))}
+
+          {/* LOGO VARIANTS */}
+          {(() => {
+            const logo = guide.visual?.logos?.[0];
+            const validVariants = parseAndSortVariants(logo?.variants);
+            if (validVariants.length === 0) return null;
+
+            const variantPages = chunkVariants(validVariants, 6);
+
+            return variantPages.map((pageVariants, pageIdx) => {
+              const totalOnPage = pageVariants.length;
+              const isSmall = totalOnPage <= 3;
+              const cols = isSmall ? totalOnPage : totalOnPage === 4 ? 2 : 3;
+              const rows = chunkVariants(pageVariants, cols);
+
+              return (
+                <PageShell key={`variants-page-${pageIdx}`} bg={cfg.pageBg} ink={cfg.inkOnPage} num={pn()} brand={brand}>
+                  {renderSectionHeader('Logo Variants')}
+                  <View style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+                    {rows.map((row, rIdx) => (
+                      <View
+                        key={`r-${rIdx}`}
+                        style={{
+                          flexDirection: 'row',
+                          gap: '20pt',
+                          marginBottom: rIdx < rows.length - 1 ? '16pt' : 0,
+                          flex: 1,
+                        }}
+                      >
+                        {row.map((v) => (
+                          <View key={v.key} style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+                            <View style={{
+                              flex: 1,
+                              backgroundColor: palette.light !== cfg.pageBg ? palette.light : '#f4f2ee',
+                              borderRadius: '4pt',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              padding: '14pt',
+                              minHeight: isSmall ? '190pt' : '100pt',
+                              maxHeight: isSmall ? '240pt' : '135pt',
+                            }}>
+                              <Image
+                                src={v.url}
+                                style={{ maxWidth: '85%', maxHeight: '85%', objectFit: 'contain' }}
+                              />
+                            </View>
+                            <View style={{ marginTop: '6pt' }}>
+                              <Text style={{
+                                fontFamily: cfg.labelFont,
+                                fontSize: '9pt',
+                                fontWeight: 700,
+                                textTransform: 'uppercase',
+                                letterSpacing: '0.4pt',
+                                color: cfg.inkOnPage,
+                              }}>
+                                {v.label}
+                              </Text>
+                              <Text style={{
+                                fontFamily: cfg.bodyFont,
+                                fontSize: '8pt',
+                                color: cfg.inkOnPage,
+                                opacity: 0.65,
+                                marginTop: '2pt',
+                                lineHeight: 1.25,
+                              }}>
+                                {v.desc}
+                              </Text>
+                            </View>
+                          </View>
+                        ))}
+                        {row.length < cols && Array.from({ length: cols - row.length }).map((_, fIdx) => (
+                          <View key={`filler-${fIdx}`} style={{ flex: 1 }} />
+                        ))}
+                      </View>
+                    ))}
+                  </View>
+                </PageShell>
+              );
+            });
+          })()}
 
           {/* LOGO CONSTRUCTION */}
           <PageShell bg={cfg.pageBg} ink={cfg.inkOnPage} num={pn()} brand={brand}>

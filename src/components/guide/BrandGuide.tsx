@@ -165,7 +165,43 @@ export function BrandGuide({ projectId, onNavigate }: BrandGuideProps) {
         .order('version', { ascending: false })
         .limit(1)
         .maybeSingle();
-      setGuide(data?.content ? (data.content as BrandGuideContent) : null);
+
+      if (data?.content) {
+        let loadedContent = data.content as BrandGuideContent;
+        // Check if preferred concept has fresh variants or image
+        try {
+          const { data: prefConcept } = await supabase
+            .from('design_concepts')
+            .select('image_url, vector_data')
+            .eq('project_id', selectedProjectId)
+            .eq('type', 'logo')
+            .eq('status', 'selected')
+            .limit(1)
+            .maybeSingle();
+
+          if (prefConcept && loadedContent.visual?.logos?.[0]) {
+            const variants = prefConcept.vector_data?.variants;
+            if (variants && Object.keys(variants).length > 0) {
+              loadedContent = {
+                ...loadedContent,
+                visual: {
+                  ...loadedContent.visual,
+                  logos: [{
+                    ...loadedContent.visual.logos[0],
+                    image_url: prefConcept.image_url || loadedContent.visual.logos[0].image_url,
+                    variants: variants,
+                  }]
+                }
+              };
+            }
+          }
+        } catch (_) {
+          // ignore lookup error and fallback to loadedContent
+        }
+        setGuide(loadedContent);
+      } else {
+        setGuide(null);
+      }
     })();
   }, [selectedProjectId]);
 

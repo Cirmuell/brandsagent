@@ -107,6 +107,7 @@ serve(async (req) => {
     }
 
     const analyzedLogo = chosenConcept
+      || allLogos.find((c: any) => c.status === 'selected')
       || allLogos.find((c: any) => c.vector_data?.analysis && c.image_url)
       || allLogos.find((c: any) => c.image_url)
       || null;
@@ -120,17 +121,19 @@ serve(async (req) => {
       variants: analyzedLogo.vector_data?.variants || null,
     }] : [];
 
+    const effectiveConcept = chosenConcept || analyzedLogo;
+
     let palette = [];
-    if (chosenConcept && Array.isArray(chosenConcept.colors) && chosenConcept.colors.length > 0) {
-      palette = chosenConcept.colors;
+    if (effectiveConcept && Array.isArray(effectiveConcept.colors) && effectiveConcept.colors.length > 0) {
+      palette = effectiveConcept.colors;
     } else {
       const latestWithColors = (concepts || []).find((c: any) => Array.isArray(c.colors) && c.colors.length > 0);
       palette = latestWithColors?.colors || [];
     }
 
     let typography = {};
-    if (chosenConcept && chosenConcept.typography && Object.keys(chosenConcept.typography).length > 0) {
-      typography = chosenConcept.typography;
+    if (effectiveConcept && effectiveConcept.typography && Object.keys(effectiveConcept.typography).length > 0) {
+      typography = effectiveConcept.typography;
     } else {
       const latestWithType = (concepts || []).find((c: any) => c.typography && Object.keys(c.typography).length > 0);
       typography = latestWithType?.typography || {};

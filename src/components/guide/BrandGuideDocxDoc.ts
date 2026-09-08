@@ -1,9 +1,10 @@
 import {
   Document, Paragraph, TextRun, Table, TableRow, TableCell,
   WidthType, ImageRun, AlignmentType, PageBreak, BorderStyle,
-  ShadingType, TableBorders, VerticalAlign,
+  ShadingType, ITableBordersOptions, VerticalAlign,
 } from 'docx';
 import { type BrandGuideContent } from './BrandGuidePDF';
+import { parseAndSortVariants } from '@/utils/logoVariants';
 
 // ─── colour helpers ──────────────────────────────────────────────────────────
 
@@ -135,22 +136,22 @@ function divider(color = 'DDDDDD'): Paragraph {
 
 // ─── table helpers ────────────────────────────────────────────────────────────
 
-const NO_BORDERS: TableBorders = {
+const NO_BORDERS: ITableBordersOptions = {
   top:    { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
   bottom: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
   left:   { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
   right:  { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
-  insideH:{ style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
-  insideV:{ style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+  insideHorizontal: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+  insideVertical:   { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
 };
 
-const LIGHT_BORDERS: TableBorders = {
+const LIGHT_BORDERS: ITableBordersOptions = {
   top:    { style: BorderStyle.SINGLE, size: 4, color: 'E5E5E5' },
   bottom: { style: BorderStyle.SINGLE, size: 4, color: 'E5E5E5' },
   left:   { style: BorderStyle.SINGLE, size: 4, color: 'E5E5E5' },
   right:  { style: BorderStyle.SINGLE, size: 4, color: 'E5E5E5' },
-  insideH:{ style: BorderStyle.SINGLE, size: 4, color: 'E5E5E5' },
-  insideV:{ style: BorderStyle.SINGLE, size: 4, color: 'E5E5E5' },
+  insideHorizontal: { style: BorderStyle.SINGLE, size: 4, color: 'E5E5E5' },
+  insideVertical:   { style: BorderStyle.SINGLE, size: 4, color: 'E5E5E5' },
 };
 
 // ─── public helpers ───────────────────────────────────────────────────────────
@@ -178,7 +179,7 @@ export const generateBrandGuideDocx = async (
   const date    = guide.cover?.date      || new Date().toISOString().slice(0, 10);
   const palette = guide.visual?.palette  || [];
 
-  const children: Paragraph[] = [];
+  const children: (Paragraph | Table)[] = [];
 
   // ══════════════════════════════════════════════════════════
   // COVER PAGE
@@ -352,6 +353,14 @@ export const generateBrandGuideDocx = async (
 
     if (logo.description) children.push(bodyPara(logo.description));
     if (logo.rationale)   children.push(bodyPara(`Design Rationale: ${logo.rationale}`, { italic: true, color: '666666' }));
+
+    const validVariants = parseAndSortVariants(logo.variants);
+    if (validVariants.length > 0) {
+      children.push(subHeading('Logo Variants'));
+      validVariants.forEach(v => {
+        children.push(labelValue(v.label, v.desc));
+      });
+    }
 
     if (guide.usage?.logo_clear_space || guide.usage?.logo_min_size) {
       children.push(subHeading('Construction & Layout Rules'));

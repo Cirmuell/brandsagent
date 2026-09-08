@@ -28,11 +28,21 @@ export const exportBrandGuidePdf = async (guide: any) => {
   let resolvedGuide = { ...guide };
   if (guide.visual?.logos) {
     const prefetchPromises = guide.visual.logos.map(async (logo: any) => {
+      const resolvedLogo = { ...logo };
       if (logo.image_url) {
-        const dataUrl = await prefetchImageToDataUrl(logo.image_url);
-        return { ...logo, image_url: dataUrl };
+        resolvedLogo.image_url = await prefetchImageToDataUrl(logo.image_url);
       }
-      return logo;
+      if (logo.variants && typeof logo.variants === 'object') {
+        const variantEntries = Object.entries(logo.variants);
+        const resolvedVariants: Record<string, string> = {};
+        for (const [key, val] of variantEntries) {
+          if (typeof val === 'string' && val.trim().length > 0) {
+            resolvedVariants[key] = await prefetchImageToDataUrl(val);
+          }
+        }
+        resolvedLogo.variants = resolvedVariants;
+      }
+      return resolvedLogo;
     });
     const resolvedLogos = await Promise.all(prefetchPromises);
     resolvedGuide.visual = { ...guide.visual, logos: resolvedLogos };

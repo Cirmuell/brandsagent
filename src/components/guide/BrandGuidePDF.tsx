@@ -1,4 +1,5 @@
 import React from 'react';
+import { parseAndSortVariants, chunkVariants } from '@/utils/logoVariants';
 
 export type TemplateId = 'editorial' | 'minimal' | 'magazine';
 
@@ -463,25 +464,75 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
     );
 
     if (logo.variants && Object.keys(logo.variants).length > 0) {
-      const variantsList = Object.entries(logo.variants);
-      pages.push(
-        <PageShell key="logo-variants" bg={cfg.pageBg} ink={cfg.inkOnPage} num={pn()} brand={brand}>
-          <div style={cfg.sectionHeader('Logo System', accent)}>Logo Variants</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '32px', height: 'calc(100% - 100px)' }}>
-            {variantsList.map(([key, url], i) => (
-              <div key={i} style={{ display: 'flex', flexDirection: 'column' }}>
-                <div style={{
-                  flex: 1, backgroundColor: palette.light !== cfg.pageBg ? palette.light : '#f4f2ee',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '32px'
-                }}>
-                  <img src={url as string} alt={key} crossOrigin="anonymous" style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
-                </div>
-                <p style={{ ...labelStyle, marginTop: '16px', textTransform: 'capitalize' }}>{key} Mark</p>
+      const validVariants = parseAndSortVariants(logo.variants);
+      if (validVariants.length > 0) {
+        const variantPages = chunkVariants(validVariants, 6);
+        variantPages.forEach((pageVariants, pageIdx) => {
+          const totalOnPage = pageVariants.length;
+          const isSmall = totalOnPage <= 3;
+          const cols = isSmall ? totalOnPage : totalOnPage === 4 ? 2 : 3;
+
+          pages.push(
+            <PageShell key={`logo-variants-${pageIdx}`} bg={cfg.pageBg} ink={cfg.inkOnPage} num={pn()} brand={brand}>
+              <div style={cfg.sectionHeader('Logo Variants', accent)}>Logo Variants</div>
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: `repeat(${cols}, 1fr)`,
+                gridAutoRows: isSmall ? '1fr' : 'minmax(0, 1fr)',
+                gap: '24px',
+                height: 'calc(100% - 90px)',
+                boxSizing: 'border-box',
+              }}>
+                {pageVariants.map((v) => (
+                  <div key={v.key} style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+                    <div style={{
+                      flex: 1,
+                      backgroundColor: palette.light !== cfg.pageBg ? palette.light : '#f4f2ee',
+                      borderRadius: '6px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      padding: isSmall ? '32px' : '20px',
+                      overflow: 'hidden',
+                      minHeight: isSmall ? '320px' : '170px',
+                    }}>
+                      <img
+                        src={v.url}
+                        alt={v.label}
+                        crossOrigin="anonymous"
+                        style={{ maxWidth: '85%', maxHeight: '85%', objectFit: 'contain' }}
+                      />
+                    </div>
+                    <div style={{ marginTop: '12px' }}>
+                      <p style={{
+                        fontFamily: cfg.labelFont,
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.08em',
+                        margin: 0,
+                        color: cfg.inkOnPage,
+                      }}>
+                        {v.label}
+                      </p>
+                      <p style={{
+                        fontFamily: cfg.bodyFont,
+                        fontSize: '11px',
+                        color: cfg.inkOnPage,
+                        opacity: 0.65,
+                        margin: '4px 0 0',
+                        lineHeight: 1.4,
+                      }}>
+                        {v.desc}
+                      </p>
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-        </PageShell>
-      );
+            </PageShell>
+          );
+        });
+      }
     }
 
     // Clear space + minimum size
