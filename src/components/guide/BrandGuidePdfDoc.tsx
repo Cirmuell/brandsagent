@@ -1093,25 +1093,35 @@ export function BrandGuidePdfDoc({ guide }: { guide: BrandGuideContent }) {
       ) : null}
 
       {/* 9. BACK COVER */}
-      <Page size="A4" orientation="landscape" style={{ backgroundColor: accent, color: readableOn(accent, palette.darkest, palette.lightest), padding: '96pt 72pt', position: 'relative' }}>
-        <View style={{ flex: 1, justifyContent: 'space-between' }}>
-          <Text style={{ fontSize: '9pt', textTransform: 'uppercase', letterSpacing: '3pt', opacity: 0.7 }}>
-            End of document
-          </Text>
-          <View>
-            <Text style={{ fontFamily: cfg.displayFont, fontSize: '48pt', fontWeight: cfg.displayWeight, lineHeight: 1 }}>
-              {brand}
-            </Text>
-            <Text style={{ fontFamily: cfg.bodyFont, fontSize: '12pt', marginTop: '16pt', opacity: 0.8, maxWidth: '400pt', lineHeight: 1.5 }}>
-              This guide is a living document — review and refresh as the brand evolves.
-            </Text>
-          </View>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', fontSize: '9pt', opacity: 0.7 }}>
-            <Text>v{version} • {date}</Text>
-            <Text>Prepared with BrandsAgent</Text>
-          </View>
-        </View>
-      </Page>
+      {(() => {
+        const backBg = cfg.coverStyle === 'dark-luxury' ? '#0d0d0d'
+          : cfg.coverStyle === 'corporate' ? (cfg.accentColor || '#1e3a6e')
+          : cfg.coverStyle === 'startup' ? '#6c47ff'
+          : accent;
+        const backInk = cfg.coverStyle === 'dark-luxury' ? '#f5ead0'
+          : readableOn(backBg, palette.darkest, palette.lightest);
+        return (
+          <Page size="A4" orientation="landscape" style={{ backgroundColor: backBg, color: backInk, padding: '96pt 72pt', position: 'relative' }}>
+            <View style={{ flex: 1, justifyContent: 'space-between' }}>
+              <Text style={{ fontSize: '9pt', textTransform: 'uppercase', letterSpacing: '3pt', opacity: 0.7 }}>
+                End of document
+              </Text>
+              <View>
+                <Text style={{ fontFamily: cfg.displayFont, fontSize: '48pt', fontWeight: cfg.displayWeight, lineHeight: 1 }}>
+                  {brand}
+                </Text>
+                <Text style={{ fontFamily: cfg.bodyFont, fontSize: '12pt', marginTop: '16pt', opacity: 0.8, maxWidth: '400pt', lineHeight: 1.5 }}>
+                  This guide is a living document — review and refresh as the brand evolves.
+                </Text>
+              </View>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', fontSize: '9pt', opacity: 0.7 }}>
+                <Text>v{version} • {date}</Text>
+                <Text>Prepared with BrandsAgent</Text>
+              </View>
+            </View>
+          </Page>
+        );
+      })()}
     </Document>
   );
 }

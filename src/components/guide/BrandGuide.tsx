@@ -155,117 +155,137 @@ export function BrandGuide({ projectId, onNavigate }: BrandGuideProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Centralized DB-sync helper: guarantees user overrides in Strategy & Visual Identity are the single source of truth
+  const syncBrandGuideWithDatabase = async (
+    rawContent: BrandGuideContent,
+    projectId: string,
+    targetTemplate?: TemplateId
+  ): Promise<BrandGuideContent> => {
+    const content: BrandGuideContent = JSON.parse(JSON.stringify(rawContent || {}));
+
+    try {
+      // 1. Fetch latest Strategy for this brand (source of truth for strategy, cover, and voice)
+      const { data: latestStrategy } = await supabase
+        .from('strategies')
+        .select('*')
+        .eq('project_id', projectId)
+        .order('updated_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (latestStrategy) {
+        content.strategy = {
+          ...(content.strategy || {}),
+          mission: latestStrategy.mission || content.strategy?.mission || '',
+          vision: latestStrategy.vision || content.strategy?.vision || '',
+          values: (Array.isArray(latestStrategy.values) && latestStrategy.values.length > 0)
+            ? latestStrategy.values
+            : (content.strategy?.values || []),
+          audience: latestStrategy.audience || content.strategy?.audience || '',
+          positioning_statement: latestStrategy.positioning_statement || content.strategy?.positioning_statement || '',
+          brand_personality: latestStrategy.brand_personality || content.strategy?.brand_personality || '',
+          brand_promise: latestStrategy.brand_promise || content.strategy?.brand_promise || '',
+          archetype_primary: latestStrategy.archetype_primary || content.strategy?.archetype_primary || '',
+          archetype_secondary: latestStrategy.archetype_secondary || content.strategy?.archetype_secondary || '',
+          tone_of_voice: (Array.isArray(latestStrategy.tone_of_voice) && latestStrategy.tone_of_voice.length > 0)
+            ? latestStrategy.tone_of_voice
+            : (content.strategy?.tone_of_voice || []),
+        };
+
+        if (!content.cover) content.cover = {};
+        content.cover.brand_name = latestStrategy.name || content.cover.brand_name || 'Brand';
+        if (latestStrategy.tagline) content.cover.tagline = latestStrategy.tagline;
+
+        if (!content.voice) content.voice = {};
+        if (latestStrategy.tagline) content.voice.tagline = latestStrategy.tagline;
+        if (latestStrategy.elevator_pitch) content.voice.elevator_pitch = latestStrategy.elevator_pitch;
+      }
+
+      // 2. Fetch preferred concept (source of truth for logos, variants, palette, typography)
+      let { data: prefConcept } = await supabase
+        .from('design_concepts')
+        .select('*')
+        .eq('project_id', projectId)
+        .eq('type', 'logo')
+        .eq('status', 'selected')
+        .order('updated_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (!prefConcept) {
+        const { data: fallbackConcept } = await supabase
+          .from('design_concepts')
+          .select('*')
+          .eq('project_id', projectId)
+          .eq('type', 'logo')
+          .order('updated_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        prefConcept = fallbackConcept;
+      }
+
+      if (prefConcept) {
+        const updatedVisual = { ...(content.visual || {}) };
+
+        // Sync Color Palette
+        if (Array.isArray(prefConcept.colors) && prefConcept.colors.length > 0) {
+          updatedVisual.palette = prefConcept.colors;
+        }
+
+        // Sync Typography
+        if (prefConcept.typography && Object.keys(prefConcept.typography).length > 0) {
+          updatedVisual.typography = {
+            ...(updatedVisual.typography || {}),
+            ...(prefConcept.typography as any),
+          };
+        }
+
+        // Sync Logo Mark & Variants
+        const variants = prefConcept.vector_data?.variants;
+        updatedVisual.logos = [{
+          title: prefConcept.title || updatedVisual.logos?.[0]?.title || 'Primary Mark',
+          description: prefConcept.description || updatedVisual.logos?.[0]?.description || '',
+          rationale: prefConcept.rationale || updatedVisual.logos?.[0]?.rationale || '',
+          image_url: prefConcept.image_url || updatedVisual.logos?.[0]?.image_url || null,
+          variants: (variants && Object.keys(variants).length > 0)
+            ? variants
+            : (updatedVisual.logos?.[0]?.variants || null),
+        }];
+
+        content.visual = updatedVisual;
+      }
+
+      // 3. Sync Template
+      if (targetTemplate) {
+        content.template = targetTemplate;
+      } else if (!content.template) {
+        content.template = 'editorial';
+      }
+    } catch (syncErr) {
+      console.warn('[BrandGuide] Auto-sync with DB strategy/visuals warning:', syncErr);
+    }
+
+    return content;
+  };
+
   // Load latest guide for selected brand and sync with latest DB strategy + visual identity
   useEffect(() => {
     if (!selectedProjectId) return;
     (async () => {
       const { data } = await supabase
         .from('brand_guides')
-        .select('content')
+        .select('id, content')
         .eq('project_id', selectedProjectId)
         .order('version', { ascending: false })
         .limit(1)
         .maybeSingle();
 
       if (data?.content) {
-        let loadedContent = data.content as BrandGuideContent;
-
-        try {
-          // 1. Fetch latest Strategy for this brand (source of truth for strategy, cover, and voice)
-          const { data: latestStrategy } = await supabase
-            .from('strategies')
-            .select('*')
-            .eq('project_id', selectedProjectId)
-            .order('updated_at', { ascending: false })
-            .limit(1)
-            .maybeSingle();
-
-          if (latestStrategy) {
-            loadedContent.strategy = {
-              ...(loadedContent.strategy || {}),
-              mission: latestStrategy.mission || loadedContent.strategy?.mission || '',
-              vision: latestStrategy.vision || loadedContent.strategy?.vision || '',
-              values: (Array.isArray(latestStrategy.values) && latestStrategy.values.length > 0)
-                ? latestStrategy.values
-                : (loadedContent.strategy?.values || []),
-              audience: latestStrategy.audience || loadedContent.strategy?.audience || '',
-              positioning_statement: latestStrategy.positioning_statement || loadedContent.strategy?.positioning_statement || '',
-              brand_personality: latestStrategy.brand_personality || loadedContent.strategy?.brand_personality || '',
-              brand_promise: latestStrategy.brand_promise || loadedContent.strategy?.brand_promise || '',
-              archetype_primary: latestStrategy.archetype_primary || loadedContent.strategy?.archetype_primary || '',
-              archetype_secondary: latestStrategy.archetype_secondary || loadedContent.strategy?.archetype_secondary || '',
-              tone_of_voice: (Array.isArray(latestStrategy.tone_of_voice) && latestStrategy.tone_of_voice.length > 0)
-                ? latestStrategy.tone_of_voice
-                : (loadedContent.strategy?.tone_of_voice || []),
-            };
-
-            if (!loadedContent.cover) loadedContent.cover = {};
-            if (latestStrategy.name) loadedContent.cover.brand_name = latestStrategy.name;
-            if (latestStrategy.tagline) loadedContent.cover.tagline = latestStrategy.tagline;
-
-            if (!loadedContent.voice) loadedContent.voice = {};
-            if (latestStrategy.tagline) loadedContent.voice.tagline = latestStrategy.tagline;
-            if (latestStrategy.elevator_pitch) loadedContent.voice.elevator_pitch = latestStrategy.elevator_pitch;
-          }
-
-          // 2. Fetch preferred concept (source of truth for logos, variants, palette, typography)
-          let { data: prefConcept } = await supabase
-            .from('design_concepts')
-            .select('*')
-            .eq('project_id', selectedProjectId)
-            .eq('type', 'logo')
-            .eq('status', 'selected')
-            .order('updated_at', { ascending: false })
-            .limit(1)
-            .maybeSingle();
-
-          if (!prefConcept) {
-            const { data: fallbackConcept } = await supabase
-              .from('design_concepts')
-              .select('*')
-              .eq('project_id', selectedProjectId)
-              .eq('type', 'logo')
-              .order('updated_at', { ascending: false })
-              .limit(1)
-              .maybeSingle();
-            prefConcept = fallbackConcept;
-          }
-
-          if (prefConcept) {
-            let updatedVisual = { ...(loadedContent.visual || {}) };
-
-            // Sync Color Palette
-            if (Array.isArray(prefConcept.colors) && prefConcept.colors.length > 0) {
-              updatedVisual.palette = prefConcept.colors;
-            }
-
-            // Sync Typography
-            if (prefConcept.typography && Object.keys(prefConcept.typography).length > 0) {
-              updatedVisual.typography = {
-                ...(updatedVisual.typography || {}),
-                ...(prefConcept.typography as any),
-              };
-            }
-
-            // Sync Logo Mark & Variants
-            const variants = prefConcept.vector_data?.variants;
-            updatedVisual.logos = [{
-              title: prefConcept.title || updatedVisual.logos?.[0]?.title || 'Primary Mark',
-              description: prefConcept.description || updatedVisual.logos?.[0]?.description || '',
-              rationale: prefConcept.rationale || updatedVisual.logos?.[0]?.rationale || '',
-              image_url: prefConcept.image_url || updatedVisual.logos?.[0]?.image_url || null,
-              variants: variants && Object.keys(variants).length > 0
-                ? variants
-                : (updatedVisual.logos?.[0]?.variants || null),
-            }];
-
-            loadedContent.visual = updatedVisual;
-          }
-        } catch (syncErr) {
-          console.warn('[BrandGuide] Auto-sync with DB strategy/visuals warning:', syncErr);
+        const synced = await syncBrandGuideWithDatabase(data.content as BrandGuideContent, selectedProjectId, template);
+        if (synced.template && validTemplates.includes(synced.template)) {
+          setTemplate(synced.template);
         }
-
-        setGuide(loadedContent);
+        setGuide(synced);
       } else {
         setGuide(null);
       }
@@ -293,6 +313,33 @@ export function BrandGuide({ projectId, onNavigate }: BrandGuideProps) {
       next.has(id) ? next.delete(id) : next.add(id);
       return next;
     });
+  };
+
+  const handleSelectTemplate = async (newTemplate: TemplateId) => {
+    setTemplate(newTemplate);
+    if (guide) {
+      const updatedGuide = { ...guide, template: newTemplate };
+      setGuide(updatedGuide);
+      if (selectedProjectId) {
+        try {
+          const { data: latest } = await supabase
+            .from('brand_guides')
+            .select('id')
+            .eq('project_id', selectedProjectId)
+            .order('version', { ascending: false })
+            .limit(1)
+            .maybeSingle();
+          if (latest?.id) {
+            await supabase
+              .from('brand_guides')
+              .update({ content: updatedGuide, updated_at: new Date().toISOString() })
+              .eq('id', latest.id);
+          }
+        } catch (err) {
+          console.warn('Could not persist template change:', err);
+        }
+      }
+    }
   };
 
   const handleGenerate = async () => {
@@ -381,7 +428,22 @@ export function BrandGuide({ projectId, onNavigate }: BrandGuideProps) {
         return;
       }
       if (data?.error) throw new Error(data.error);
-      setGuide(data.guide.content);
+
+      // CRITICAL: Overwrite any AI hallucinations/stale data with current DB ground truth
+      const syncedContent = await syncBrandGuideWithDatabase(data.guide.content, selectedProjectId, template);
+      setGuide(syncedContent);
+
+      // Persist the sanitized ground-truth content back to the database record
+      if (data.guide?.id) {
+        await supabase
+          .from('brand_guides')
+          .update({
+            content: syncedContent,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', data.guide.id);
+      }
+
       toast({ title: 'Brand Guide Generated', description: 'Your guide is ready.' });
     } catch (e: any) {
       console.error(e);
@@ -396,7 +458,7 @@ export function BrandGuide({ projectId, onNavigate }: BrandGuideProps) {
     if (!guide) return;
     setExporting(true);
     try {
-      await exportBrandGuidePdf(guide);
+      await exportBrandGuidePdf({ ...guide, template });
       toast({ title: 'PDF Exported', description: 'PDF downloaded successfully.' });
     } catch (e: any) {
       console.error('PDF export error:', e);
@@ -492,7 +554,7 @@ export function BrandGuide({ projectId, onNavigate }: BrandGuideProps) {
                 <button
                   type="button"
                   key={t.id}
-                  onClick={() => setTemplate(t.id)}
+                  onClick={() => handleSelectTemplate(t.id)}
                   className={`text-left border p-3 transition-colors relative ${active ? 'border-foreground bg-foreground text-background' : 'border-border hover:border-foreground/40'}`}
                 >
                   {t.badge && (

@@ -1,7 +1,7 @@
 import React from 'react';
 import { parseAndSortVariants, chunkVariants } from '@/utils/logoVariants';
 
-export type TemplateId = 'editorial' | 'minimal' | 'magazine';
+export type TemplateId = 'editorial' | 'minimal' | 'magazine' | 'corporate' | 'dark-luxury' | 'startup';
 
 export interface PaletteColor {
   name?: string;
@@ -134,9 +134,10 @@ interface TplConfig {
   displayWeight: number;
   letterTight: string;
   ruleWeight: number;
-  coverStyle: 'fullbleed' | 'minimal' | 'editorial';
+  coverStyle: 'fullbleed' | 'minimal' | 'editorial' | 'corporate' | 'dark-luxury' | 'startup';
   sectionHeader: (label: string, accent: string) => React.CSSProperties;
   showAccentStripe: boolean;
+  accentColor?: string;
 }
 
 function tplConfig(tpl: TemplateId, brandTypography?: { display?: string; body?: string }, palette?: ResolvedPalette): TplConfig {
@@ -144,9 +145,15 @@ function tplConfig(tpl: TemplateId, brandTypography?: { display?: string; body?:
     ? `${brandTypography.display}, Georgia, 'Times New Roman', serif`
     : tpl === 'editorial' ? "'Playfair Display', Georgia, serif"
     : tpl === 'magazine' ? "'Archivo Black', Impact, 'Helvetica Neue', sans-serif"
+    : tpl === 'corporate' ? "'Merriweather', Georgia, serif"
+    : tpl === 'dark-luxury' ? "'Cormorant Garamond', Georgia, serif"
+    : tpl === 'startup' ? "'Space Grotesk', 'Helvetica Neue', sans-serif"
     : "'Helvetica Neue', Helvetica, Arial, sans-serif";
   const body = brandTypography?.body
     ? `${brandTypography.body}, 'Helvetica Neue', Arial, sans-serif`
+    : tpl === 'corporate' ? "'Source Sans Pro', 'Helvetica Neue', sans-serif"
+    : tpl === 'dark-luxury' ? "'Montserrat', 'Helvetica Neue', sans-serif"
+    : tpl === 'startup' ? "'Inter', 'Helvetica Neue', sans-serif"
     : "'Helvetica Neue', Helvetica, Arial, sans-serif";
 
   const lightColor = palette?.lightest || '#ffffff';
@@ -188,6 +195,66 @@ function tplConfig(tpl: TemplateId, brandTypography?: { display?: string; body?:
         color: readableOn(accent, darkColor, lightColor), backgroundColor: accent, fontWeight: 900,
         padding: '14px 20px', marginBottom: '32px',
         display: 'inline-block',
+      }),
+    };
+  }
+  if (tpl === 'corporate') {
+    return {
+      pageBg: '#f8f9fb',
+      inkOnPage: '#1a2235',
+      displayFont: display,
+      bodyFont: body,
+      labelFont: body,
+      displayWeight: 700,
+      letterTight: '-0.01em',
+      ruleWeight: 2,
+      coverStyle: 'corporate',
+      showAccentStripe: true,
+      accentColor: '#1e3a6e',
+      sectionHeader: (label, accent) => ({
+        fontSize: '11px', letterSpacing: '0.28em', textTransform: 'uppercase',
+        color: '#1e3a6e', fontWeight: 700, borderLeft: '3px solid #1e3a6e',
+        paddingLeft: '10px', marginBottom: '32px',
+      }),
+    };
+  }
+  if (tpl === 'dark-luxury') {
+    return {
+      pageBg: '#0d0d0d',
+      inkOnPage: '#f5ead0',
+      displayFont: display,
+      bodyFont: body,
+      labelFont: body,
+      displayWeight: 300,
+      letterTight: '0.04em',
+      ruleWeight: 1,
+      coverStyle: 'dark-luxury',
+      showAccentStripe: false,
+      accentColor: '#c9a84c',
+      sectionHeader: (label, accent) => ({
+        fontSize: '10px', letterSpacing: '0.45em', textTransform: 'uppercase',
+        color: '#c9a84c', fontWeight: 400, borderBottom: '1px solid #c9a84c55',
+        paddingBottom: '10px', marginBottom: '32px',
+      }),
+    };
+  }
+  if (tpl === 'startup') {
+    return {
+      pageBg: '#ffffff',
+      inkOnPage: '#0f0f0f',
+      displayFont: display,
+      bodyFont: body,
+      labelFont: body,
+      displayWeight: 800,
+      letterTight: '-0.03em',
+      ruleWeight: 3,
+      coverStyle: 'startup',
+      showAccentStripe: false,
+      accentColor: '#6c47ff',
+      sectionHeader: (label, accent) => ({
+        fontSize: '11px', letterSpacing: '0.22em', textTransform: 'uppercase',
+        color: '#6c47ff', fontWeight: 800, backgroundColor: '#6c47ff15',
+        padding: '6px 12px', display: 'inline-block', marginBottom: '32px',
       }),
     };
   }
@@ -324,6 +391,108 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
           <div style={{ borderTop: `1px solid ${accent}33`, paddingTop: '20px', display: 'flex', gap: '48px' }}>
             <div><p style={labelStyle}>Version</p><p style={{ ...bodyStyle, fontSize: '13px', fontWeight: 600 }}>{version}</p></div>
             <div><p style={labelStyle}>Document</p><p style={{ ...bodyStyle, fontSize: '13px', fontWeight: 600 }}>Brand Identity</p></div>
+          </div>
+        </div>
+      </PageShell>
+    );
+  } else if (cfg.coverStyle === 'corporate') {
+    pages.push(
+      <PageShell key="cover" bg={cfg.pageBg} ink={cfg.inkOnPage} num={pn()} brand={brand} fullBleed>
+        <div style={{ position: 'relative', height: '100%', display: 'flex', backgroundColor: cfg.pageBg, color: cfg.inkOnPage }}>
+          <div style={{ position: 'absolute', top: 0, left: 0, width: '16px', bottom: 0, backgroundColor: cfg.accentColor || '#1e3a6e' }} />
+          <div style={{ display: 'flex', flex: 1, padding: '72px 80px 72px 100px' }}>
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+              <div>
+                <p style={{ fontSize: '11px', letterSpacing: '0.3em', textTransform: 'uppercase', color: cfg.accentColor || '#1e3a6e', fontWeight: 700, margin: '0 0 40px' }}>
+                  Brand Identity Guidelines
+                </p>
+                <h1 style={{ fontFamily: cfg.displayFont, fontSize: '64px', fontWeight: cfg.displayWeight, lineHeight: 1.0, color: cfg.inkOnPage, margin: 0 }}>
+                  {brand}
+                </h1>
+                {tagline && (
+                  <p style={{ fontFamily: cfg.bodyFont, fontSize: '16px', margin: '24px 0 0', color: cfg.inkOnPage, opacity: 0.65, lineHeight: 1.5, maxWidth: '520px' }}>
+                    {tagline}
+                  </p>
+                )}
+              </div>
+              <div style={{ borderTop: `1px solid ${cfg.accentColor || '#1e3a6e'}44`, paddingTop: '24px', display: 'flex', gap: '48px' }}>
+                <div>
+                  <p style={{ fontSize: '9px', letterSpacing: '0.2em', textTransform: 'uppercase', opacity: 0.5, margin: '0 0 6px' }}>Version</p>
+                  <p style={{ fontFamily: cfg.bodyFont, fontSize: '14px', fontWeight: 700, color: cfg.accentColor || '#1e3a6e', margin: 0 }}>{version}</p>
+                </div>
+                <div>
+                  <p style={{ fontSize: '9px', letterSpacing: '0.2em', textTransform: 'uppercase', opacity: 0.5, margin: '0 0 6px' }}>Issued</p>
+                  <p style={{ fontFamily: cfg.bodyFont, fontSize: '14px', fontWeight: 700, margin: 0 }}>{date}</p>
+                </div>
+                <div>
+                  <p style={{ fontSize: '9px', letterSpacing: '0.2em', textTransform: 'uppercase', opacity: 0.5, margin: '0 0 6px' }}>Prepared by</p>
+                  <p style={{ fontFamily: cfg.bodyFont, fontSize: '14px', fontWeight: 700, margin: 0 }}>BrandsAgent</p>
+                </div>
+              </div>
+            </div>
+            <div style={{ width: '180px', backgroundColor: `${cfg.accentColor || '#1e3a6e'}12`, marginLeft: '48px', padding: '36px', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center' }}>
+              <div style={{ width: '64px', height: '64px', backgroundColor: cfg.accentColor || '#1e3a6e', marginBottom: '24px' }} />
+              <p style={{ fontSize: '10px', letterSpacing: '0.2em', textTransform: 'uppercase', textAlign: 'center', color: cfg.accentColor || '#1e3a6e', fontWeight: 700, opacity: 0.7, margin: 0 }}>Confidential</p>
+            </div>
+          </div>
+        </div>
+      </PageShell>
+    );
+  } else if (cfg.coverStyle === 'dark-luxury') {
+    pages.push(
+      <PageShell key="cover" bg="#0d0d0d" ink="#f5ead0" num={pn()} brand={brand} fullBleed>
+        <div style={{ position: 'relative', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '96px 128px', backgroundColor: '#0d0d0d', color: '#f5ead0' }}>
+          <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '2px', backgroundColor: '#c9a84c' }} />
+          <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: '2px', backgroundColor: '#c9a84c' }} />
+          <div>
+            <p style={{ fontSize: '11px', letterSpacing: '0.5em', textTransform: 'uppercase', color: '#c9a84c', margin: '0 0 48px', opacity: 0.9 }}>
+              Brand Identity System
+            </p>
+            <h1 style={{ fontFamily: cfg.displayFont, fontSize: '72px', fontWeight: cfg.displayWeight, letterSpacing: '0.05em', color: '#f5ead0', lineHeight: 1.1, margin: 0 }}>
+              {brand}
+            </h1>
+            {tagline && (
+              <p style={{ fontFamily: cfg.bodyFont, fontSize: '16px', margin: '32px 0 0', color: '#f5ead0', opacity: 0.6, letterSpacing: '0.04em', lineHeight: 1.6, maxWidth: '580px' }}>
+                {tagline}
+              </p>
+            )}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '24px', marginTop: '64px' }}>
+              <div style={{ height: '1px', width: '48px', backgroundColor: '#c9a84c' }} />
+              <p style={{ fontSize: '10px', letterSpacing: '0.3em', textTransform: 'uppercase', color: '#c9a84c', opacity: 0.75, margin: 0 }}>
+                v{version} · {date}
+              </p>
+            </div>
+          </div>
+        </div>
+      </PageShell>
+    );
+  } else if (cfg.coverStyle === 'startup') {
+    pages.push(
+      <PageShell key="cover" bg="#ffffff" ink="#0f0f0f" num={pn()} brand={brand} fullBleed>
+        <div style={{ position: 'relative', height: '100%', overflow: 'hidden', backgroundColor: '#ffffff', color: '#0f0f0f', display: 'flex' }}>
+          <div style={{ position: 'absolute', top: 0, right: 0, width: '320px', bottom: 0, backgroundColor: '#6c47ff' }} />
+          <div style={{ position: 'absolute', top: '60px', right: '60px', width: '120px', height: '120px', borderRadius: '50%', backgroundColor: '#8b6cff', opacity: 0.4 }} />
+          <div style={{ position: 'absolute', bottom: '50px', right: '240px', width: '60px', height: '60px', borderRadius: '50%', backgroundColor: '#6c47ff', opacity: 0.15 }} />
+          <div style={{ flex: 1, padding: '80px 96px', display: 'flex', flexDirection: 'column', justifyContent: 'center', maxWidth: '720px', position: 'relative', zIndex: 1 }}>
+            <p style={{ fontSize: '11px', letterSpacing: '0.3em', textTransform: 'uppercase', color: '#6c47ff', fontWeight: 700, margin: '0 0 32px' }}>
+              Brand Guidelines
+            </p>
+            <h1 style={{ fontFamily: cfg.displayFont, fontSize: '72px', fontWeight: cfg.displayWeight, color: '#0f0f0f', lineHeight: 0.95, margin: 0 }}>
+              {brand}
+            </h1>
+            {tagline && (
+              <p style={{ fontFamily: cfg.bodyFont, fontSize: '16px', margin: '24px 0 0', color: '#444', lineHeight: 1.55, maxWidth: '460px' }}>
+                {tagline}
+              </p>
+            )}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '24px', marginTop: '56px' }}>
+              <div style={{ padding: '8px 18px', backgroundColor: '#6c47ff' }}>
+                <p style={{ fontSize: '11px', color: '#fff', fontWeight: 700, margin: 0 }}>v{version}</p>
+              </div>
+              <div style={{ padding: '8px 0', borderBottom: '2px solid #6c47ff' }}>
+                <p style={{ fontSize: '11px', color: '#0f0f0f', fontWeight: 600, margin: 0 }}>{date}</p>
+              </div>
+            </div>
           </div>
         </div>
       </PageShell>
@@ -916,8 +1085,15 @@ export function GuidePdfPages({ guide }: { guide: BrandGuideContent }) {
   }
 
   /* ============ BACK COVER ============ */
+  const backBg = cfg.coverStyle === 'dark-luxury' ? '#0d0d0d'
+    : cfg.coverStyle === 'corporate' ? (cfg.accentColor || '#1e3a6e')
+    : cfg.coverStyle === 'startup' ? '#6c47ff'
+    : accent;
+  const backInk = cfg.coverStyle === 'dark-luxury' ? '#f5ead0'
+    : readableOn(backBg, palette.darkest, palette.lightest);
+
   pages.push(
-    <PageShell key="back" bg={accent} ink={readableOn(accent, palette.darkest, palette.lightest)} num={pn()} brand={brand} fullBleed>
+    <PageShell key="back" bg={backBg} ink={backInk} num={pn()} brand={brand} fullBleed>
       <div style={{ padding: '96px 72px', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
         <p style={{ fontSize: '10px', letterSpacing: '0.4em', textTransform: 'uppercase', fontWeight: 700, margin: 0, opacity: 0.7 }}>End of document</p>
         <div>
