@@ -5,10 +5,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
-import { FileText, Plus, Trash2, Loader2, Download } from 'lucide-react';
+import { FileText, Plus, Trash2, Loader2, Download, FileType2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { registerGoogleFont, lookupCustomFontUrl, prefetchImageToDataUrl } from '@/utils/pdfUtils';
 import type { ProposalContent, ProposalBrand } from './ProposalPdfDoc';
+import { generateProposalDocx } from './ProposalWordDoc';
 
 interface ProposalGeneratorProps {
   brandName: string;
@@ -50,7 +51,7 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 
 export function ProposalGenerator({ brandName, palette, typography, logoUrl }: ProposalGeneratorProps) {
   const [open, setOpen] = useState(false);
-  const [exporting, setExporting] = useState(false);
+  const [exporting, setExporting] = useState<'pdf' | 'word' | null>(null);
   const { toast } = useToast();
 
   const today = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' });
@@ -104,8 +105,8 @@ export function ProposalGenerator({ brandName, palette, typography, logoUrl }: P
     return sum + (parseFloat(String(item.amount).replace(/[^0-9.-]/g, '')) || 0);
   }, 0);
 
-  const handleExport = async () => {
-    setExporting(true);
+  const handlePdfExport = async () => {
+    setExporting('pdf');
     try {
       // Register brand fonts
       const typo = typography as any;
@@ -159,15 +160,42 @@ export function ProposalGenerator({ brandName, palette, typography, logoUrl }: P
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
 
-      toast({ title: '✓ Proposal Exported', description: `${fileName} downloaded successfully.` });
+      toast({ title: '✓ PDF Exported', description: `${fileName} downloaded successfully.` });
       setOpen(false);
     } catch (err: any) {
-      console.error('[ProposalGenerator] Export error:', err);
+      console.error('[ProposalGenerator] PDF export error:', err);
       toast({ title: 'Export Failed', description: err?.message || 'Unknown error occurred.', variant: 'destructive' });
     } finally {
-      setExporting(false);
+      setExporting(null);
     }
   };
+
+  const handleWordExport = async () => {
+    setExporting('word');
+    try {
+      const { Packer } = await import('docx');
+      const brand: ProposalBrand = { brandName, palette, typography: typography as any };
+      const doc = generateProposalDocx(content, brand);
+      const blob = await Packer.toBlob(doc);
+      const fileName = `${brandName.replace(/\s+/g, '-').toLowerCase()}-proposal.docx`;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast({ title: '✓ Word Exported', description: `${fileName} downloaded successfully.` });
+      setOpen(false);
+    } catch (err: any) {
+      console.error('[ProposalGenerator] Word export error:', err);
+      toast({ title: 'Export Failed', description: err?.message || 'Unknown error occurred.', variant: 'destructive' });
+    } finally {
+      setExporting(null);
+    }
+  };
+
 
   const primaryColor = palette.find(c => /primary/i.test(c.role || ''))?.hex || palette[0]?.hex || '#1a1a2e';
 
@@ -488,18 +516,30 @@ export function ProposalGenerator({ brandName, palette, typography, logoUrl }: P
 
             {/* Actions */}
             <div className="flex gap-2">
-              <Button variant="outline" size="sm" onClick={() => setOpen(false)}>
+              <Button variant="outline" size="sm" onClick={() => setOpen(false)} disabled={!!exporting}>
                 Cancel
               </Button>
               <Button
+                variant="outline"
                 size="sm"
-                onClick={handleExport}
-                disabled={exporting}
-                className="gap-1.5 min-w-[140px]"
+                onClick={handleWordExport}
+                disabled={!!exporting}
+                className="gap-1.5 min-w-[130px]"
               >
-                {exporting
-                  ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Generating PDF…</>
-                  : <><Download className="h-3.5 w-3.5" /> Export Proposal</>
+                {exporting === 'word'
+                  ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Generating…</>
+                  : <><FileType2 className="h-3.5 w-3.5" /> Export Word</>
+                }
+              </Button>
+              <Button
+                size="sm"
+                onClick={handlePdfExport}
+                disabled={!!exporting}
+                className="gap-1.5 min-w-[120px]"
+              >
+                {exporting === 'pdf'
+                  ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Generating…</>
+                  : <><Download className="h-3.5 w-3.5" /> Export PDF</>
                 }
               </Button>
             </div>
