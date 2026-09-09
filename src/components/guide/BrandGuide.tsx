@@ -12,6 +12,7 @@ import { exportBrandGuidePdf, TEMPLATE_FONT_DEFAULTS } from '@/utils/exportBrand
 import { loadFontInBrowser } from '@/utils/fontLoader';
 import { EmptyState } from '@/components/EmptyState';
 import { WorkflowBreadcrumb, NextStepPill } from '@/components/WorkflowBreadcrumb';
+import { buildColorUsageRules, buildTypographyRules } from '@/utils/brandGuideUsageRules';
 
 
 interface BrandGuideProps {
@@ -253,9 +254,28 @@ export function BrandGuide({ projectId, onNavigate }: BrandGuideProps) {
         }];
 
         content.visual = updatedVisual;
+
+        // 3. Sync Usage Guidelines (Color Application & Typography Usage Rules)
+        const currentColors = updatedVisual.palette || [];
+        const currentTypo = updatedVisual.typography || {};
+        const colorUsage = buildColorUsageRules(currentColors);
+        const typographyRules = buildTypographyRules(currentTypo);
+
+        const currentUsage = content.usage || {};
+        content.usage = {
+          ...currentUsage,
+          color_usage_rules: (prefConcept.vector_data as any)?.color_usage_rules || colorUsage.rules,
+          color_dos: Array.isArray((prefConcept.vector_data as any)?.color_dos) && (prefConcept.vector_data as any).color_dos.length > 0
+            ? (prefConcept.vector_data as any).color_dos
+            : colorUsage.dos,
+          color_donts: Array.isArray((prefConcept.vector_data as any)?.color_donts) && (prefConcept.vector_data as any).color_donts.length > 0
+            ? (prefConcept.vector_data as any).color_donts
+            : colorUsage.donts,
+          typography_rules: (prefConcept.vector_data as any)?.typography_rules || typographyRules,
+        };
       }
 
-      // 3. Sync Template
+      // 4. Sync Template
       if (targetTemplate) {
         content.template = targetTemplate;
       } else if (!content.template) {
@@ -286,6 +306,17 @@ export function BrandGuide({ projectId, onNavigate }: BrandGuideProps) {
           setTemplate(synced.template);
         }
         setGuide(synced);
+
+        // Automatically persist synced ground truth back to DB if changes were detected
+        if (data.id && JSON.stringify(synced) !== JSON.stringify(data.content)) {
+          await supabase
+            .from('brand_guides')
+            .update({
+              content: synced as unknown as any,
+              updated_at: new Date().toISOString(),
+            })
+            .eq('id', data.id);
+        }
       } else {
         setGuide(null);
       }

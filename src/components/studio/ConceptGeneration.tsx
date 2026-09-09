@@ -15,6 +15,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { NextStepPill } from '@/components/WorkflowBreadcrumb';
 import { CustomFontsSettings } from '@/components/settings/CustomFontsSettings';
 import { loadFontInBrowser } from '@/utils/fontLoader';
+import { syncBrandGuideUsageInDb } from '@/utils/brandGuideUsageRules';
 
 interface ConceptGenerationProps {
   projectId: string;
@@ -264,6 +265,9 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
       
       // Refresh list to keep everything synced
       await loadConcepts();
+
+      // Synchronize brand guide's palette and color application usage rules
+      await syncBrandGuideUsageInDb(supabase, projectId, editingColors);
       
       toast({ title: 'Palette Saved', description: 'The color palette has been updated as preferred.' });
     } catch (e: any) {
@@ -342,6 +346,9 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
 
       // Refresh list to keep everything synced
       await loadConcepts();
+
+      // Synchronize brand guide's typography and typography usage rules
+      await syncBrandGuideUsageInDb(supabase, projectId, undefined, finalTypography);
       
       toast({ title: 'Typography Saved', description: 'The typography direction has been updated.' });
     } catch (e: any) {
@@ -663,6 +670,9 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
       // Update selected detail view if open
       const { data: updated } = await supabase.from('design_concepts').select('*').eq('id', conceptId).maybeSingle();
       if (updated) setSelectedConcept(updated as SavedConcept);
+
+      // Synchronize brand guide with newly preferred concept's palette, typography, and usage rules
+      await syncBrandGuideUsageInDb(supabase, projectId, concept.colors, concept.typography);
     } catch (err: any) {
       console.error(err);
       toast({ title: 'Selection Failed', description: err.message, variant: 'destructive' });
@@ -916,6 +926,9 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
         setAnalysisResult(null); // Immediately return to the updated Concept Detail view!
 
         await loadConcepts();
+
+        // Synchronize brand guide with newly analyzed concept's palette, typography, and usage rules
+        await syncBrandGuideUsageInDb(supabase, projectId, updatedColors, updatedTypography);
 
         toast({
           title: 'Preferred Concept Updated',

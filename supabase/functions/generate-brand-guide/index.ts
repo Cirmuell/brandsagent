@@ -391,6 +391,55 @@ Generate the Brand Style Guide JSON now. Sections requested: ${sectionList}. Tem
       }
     }
 
+    // 5. Enforce Usage rules from DB selected concept
+    if (content.usage) {
+      if (palette && palette.length > 0) {
+        const safe = palette.filter((c: any) => c && (c.hex || c.name));
+        const primary = safe.find((c: any) => /primary/i.test(c.role || '')) || safe[0];
+        const secondary = safe.find((c: any) => /secondary/i.test(c.role || '')) || safe.find((c: any) => c !== primary);
+        const accent = safe.find((c: any) => /accent/i.test(c.role || '')) || safe.find((c: any) => c !== primary && c !== secondary);
+        const neutral = safe.find((c: any) => /neutral|background|light/i.test(c.role || '')) || safe.find((c: any) => c !== primary && c !== secondary && c !== accent);
+
+        const primaryLabel = primary ? `${primary.name || 'Primary'} (${primary.hex || ''})`.trim() : 'Primary Color';
+        const secondaryLabel = secondary ? `${secondary.name || 'Secondary'} (${secondary.hex || ''})`.trim() : null;
+        const accentLabel = accent ? `${accent.name || 'Accent'} (${accent.hex || ''})`.trim() : null;
+        const neutralLabel = neutral ? `${neutral.name || 'Background'} (${neutral.hex || ''})`.trim() : null;
+
+        let ruleText = `Apply colors according to the 60-30-10 hierarchy rule to establish visual order. ${primaryLabel} serves as the dominant anchor tone, applied across 60% of brand touchpoints including signature logos, hero containers, and structural elements.`;
+        if (secondaryLabel) ruleText += ` ${secondaryLabel} provides complementary structure and secondary emphasis for approximately 30% of layouts.`;
+        if (accentLabel) ruleText += ` ${accentLabel} is reserved strictly for high-priority calls-to-action, interactive highlights, and focal moments (maximum 10% of surface area).`;
+        if (neutralLabel) ruleText += ` Maintain ample breathing room and accessible reading contrast against ${neutralLabel}.`;
+
+        content.usage.color_usage_rules = (effectiveConcept?.vector_data as any)?.color_usage_rules || ruleText;
+        content.usage.color_dos = [
+          `Anchor brand presence by using ${primaryLabel} across approximately 60% of visual touchpoints.`,
+          ...(accentLabel ? [`Reserve ${accentLabel} exclusively for key focal points, interactive states, and primary actions.`] : []),
+          `Ensure all text-to-background pairings strictly meet WCAG AA contrast standards (minimum 4.5:1 ratio).`,
+          `Maintain consistent HEX and RGB definitions across both digital user interfaces and physical marketing collateral.`,
+          `Pair dominant colors with generous white space to preserve brand clarity and legibility.`,
+        ];
+        content.usage.color_donts = [
+          `Do not alter HEX values, apply unapproved transparency, or generate uncalibrated gradients of ${primaryLabel}.`,
+          ...(accentLabel ? [`Never use ${accentLabel} as a dominant background wash or across large container surfaces.`] : []),
+          `Do not introduce unauthorized secondary hues outside the established brand palette.`,
+          `Never place low-contrast body copy or subtitles over tinted backgrounds.`,
+          `Do not invert the established hierarchy by letting secondary or accent colors overpower primary brand surfaces.`,
+        ];
+      }
+
+      if (typography && Object.keys(typography).length > 0) {
+        const display = (typography as any).display || 'Display Face';
+        const body = (typography as any).body || 'Body Face';
+        const displayWeight = (typography as any).display_weight || '700';
+        const bodyWeight = (typography as any).body_weight || '400';
+        const tracking = (typography as any).tracking ? ` with ${(typography as any).tracking}` : '';
+        const rationale = (typography as any).rationale ? ` ${(typography as any).rationale.trim()}` : '';
+
+        content.usage.typography_rules = (effectiveConcept?.vector_data as any)?.typography_rules ||
+          `Use ${display} (weight: ${displayWeight})${tracking} exclusively for high-impact display headlines, hero banners, and key marketing statements. Pair with ${body} (weight: ${bodyWeight}) for continuous body copy, captions, and user interface elements to ensure maximum legibility and clear hierarchical contrast across all viewport sizes and print materials. Maintain a minimum 1.4x line-height ratio for body reading text and avoid using unauthorized typeface weights or unapproved font substitutions.${rationale}`;
+      }
+    }
+
     // Enforce only requested sections
     const allowed = new Set(['cover', 'template', 'style_dna', ...sections]);
     for (const k of Object.keys(content)) {
