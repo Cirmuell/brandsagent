@@ -1,6 +1,7 @@
 import React from 'react';
 import { Document, Page, Text, View, Image, StyleSheet } from '@react-pdf/renderer';
 import type { GeneratedVisuals } from './types';
+import { resolvePdfFont } from '@/utils/pdfUtils';
 
 interface StyleGuidePdfDocProps {
   visuals: GeneratedVisuals;
@@ -16,6 +17,8 @@ interface StyleGuidePdfDocProps {
 export function StyleGuidePdfDoc({ visuals, conceptImages, projectName = 'Brand', colors }: StyleGuidePdfDocProps) {
   const concepts = Array.isArray(visuals?.concepts) ? visuals.concepts : [];
   const typography = visuals?.typography || { display: 'Helvetica', body: 'Helvetica', display_weight: '800', body_weight: '400', tracking: 'Tight', hierarchy_example: '', rationale: '' };
+  const displayFamily = resolvePdfFont(typography.display);
+  const bodyFamily = resolvePdfFont(typography.body);
 
   const styles = StyleSheet.create({
     page: {
@@ -432,13 +435,13 @@ export function StyleGuidePdfDoc({ visuals, conceptImages, projectName = 'Brand'
 
         <View style={styles.typoBlock}>
           <Text style={styles.metaLabel}>Display / Headings</Text>
-          <Text style={{ ...styles.typoSpecimen, fontFamily: typography.display || 'Helvetica' }}>{typography.display}</Text>
+          <Text style={{ ...styles.typoSpecimen, fontFamily: displayFamily }}>{typography.display}</Text>
           <Text style={styles.typoSub}>Weight: {typography.display_weight || 'Bold'} • Tracking: {typography.tracking || 'Tight'}</Text>
         </View>
 
         <View style={styles.typoBlock}>
           <Text style={styles.metaLabel}>Body / Reading</Text>
-          <Text style={{ ...styles.typoSpecimen, fontFamily: typography.body || 'Helvetica', fontSize: '20pt', fontWeight: 'normal' }}>{typography.body}</Text>
+          <Text style={{ ...styles.typoSpecimen, fontFamily: bodyFamily, fontSize: '20pt', fontWeight: 'normal' }}>{typography.body}</Text>
           <Text style={styles.typoSub}>Weight: {typography.body_weight || 'Regular'} • Tracking: Standard</Text>
         </View>
 
@@ -446,8 +449,8 @@ export function StyleGuidePdfDoc({ visuals, conceptImages, projectName = 'Brand'
           <View style={styles.typoBlock}>
             <Text style={styles.metaLabel}>Hierarchy Example</Text>
             <View style={styles.previewBox}>
-              <Text style={{ ...styles.previewHeader, fontFamily: typography.display || 'Helvetica' }}>{typography.hierarchy_example}</Text>
-              <Text style={{ ...styles.previewBody, fontFamily: typography.body || 'Helvetica' }}>This paragraph demonstrates how the body copy flows beneath the main heading. It shows the balance and contrast between the chosen typefaces, ensuring readability and brand personality alignment across all platforms.</Text>
+              <Text style={{ ...styles.previewHeader, fontFamily: displayFamily }}>{typography.hierarchy_example}</Text>
+              <Text style={{ ...styles.previewBody, fontFamily: bodyFamily }}>This paragraph demonstrates how the body copy flows beneath the main heading. It shows the balance and contrast between the chosen typefaces, ensuring readability and brand personality alignment across all platforms.</Text>
             </View>
           </View>
         ) : null}

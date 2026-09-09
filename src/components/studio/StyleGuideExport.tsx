@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Download, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import type { GeneratedVisuals } from './types';
-import { prefetchImageToDataUrl, registerGoogleFont } from '@/utils/pdfUtils';
+import { prefetchImageToDataUrl, registerGoogleFont, lookupCustomFontUrl } from '@/utils/pdfUtils';
 
 interface StyleGuideExportProps {
   visuals: GeneratedVisuals;
@@ -64,10 +64,22 @@ export function StyleGuideExport({ visuals, conceptImages, projectName = 'Brand'
       if (typo) {
         const displayFont = typo.display;
         const bodyFont = typo.body;
-        const displayUrl = typo.display_url || typo.custom_fonts?.[displayFont];
-        const bodyUrl = typo.body_url || typo.custom_fonts?.[bodyFont];
-        if (displayFont) await registerGoogleFont(displayFont, displayUrl);
-        if (bodyFont && bodyFont !== displayFont) await registerGoogleFont(bodyFont, bodyUrl);
+        const displayUrl = typo.display_url || typo.custom_fonts?.[displayFont] || lookupCustomFontUrl(displayFont) || undefined;
+        const bodyUrl = typo.body_url || typo.custom_fonts?.[bodyFont] || lookupCustomFontUrl(bodyFont) || undefined;
+        if (displayFont) {
+          try {
+            await registerGoogleFont(displayFont, displayUrl);
+          } catch (e) {
+            console.warn(`[StyleGuideExport] Failed to register display font "${displayFont}":`, e);
+          }
+        }
+        if (bodyFont && bodyFont !== displayFont) {
+          try {
+            await registerGoogleFont(bodyFont, bodyUrl);
+          } catch (e) {
+            console.warn(`[StyleGuideExport] Failed to register body font "${bodyFont}":`, e);
+          }
+        }
       }
 
       // 3. Render react-pdf document
@@ -83,14 +95,35 @@ export function StyleGuideExport({ visuals, conceptImages, projectName = 'Brand'
       });
 
       const docColors = { lightest, darkest, palette };
-      const blob = await pdf(
-        <StyleGuidePdfDoc
-          visuals={visuals}
-          conceptImages={resolvedConceptImages}
-          projectName={projectName}
-          colors={docColors}
-        />
-      ).toBlob();
+      let blob: Blob;
+      try {
+        blob = await pdf(
+          <StyleGuidePdfDoc
+            visuals={visuals}
+            conceptImages={resolvedConceptImages}
+            projectName={projectName}
+            colors={docColors}
+          />
+        ).toBlob();
+      } catch (renderError: any) {
+        console.warn('[StyleGuideExport] Render failed with custom typography, retrying with safe standard Helvetica fallback:', renderError);
+        const safeVisuals = {
+          ...visuals,
+          typography: {
+            ...(visuals?.typography || {}),
+            display: 'Helvetica',
+            body: 'Helvetica',
+          },
+        };
+        blob = await pdf(
+          <StyleGuidePdfDoc
+            visuals={safeVisuals}
+            conceptImages={resolvedConceptImages}
+            projectName={projectName}
+            colors={docColors}
+          />
+        ).toBlob();
+      }
 
       // 4. Trigger download
       const fileName = String(projectName).replace(/\s+/g, '-').toLowerCase();

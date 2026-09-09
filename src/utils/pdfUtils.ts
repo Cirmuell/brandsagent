@@ -123,14 +123,81 @@ const fetchGoogleFontDataUrl = async (baseName: string): Promise<string | null> 
 };
 
 /**
+ * Look up a custom uploaded font's remote URL across localStorage.
+ * Checks direct key `custom_font_{name}`, normalized base name, and the
+ * `custom_fonts_list` JSON array stored by CustomFontsSettings.
+ */
+export const lookupCustomFontUrl = (fontName: string): string | null => {
+  if (!fontName || typeof window === 'undefined') return null;
+  const clean = fontName.split(',')[0].replace(/['"]/g, '').trim();
+  const base = normalizeFontName(clean);
+
+  // 1. Check direct keys
+  try {
+    const directClean = localStorage.getItem(`custom_font_${clean}`);
+    if (directClean) return directClean;
+
+    if (base !== clean) {
+      const directBase = localStorage.getItem(`custom_font_${base}`);
+      if (directBase) return directBase;
+    }
+
+    // 2. Search custom_fonts_list JSON array
+    const listStr = localStorage.getItem('custom_fonts_list');
+    if (listStr) {
+      const list: Array<{ name: string; url: string }> = JSON.parse(listStr);
+      if (Array.isArray(list)) {
+        const cleanLower = clean.toLowerCase();
+        const baseLower = base.toLowerCase();
+
+        // Exact match by name
+        const exact = list.find(f => {
+          const fn = (f.name || '').trim().toLowerCase();
+          return fn === cleanLower || fn === baseLower;
+        });
+        if (exact?.url) return exact.url;
+
+        // Substring / word match (e.g. "cinzel bold" matches uploaded font named "cinzel")
+        const partial = list.find(f => {
+          const fn = (f.name || '').trim().toLowerCase();
+          return (
+            (fn.length > 2 && cleanLower.includes(fn)) ||
+            (baseLower.length > 2 && fn.includes(baseLower))
+          );
+        });
+        if (partial?.url) return partial.url;
+      }
+    }
+  } catch (e) {
+    console.warn('[pdfUtils] Error looking up custom font in localStorage:', e);
+  }
+
+  return null;
+};
+
+/**
+ * Safely resolves a font family for react-pdf style definitions.
+ * Returns either the registered family name (or its normalized base) or 'Helvetica'.
+ */
+export const resolvePdfFont = (fontFamily?: string): string => {
+  if (!fontFamily) return 'Helvetica';
+  const cleaned = fontFamily.split(',')[0].replace(/['"]/g, '').trim();
+  if (standardFonts.includes(cleaned)) return cleaned;
+  if (registeredFonts.has(cleaned)) return cleaned;
+  const base = normalizeFontName(cleaned);
+  if (standardFonts.includes(base) || registeredFonts.has(base)) return base;
+  return 'Helvetica';
+};
+
+/**
  * Register a font for use in react-pdf.
  *
  * Key design decisions:
  * - Normalizes the family name (strips "Regular" / "Bold" / etc.) so react-pdf
  *   can resolve fontFamily + fontWeight correctly.
- * - For custom uploaded fonts: registers with the direct Supabase public URL.
- *   react-pdf fetches the file internally at render time – no binary conversion
- *   needed and no MIME-type guessing.
+ * - Registers BOTH baseName ("Cinzel") AND rawName ("Cinzel Bold") in react-pdf's
+ *   Font registry so direct references under either name resolve properly.
+ * - For custom uploaded fonts: resolves direct URLs from localStorage (direct key or custom_fonts_list).
  * - Falls back to Google Fonts (jsdelivr fontsource / GWFH / CSS scrape) for non-custom fonts.
  * - Registers BOTH fontStyle: 'normal' and fontStyle: 'italic' for all weights 100-900 so
  *   italicized text elements never crash font resolution.
@@ -142,30 +209,33 @@ export const registerGoogleFont = async (fontFamily: string, explicitFontUrl?: s
   // Always register under the base (weight-free) name
   const baseName = normalizeFontName(rawName);
 
-  if (standardFonts.includes(baseName) || registeredFonts.has(baseName)) {
-    // Still track the original name so isFontRegistered works for both
-    if (rawName !== baseName) registeredFonts.add(rawName);
+  const rawIsStd = standardFonts.includes(rawName);
+  const baseIsStd = standardFonts.includes(baseName);
+  const rawIsReg = registeredFonts.has(rawName);
+  const baseIsReg = registeredFonts.has(baseName);
+
+  if ((rawIsStd || rawIsReg) && (baseIsStd || baseIsReg)) {
     return;
   }
 
   // ── Resolve the font source URL ──────────────────────────────────────────
-  // Priority: explicit arg → localStorage by raw name → localStorage by base name
+  // Priority: explicit arg → lookupCustomFontUrl by raw name → lookupCustomFontUrl by base name
   let customFontUrl: string | null = null;
   if (typeof window !== 'undefined') {
     customFontUrl =
       explicitFontUrl ||
-      localStorage.getItem(`custom_font_${rawName}`) ||
-      (rawName !== baseName ? localStorage.getItem(`custom_font_${baseName}`) : null) ||
+      lookupCustomFontUrl(rawName) ||
+      (rawName !== baseName ? lookupCustomFontUrl(baseName) : null) ||
       null;
   }
 
   // ── Attempt 1: Direct URL (react-pdf fetches internally) ─────────────────
   if (customFontUrl) {
-    const registered = await tryRegisterFont(baseName, customFontUrl, 'direct-url');
+    const registered = await tryRegisterFont(baseName, customFontUrl, 'direct-url', rawName);
     if (registered) {
       registeredFonts.add(baseName);
-      if (rawName !== baseName) registeredFonts.add(rawName);
-      console.log(`[react-pdf] Registered custom font "${baseName}" via direct URL`);
+      registeredFonts.add(rawName);
+      console.log(`[react-pdf] Registered custom font "${baseName}" ("${rawName}") via direct URL`);
       return;
     }
 
@@ -173,11 +243,11 @@ export const registerGoogleFont = async (fontFamily: string, explicitFontUrl?: s
     try {
       console.log(`[react-pdf] Direct URL failed for "${baseName}", trying data URL...`);
       const dataUrl = await fetchAsDataUrl(customFontUrl);
-      const registered2 = await tryRegisterFont(baseName, dataUrl, 'data-url');
+      const registered2 = await tryRegisterFont(baseName, dataUrl, 'data-url', rawName);
       if (registered2) {
         registeredFonts.add(baseName);
-        if (rawName !== baseName) registeredFonts.add(rawName);
-        console.log(`[react-pdf] Registered custom font "${baseName}" via data URL`);
+        registeredFonts.add(rawName);
+        console.log(`[react-pdf] Registered custom font "${baseName}" ("${rawName}") via data URL`);
         return;
       }
     } catch (e) {
@@ -188,11 +258,11 @@ export const registerGoogleFont = async (fontFamily: string, explicitFontUrl?: s
   // ── Attempt 3: Google Fonts / CDN ──────────────────────────────────────────
   const googleDataUrl = await fetchGoogleFontDataUrl(baseName);
   if (googleDataUrl) {
-    const registered3 = await tryRegisterFont(baseName, googleDataUrl, 'google-fonts');
+    const registered3 = await tryRegisterFont(baseName, googleDataUrl, 'google-fonts', rawName);
     if (registered3) {
       registeredFonts.add(baseName);
-      if (rawName !== baseName) registeredFonts.add(rawName);
-      console.log(`[react-pdf] Registered Google Font "${baseName}"`);
+      registeredFonts.add(rawName);
+      console.log(`[react-pdf] Registered Google Font "${baseName}" ("${rawName}")`);
       return;
     }
   }
@@ -204,12 +274,14 @@ export const registerGoogleFont = async (fontFamily: string, explicitFontUrl?: s
  * Core registration helper. Registers the font with react-pdf under the given
  * family name across all weights AND both normal and italic styles,
  * then validates it via Font.load() if available.
+ * Also registers aliasFamily (e.g. "Cinzel Bold") if provided and distinct from family.
  * Returns true if registration + validation succeeded, false otherwise.
  */
 async function tryRegisterFont(
   family: string,
   src: string,
-  label: string
+  label: string,
+  aliasFamily?: string
 ): Promise<boolean> {
   try {
     const { Font } = await import('@react-pdf/renderer');
@@ -225,10 +297,21 @@ async function tryRegisterFont(
       fonts,
     });
 
+    if (aliasFamily && aliasFamily !== family) {
+      Font.register({
+        family: aliasFamily,
+        fonts,
+      });
+    }
+
     // Validate that react-pdf can actually resolve the font binary for both normal and italic
     if (typeof (Font as any).load === 'function') {
       await (Font as any).load({ fontFamily: family, fontWeight: 400, fontStyle: 'normal' });
       await (Font as any).load({ fontFamily: family, fontWeight: 400, fontStyle: 'italic' });
+      if (aliasFamily && aliasFamily !== family) {
+        await (Font as any).load({ fontFamily: aliasFamily, fontWeight: 400, fontStyle: 'normal' });
+        await (Font as any).load({ fontFamily: aliasFamily, fontWeight: 400, fontStyle: 'italic' });
+      }
     }
 
     return true;
@@ -241,8 +324,12 @@ async function tryRegisterFont(
       if (registered && registered[family]) {
         delete registered[family];
       }
+      if (aliasFamily && registered && registered[aliasFamily]) {
+        delete registered[aliasFamily];
+      }
     } catch { /* ignore */ }
     registeredFonts.delete(family);
+    if (aliasFamily) registeredFonts.delete(aliasFamily);
     return false;
   }
 }
