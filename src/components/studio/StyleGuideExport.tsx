@@ -107,9 +107,10 @@ export function StyleGuideExport({ visuals, conceptImages, projectName = 'Brand'
         ).toBlob();
       } catch (renderError: any) {
         console.warn('[StyleGuideExport] Render failed with custom typography, retrying with safe standard Helvetica fallback:', renderError);
-        const safeVisuals = {
+        const safeVisuals: GeneratedVisuals = {
           ...visuals,
           typography: {
+            rationale: '',
             ...(visuals?.typography || {}),
             display: 'Helvetica',
             body: 'Helvetica',
