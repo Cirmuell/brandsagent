@@ -44,8 +44,17 @@ export const exportBrandGuidePdf = async (guide: any) => {
   const displayUrl = resolveUrl(displayFont, typo?.display_url);
   const bodyUrl = resolveUrl(bodyFont, typo?.body_url);
 
-  await registerGoogleFont(displayFont, displayUrl);
-  await registerGoogleFont(bodyFont, bodyUrl);
+  try {
+    await registerGoogleFont(displayFont, displayUrl);
+  } catch (err) {
+    console.warn(`[exportBrandGuidePdf] Could not register display font "${displayFont}":`, err);
+  }
+
+  try {
+    await registerGoogleFont(bodyFont, bodyUrl);
+  } catch (err) {
+    console.warn(`[exportBrandGuidePdf] Could not register body font "${bodyFont}":`, err);
+  }
 
   // Prefetch images to Base64 to bypass CORS in react-pdf
   let resolvedGuide = { ...guide };
@@ -74,7 +83,25 @@ export const exportBrandGuidePdf = async (guide: any) => {
   const { pdf } = await import('@react-pdf/renderer');
   const { BrandGuidePdfDoc } = await import('@/components/guide/BrandGuidePdfDoc');
   
-  const blob = await pdf(<BrandGuidePdfDoc guide={resolvedGuide} />).toBlob();
+  let blob: Blob;
+  try {
+    blob = await pdf(<BrandGuidePdfDoc guide={resolvedGuide} />).toBlob();
+  } catch (renderError: any) {
+    console.warn('[exportBrandGuidePdf] Render failed with custom typography, retrying with safe standard Helvetica fallback:', renderError);
+    // Bulletproof fallback: sanitize typography to standard Helvetica so export NEVER fails
+    const safeFallbackGuide = {
+      ...resolvedGuide,
+      visual: {
+        ...(resolvedGuide.visual || {}),
+        typography: {
+          ...(resolvedGuide.visual?.typography || {}),
+          display: 'Helvetica',
+          body: 'Helvetica',
+        },
+      },
+    };
+    blob = await pdf(<BrandGuidePdfDoc guide={safeFallbackGuide} />).toBlob();
+  }
   
   // Trigger download
   const url = URL.createObjectURL(blob);
