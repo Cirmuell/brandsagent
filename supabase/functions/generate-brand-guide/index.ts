@@ -12,7 +12,7 @@ const TEMPLATE_GUIDANCE: Record<string, string> = {
   magazine: 'BOLD MAGAZINE: Confident, expressive, brand-led storytelling. Strong opening statements per section, evocative phrasing, slightly louder voice.',
 };
 
-serve(async (req) => {
+serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
 
   let supabase: any;
