@@ -9,6 +9,7 @@ import { Sparkles, Palette, Type, Loader2, Target, ChevronDown, ChevronUp, Arrow
 import { useToast } from '@/hooks/use-toast';
 import { GenerationLoader } from './GenerationLoader';
 import { StyleGuideExport } from './StyleGuideExport';
+import { ProposalGenerator } from './ProposalGenerator';
 import { LogoAnalysisView } from './LogoAnalysisView';
 import type { GeneratedVisuals, LoadingPhase } from './types';
 import { EmptyState } from '@/components/EmptyState';
@@ -1010,6 +1011,12 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
                       visuals={singleVisuals} 
                       conceptImages={selectedConcept.image_url ? { 0: selectedConcept.image_url } : {}} 
                       projectName={brandStrategy ? strategyLabel(brandStrategy) : 'Brand'} 
+                    />
+                    <ProposalGenerator
+                      brandName={brandStrategy ? strategyLabel(brandStrategy) : selectedConcept.title}
+                      palette={Array.isArray(selectedConcept.colors) ? selectedConcept.colors : []}
+                      typography={(selectedConcept.typography as any) || {}}
+                      logoUrl={selectedConcept.image_url || undefined}
                     />
                   </div>
                 </div>
