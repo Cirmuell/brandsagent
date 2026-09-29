@@ -844,10 +844,11 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
 
   // Logo analysis view
   if (analysisResult && selectedConcept) {
-    const handleSaveAnalysisToConcept = async () => {
+    const handleSaveAnalysisToConcept = async (customAnalysis?: any) => {
+      const activeAnalysis = customAnalysis || analysisResult;
       try {
         // 1. Color Palette: map all colors from analysis with RGB and CMYK
-        const updatedColors = (analysisResult.color_analysis || []).map((c: any) => {
+        const updatedColors = (activeAnalysis.color_analysis || []).map((c: any) => {
           const cleanHex = c.hex?.startsWith('#') ? c.hex : `#${c.hex || '000000'}`;
           return {
             hex: cleanHex,
@@ -861,36 +862,36 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
 
         // 2. Typography: structured font pairing + typography rationale
         const currentTypo = (selectedConcept.typography as any) || {};
-        const detected = detectGoogleFonts(analysisResult.typography_analysis || '');
+        const detected = detectGoogleFonts(activeAnalysis.typography_analysis || '');
         const updatedTypography = {
-          display: analysisResult.typography?.display || detected.display || currentTypo.display || 'Montserrat',
-          display_weight: analysisResult.typography?.display_weight || currentTypo.display_weight || '700',
-          body: analysisResult.typography?.body || detected.body || currentTypo.body || 'Inter',
-          body_weight: analysisResult.typography?.body_weight || currentTypo.body_weight || '400',
-          tracking: analysisResult.typography?.tracking || currentTypo.tracking || 'Normal (0%)',
-          hierarchy_example: analysisResult.typography?.hierarchy_example || currentTypo.hierarchy_example || `${selectedConcept.title || 'Brand'} — Visual Identity System`,
-          rationale: analysisResult.typography_analysis || currentTypo.rationale || '',
+          display: activeAnalysis.typography?.display || detected.display || currentTypo.display || 'Montserrat',
+          display_weight: activeAnalysis.typography?.display_weight || currentTypo.display_weight || '700',
+          body: activeAnalysis.typography?.body || detected.body || currentTypo.body || 'Inter',
+          body_weight: activeAnalysis.typography?.body_weight || currentTypo.body_weight || '400',
+          tracking: activeAnalysis.typography?.tracking || currentTypo.tracking || 'Normal (0%)',
+          hierarchy_example: activeAnalysis.typography?.hierarchy_example || currentTypo.hierarchy_example || `${selectedConcept.title || 'Brand'} — Visual Identity System`,
+          rationale: activeAnalysis.typography_analysis || currentTypo.rationale || '',
         };
 
         // 3. Strategic Rationale & Visual Deconstruction
-        const updatedRationale = analysisResult.strategic_rationale || selectedConcept.rationale;
-        const updatedDeconstruction = analysisResult.deconstruction || selectedConcept.description;
+        const updatedRationale = activeAnalysis.strategic_rationale || selectedConcept.rationale;
+        const updatedDeconstruction = activeAnalysis.deconstruction || selectedConcept.description;
 
         // 4. Vector Data & Meta attributes
         const currentVectorData = selectedConcept.vector_data || {};
         const updatedVectorData = {
           ...currentVectorData,
-          analysis: analysisResult,
-          logo_analysis: analysisResult,
-          deconstruction: analysisResult.deconstruction || currentVectorData.deconstruction || '',
-          visual_elements: analysisResult.deconstruction || currentVectorData.visual_elements || '',
-          use_cases: analysisResult.use_cases || currentVectorData.use_cases || '',
-          strengths: analysisResult.strengths || currentVectorData.strengths || '',
-          psychological_impact: analysisResult.psychological_impact || currentVectorData.psychological_impact || '',
-          strategic_rationale: analysisResult.strategic_rationale || currentVectorData.strategic_rationale || '',
-          rationale: analysisResult.strategic_rationale || currentVectorData.rationale || '',
-          refinement_suggestions: analysisResult.refinement_suggestions || currentVectorData.refinement_suggestions || '',
-          overall_score: typeof analysisResult.overall_score === 'number' ? analysisResult.overall_score : currentVectorData.overall_score,
+          analysis: activeAnalysis,
+          logo_analysis: activeAnalysis,
+          deconstruction: activeAnalysis.deconstruction || currentVectorData.deconstruction || '',
+          visual_elements: activeAnalysis.deconstruction || currentVectorData.visual_elements || '',
+          use_cases: activeAnalysis.use_cases || currentVectorData.use_cases || '',
+          strengths: activeAnalysis.strengths || currentVectorData.strengths || '',
+          psychological_impact: activeAnalysis.psychological_impact || currentVectorData.psychological_impact || '',
+          strategic_rationale: activeAnalysis.strategic_rationale || currentVectorData.strategic_rationale || '',
+          rationale: activeAnalysis.strategic_rationale || currentVectorData.rationale || '',
+          refinement_suggestions: activeAnalysis.refinement_suggestions || currentVectorData.refinement_suggestions || '',
+          overall_score: typeof activeAnalysis.overall_score === 'number' ? activeAnalysis.overall_score : currentVectorData.overall_score,
         };
 
         // 5. Demote any other concepts for this strategy/project to 'draft'
@@ -933,7 +934,7 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
 
         toast({
           title: 'Preferred Concept Updated',
-          description: 'Logo analysis is now the source of truth for colors, typography, strategic rationale, use cases, strengths, and visual deconstruction.',
+          description: 'Brand specification is now the source of truth for colors, typography, strategic narrative, use cases, and guidelines.',
         });
       } catch (error: any) {
         console.error('Save to concept error:', error);
@@ -946,7 +947,13 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
         <Button variant="ghost" size="sm" onClick={() => setAnalysisResult(null)} className="gap-1.5">
           <ArrowLeft className="h-3.5 w-3.5" /> Back to Concept
         </Button>
-        <LogoAnalysisView analysis={analysisResult} concept={selectedConcept} onSaveToConcept={handleSaveAnalysisToConcept} />
+        <LogoAnalysisView
+          analysis={analysisResult}
+          concept={selectedConcept}
+          projectId={projectId}
+          onSaveToConcept={handleSaveAnalysisToConcept}
+          onAnalysisUpdated={(updated) => setAnalysisResult(updated)}
+        />
       </div>
     );
   }
@@ -1034,27 +1041,27 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
                   <p className="text-sm leading-relaxed">{selectedConcept.description}</p>
                 </div>
 
-                {/* Strategic Rationale */}
+                {/* Strategic Brand Narrative */}
                 <div className="border-t border-border pt-3">
-                  <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-1">Strategic Rationale</p>
+                  <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-1">Strategic Brand Narrative</p>
                   <p className="text-sm text-muted-foreground leading-relaxed">{selectedConcept.rationale}</p>
                 </div>
 
-                {/* Visual Deconstruction */}
+                {/* Brand Mark Architecture & Geometry */}
                 {(meta.deconstruction || meta.visual_elements) && (
                   <div className="border-t border-border pt-3">
                     <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-1 flex items-center gap-1.5">
-                      <Target className="h-3.5 w-3.5 text-primary" strokeWidth={1.5} /> Visual Deconstruction
+                      <Target className="h-3.5 w-3.5 text-primary" strokeWidth={1.5} /> Brand Mark Architecture & Geometry
                     </p>
                     <p className="text-sm text-muted-foreground leading-relaxed">{meta.deconstruction || meta.visual_elements}</p>
                   </div>
                 )}
 
-                {/* Strengths */}
+                {/* Brand Equities & Hallmarks */}
                 {meta.strengths && (
                   <div className="border-t border-border pt-3">
                     <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-1 flex items-center gap-1.5">
-                      <CheckCircle className="h-3.5 w-3.5 text-green-500" strokeWidth={1.5} /> Strengths
+                      <CheckCircle className="h-3.5 w-3.5 text-green-500" strokeWidth={1.5} /> Brand Equities & Hallmarks
                     </p>
                     <p className="text-sm text-muted-foreground leading-relaxed">{meta.strengths}</p>
                   </div>
@@ -1070,24 +1077,24 @@ export function ConceptGeneration({ projectId, onNavigate }: ConceptGenerationPr
 
                 {meta.psychological_impact && (
                   <div className="border-t border-border pt-3">
-                    <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-1">Psychological Impact</p>
+                    <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-1">Perceptual & Audience Impact</p>
                     <p className="text-sm text-muted-foreground leading-relaxed">{meta.psychological_impact}</p>
                   </div>
                 )}
 
-                {/* Best Use Cases */}
+                {/* Application Ecosystem & Touchpoints */}
                 {meta.use_cases && (
                   <div className="border-t border-border pt-3">
-                    <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-1">Best Use Cases</p>
+                    <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-1">Application Ecosystem & Touchpoints</p>
                     <p className="text-sm text-muted-foreground leading-relaxed">{meta.use_cases}</p>
                   </div>
                 )}
 
-                {/* Refinement Suggestions */}
+                {/* Brand Execution & Reproduction Standards */}
                 {meta.refinement_suggestions && (
                   <div className="border-t border-border pt-3">
                     <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-1 flex items-center gap-1.5">
-                      <Lightbulb className="h-3.5 w-3.5 text-amber-500" strokeWidth={1.5} /> Refinement Suggestions
+                      <Lightbulb className="h-3.5 w-3.5 text-amber-500" strokeWidth={1.5} /> Brand Execution & Reproduction Standards
                     </p>
                     <p className="text-sm text-muted-foreground leading-relaxed">{meta.refinement_suggestions}</p>
                   </div>
